@@ -1,11 +1,23 @@
 use crate::errors::TursoError;
+use jni::errors::ThrowRuntimeExAndDefault;
 use jni::objects::{JByteArray, JObject};
-use jni::JNIEnv;
+use jni::{Env, EnvUnowned};
 
-pub(crate) fn utf8_byte_arr_to_str(
-    env: &JNIEnv,
-    bytes: JByteArray,
-) -> crate::errors::Result<String> {
+/// Runs the body of a JNI native method with an [`Env`].
+///
+/// jni 0.22 only lends an [`Env`] to a closure, so every native method in this
+/// crate goes through this helper. A Rust error or panic is rethrown to Java as
+/// a `java.lang.RuntimeException` and the returned value falls back to its
+/// `Default`, which is the null reference for objects and zero for numbers.
+pub fn native_method<'local, T: Default + 'local>(
+    mut env: EnvUnowned<'local>,
+    body: impl FnOnce(&mut Env<'local>) -> T,
+) -> T {
+    env.with_env(|env| -> jni::errors::Result<T> { Ok(body(env)) })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+pub(crate) fn utf8_byte_arr_to_str(env: &Env, bytes: &JByteArray) -> crate::errors::Result<String> {
     let bytes = env
         .convert_byte_array(bytes)
         .map_err(|_| TursoError::CustomError("Failed to retrieve bytes".to_string()))?;
@@ -31,7 +43,7 @@ pub(crate) fn utf8_byte_arr_to_str(
 /// set_err_msg_and_throw_exception(env, obj, Codes::SQLITE_ERROR, "An error occurred".to_string());
 /// ```
 pub fn set_err_msg_and_throw_exception<'local>(
-    env: &mut JNIEnv<'local>,
+    env: &mut Env<'local>,
     obj: JObject<'local>,
     err_code: i32,
     err_msg: String,
@@ -41,8 +53,8 @@ pub fn set_err_msg_and_throw_exception<'local>(
         .expect("Failed to convert to byte array");
     match env.call_method(
         obj,
-        "throwTursoException",
-        "(I[B)V",
+        jni::jni_str!("throwTursoException"),
+        jni::jni_sig!("(I[B)V"),
         &[err_code.into(), (&error_message_bytes).into()],
     ) {
         Ok(_) => {

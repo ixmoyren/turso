@@ -1259,7 +1259,7 @@ fn has_column(columns: &[turso_core::ast::ColumnDefinition], name: &str) -> bool
 mod tests {
     use super::*;
     use crate::database_tape::DatabaseReplaySessionOpts;
-    use rand::{Rng, SeedableRng};
+    use rand::{RngExt, SeedableRng};
     use rand_chacha::ChaCha8Rng;
     use std::sync::Arc;
     use tempfile::NamedTempFile;

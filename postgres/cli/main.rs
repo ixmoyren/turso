@@ -26,7 +26,10 @@ mod input {
 }
 
 use clap::Parser;
-use comfy_table::{Attribute, Cell, CellAlignment, ContentArrangement, Row, Table};
+use comfy_table::{
+    Attribute, Cell, CellAlignment, ContentArrangement, ContentLineStyle, LineStyle, Row, Table,
+    TableStyle,
+};
 use config::{TableConfig, CONFIG_DIR};
 use helper::LimboHelper;
 use rustyline::error::ReadlineError;
@@ -744,6 +747,16 @@ fn write_pg_error(w: &mut dyn Write, error: &Error) {
     }
 }
 
+/// The interactive shell's table style: full UTF-8 borders without dividers
+/// between rows. This is the preset string the shell used before comfy-table 8
+/// removed `Table::load_preset`.
+const SHELL_TABLE_STYLE: TableStyle = TableStyle::new()
+    .top_border(LineStyle::new('┌', '─', '┬', '┐'))
+    .header_lines(ContentLineStyle::new('│', '│', '│'))
+    .header_separator(LineStyle::new('├', '─', '┼', '┤'))
+    .content_lines(ContentLineStyle::new('│', '│', '│'))
+    .bottom_border(LineStyle::new('└', '─', '┴', '┘'));
+
 fn print_result_set(
     stmt: &mut Statement,
     table_config: &TableConfig,
@@ -769,7 +782,7 @@ fn print_result_set(
     let mut table = Table::new();
     table
         .set_content_arrangement(ContentArrangement::Dynamic)
-        .load_preset("││──├─┼┤│    ┬┴┌┐└┘");
+        .load_style(SHELL_TABLE_STYLE);
 
     let header: Vec<Cell> = column_names
         .iter()

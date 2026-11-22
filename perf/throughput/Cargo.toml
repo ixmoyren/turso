@@ -3,6 +3,9 @@ name = "txn-throughput"
 version = "0.1.0"
 edition = "2021"
 
+[lints]
+workspace = true
+
 [[bin]]
 name = "txn-throughput"
 path = "main.rs"

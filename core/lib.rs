@@ -11,6 +11,7 @@
     )
 )]
 #![recursion_limit = "256"]
+#![feature(min_specialization)]
 
 pub mod alloc;
 pub use turso_ast as ast;

@@ -61,7 +61,8 @@ pub fn run(config: &Config) -> Run {
 
                 for _ in 0..batch_size {
                     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-                    stmt.execute((id, format!("run{run}_{id}"))).unwrap();
+                    // rusqlite binds and reads i64 values only.
+                    stmt.execute((id as i64, format!("run{run}_{id}"))).unwrap();
                 }
                 let t2 = Instant::now();
 

@@ -1,4 +1,4 @@
-use rand::Rng;
+use rand::RngExt;
 use sql_generation::{
     generation::{Arbitrary, ArbitraryFrom, GenerationContext, pick, pick_index, pick_n_unique},
     model::{
@@ -57,7 +57,7 @@ struct LocalColumn {
 }
 
 impl Arbitrary for LateralSelect {
-    fn arbitrary<R: Rng + ?Sized, C: GenerationContext>(rng: &mut R, context: &C) -> Self {
+    fn arbitrary<R: RngExt + ?Sized, C: GenerationContext>(rng: &mut R, context: &C) -> Self {
         let tables: Vec<&Table> = context.tables().iter().collect();
         let smallest_table = *tables.iter().min_by_key(|table| table.rows.len()).unwrap();
         let row_limit = MAX_RESULT_ROWS / smallest_table.rows.len().max(1);
@@ -111,7 +111,7 @@ impl Arbitrary for LateralSelect {
     }
 }
 
-fn pick_subquery_table<'a, R: Rng + ?Sized>(
+fn pick_subquery_table<'a, R: RngExt + ?Sized>(
     rng: &mut R,
     tables: &[&'a Table],
     used_tables: &[&'a Table],
@@ -125,7 +125,7 @@ fn pick_subquery_table<'a, R: Rng + ?Sized>(
     pick_table(rng, tables, 1, row_limit)
 }
 
-fn pick_table<'a, R: Rng + ?Sized>(
+fn pick_table<'a, R: RngExt + ?Sized>(
     rng: &mut R,
     tables: &[&'a Table],
     preferred_min_rows: usize,
@@ -148,7 +148,7 @@ fn pick_table<'a, R: Rng + ?Sized>(
     }
 }
 
-fn arbitrary_join<R: Rng + ?Sized, C: GenerationContext>(
+fn arbitrary_join<R: RngExt + ?Sized, C: GenerationContext>(
     rng: &mut R,
     context: &C,
     aliased_table: &Table,
@@ -268,7 +268,7 @@ fn arbitrary_join<R: Rng + ?Sized, C: GenerationContext>(
     (join, outputs)
 }
 
-fn equi_join<R: Rng + ?Sized>(
+fn equi_join<R: RngExt + ?Sized>(
     rng: &mut R,
     columns: &[LocalColumn],
     earlier_columns: &[&LocalColumn],
@@ -299,7 +299,7 @@ fn equi_join<R: Rng + ?Sized>(
     )
 }
 
-fn pick_correlated_column<'a, R: Rng + ?Sized>(
+fn pick_correlated_column<'a, R: RngExt + ?Sized>(
     rng: &mut R,
     columns: &[&'a LocalColumn],
 ) -> &'a LocalColumn {
@@ -316,7 +316,7 @@ fn pick_correlated_column<'a, R: Rng + ?Sized>(
     candidates[pick_index(candidates.len(), rng)]
 }
 
-fn correlation_operators<R: Rng + ?Sized>(rng: &mut R) -> &'static [ast::Operator] {
+fn correlation_operators<R: RngExt + ?Sized>(rng: &mut R) -> &'static [ast::Operator] {
     if rng.random_bool(0.5) {
         &[ast::Operator::Equals]
     } else {
@@ -324,7 +324,7 @@ fn correlation_operators<R: Rng + ?Sized>(rng: &mut R) -> &'static [ast::Operato
     }
 }
 
-fn correlated_comparison<R: Rng + ?Sized>(
+fn correlated_comparison<R: RngExt + ?Sized>(
     rng: &mut R,
     column: &LocalColumn,
     visible_columns: &[VisibleColumn],
@@ -355,7 +355,7 @@ fn correlated_comparison<R: Rng + ?Sized>(
     )
 }
 
-fn either_order<R: Rng + ?Sized>(
+fn either_order<R: RngExt + ?Sized>(
     rng: &mut R,
     first: ColumnRef,
     operator: ast::Operator,
@@ -373,7 +373,7 @@ fn either_order<R: Rng + ?Sized>(
     }
 }
 
-fn arbitrary_order_by<R: Rng + ?Sized>(
+fn arbitrary_order_by<R: RngExt + ?Sized>(
     rng: &mut R,
     column_count: usize,
     sort_key_count: usize,
@@ -418,7 +418,7 @@ impl VisibleColumn {
     }
 }
 
-fn true_or_arbitrary<R: Rng + ?Sized, C: GenerationContext>(
+fn true_or_arbitrary<R: RngExt + ?Sized, C: GenerationContext>(
     rng: &mut R,
     context: &C,
     aliased_table: &Table,

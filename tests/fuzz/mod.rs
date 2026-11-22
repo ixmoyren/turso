@@ -22,7 +22,7 @@ pub mod test_join_optimizer;
 #[cfg(test)]
 mod fuzz_tests {
     use rand::seq::{IndexedRandom, IteratorRandom, SliceRandom};
-    use rand::Rng;
+    use rand::{Rng, RngExt};
     use rand_chacha::ChaCha8Rng;
     use rusqlite::{params, types::Value};
     use std::{collections::HashSet, io::Write};
@@ -397,7 +397,7 @@ mod fuzz_tests {
             let col_choices_weights = [10.0, 10.0, 10.0, 3.0];
             let num_cols_in_select = rng.random_range(1..=4);
             let mut select_cols = col_choices
-                .choose_multiple_weighted(&mut rng, num_cols_in_select, |s| {
+                .sample_weighted(&mut rng, num_cols_in_select, |s| {
                     let idx = col_choices.iter().position(|c| c == s).unwrap();
                     col_choices_weights[idx]
                 })
@@ -3721,7 +3721,7 @@ mod fuzz_tests {
                                 let mut set_list = Vec::new();
                                 let num_set = rng.random_range(1..=cols_list.len());
                                 let set_cols = cols_list
-                                    .choose_multiple(&mut rng, num_set)
+                                    .sample(&mut rng, num_set)
                                     .cloned()
                                     .collect::<Vec<_>>();
                                 for c in set_cols.iter() {
@@ -3853,7 +3853,7 @@ mod fuzz_tests {
             // Randomly pick a subset of columns to select from
             let num_cols_to_select = rng.random_range(1..=COLS.len());
             let cols_to_select = COLS
-                .choose_multiple(&mut rng, num_cols_to_select)
+                .sample(&mut rng, num_cols_to_select)
                 .map(|c| c.to_string())
                 .collect::<Vec<_>>();
 
@@ -3972,10 +3972,7 @@ mod fuzz_tests {
 
         for iter in 0..num_iters {
             let num_cols = rng.random_range(1..=COLS.len());
-            let cols = COLS
-                .choose_multiple(&mut rng, num_cols)
-                .cloned()
-                .collect::<Vec<_>>();
+            let cols = COLS.sample(&mut rng, num_cols).cloned().collect::<Vec<_>>();
             let select_list = cols.join(", ");
             let order_by = cols
                 .iter()

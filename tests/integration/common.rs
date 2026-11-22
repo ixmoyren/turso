@@ -1,4 +1,4 @@
-use rand::{rng, seq::SliceRandom, RngCore, SeedableRng};
+use rand::{rng, seq::SliceRandom, Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use rusqlite::params;
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ fn delete_at_process_exit(dir: TempDir) {
     TEMP_DIRS.lock().unwrap().push(dir);
 }
 
-#[ctor::dtor]
+#[dtor::dtor(unsafe)]
 fn delete_temp_dirs() {
     TEMP_DIRS.lock().unwrap().clear();
 }
@@ -970,7 +970,7 @@ mod tests {
 
     #[test]
     fn test_unique_index_ordering() -> anyhow::Result<()> {
-        use rand::Rng;
+        use rand::RngExt;
 
         let db = TempDatabase::new_empty();
         let conn = db.connect_limbo();

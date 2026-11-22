@@ -1186,7 +1186,7 @@ fn android_tls_config(cert_dir: &std::path::Path) -> std::io::Result<rustls::Cli
 #[cfg(test)]
 mod tests {
     use anyhow::{anyhow, Context, Result};
-    use rand::{distr::Alphanumeric, Rng};
+    use rand::{distr::Alphanumeric, Rng, RngExt};
     use reqwest::Client;
     use serde_json::json;
     use std::{

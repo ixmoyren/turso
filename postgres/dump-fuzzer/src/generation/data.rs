@@ -1,11 +1,11 @@
 use super::model::*;
 use hegel::{
-    generators::{self as gs, Generator},
+    generators::{self as gs, Generator, PrintableGenerator},
     TestCase,
 };
 
 #[hegel::composite]
-pub(super) fn inserts(tc: TestCase, table: Table) -> Vec<Statement> {
+pub(super) fn inserts(tc: &TestCase, table: Table) -> Vec<Statement> {
     let max_rows = if table
         .columns
         .iter()
@@ -33,37 +33,37 @@ pub(super) fn inserts(tc: TestCase, table: Table) -> Vec<Statement> {
 }
 
 #[hegel::composite]
-pub(super) fn row(tc: TestCase, columns: Vec<Column>, index: usize) -> Row {
+pub(super) fn row(tc: &TestCase, columns: Vec<Column>, index: usize) -> Row {
     Row(columns
         .iter()
         .map(|column| tc.draw(value(column, index)))
         .collect())
 }
 
-pub(super) fn value(column: &Column, row: usize) -> gs::BoxedGenerator<'static, Value> {
+pub(super) fn value(column: &Column, row: usize) -> gs::BoxedPrintableGenerator<'static, Value> {
     if column.is_primary_key() {
         return gs::just(match column.data_type {
             DataType::Integer | DataType::BigInt => Value::Integer(row as i64),
             DataType::Text => Value::Text(row.to_string()),
             DataType::Boolean => Value::Boolean(row != 0),
         })
-        .boxed();
+        .boxed_printable();
     }
     let scalar = match column.data_type {
         DataType::Integer => gs::integers::<i32>()
             .map(|n| Value::Integer(i64::from(n)))
-            .boxed(),
-        DataType::BigInt => gs::integers::<i64>().map(Value::Integer).boxed(),
+            .boxed_printable(),
+        DataType::BigInt => gs::integers::<i64>().map(Value::Integer).boxed_printable(),
         DataType::Text => gs::text()
             .max_size(64)
             .map(|text| Value::Text(text.replace('\0', "")))
-            .boxed(),
-        DataType::Boolean => gs::booleans().map(Value::Boolean).boxed(),
+            .boxed_printable(),
+        DataType::Boolean => gs::booleans().map(Value::Boolean).boxed_printable(),
     };
     if column.is_nullable() {
         gs::optional(scalar)
             .map(|value| value.unwrap_or(Value::Null))
-            .boxed()
+            .boxed_printable()
     } else {
         scalar
     }

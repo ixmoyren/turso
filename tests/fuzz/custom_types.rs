@@ -17,7 +17,7 @@ mod tests {
     use core_tester::common::{
         limbo_exec_rows_fallible, maybe_setup_tracing, rng_from_time_or_env, TempDatabase,
     };
-    use rand::Rng;
+    use rand::{Rng, RngExt};
     use rusqlite::types::Value;
     use std::collections::HashSet;
 

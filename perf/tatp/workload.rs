@@ -4,7 +4,7 @@
 //! they look up. Nothing here touches a database; the engines turn what this
 //! module generates into statements.
 
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 /// `upstream/bin/targetDBSchema.sql` without its `DROP TABLE`s and the

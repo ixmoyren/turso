@@ -10796,7 +10796,7 @@ impl RowidAllocator {
         tracing::trace!("initialize({rowid:?})");
         let _ = self
             .max_rowid
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |cur| {
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |cur| {
                 let next = match rowid {
                     // max_rowid starts at 0, but a B-tree whose largest rowid is
                     // negative still needs to seed automatic allocation from that value.

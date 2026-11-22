@@ -1,7 +1,7 @@
 //! CREATE TABLE statement type and generation strategy.
 
-use anarchist_readable_name_generator_lib::readable_name_custom;
 use proptest::prelude::*;
+use readable_name::readable_name_custom;
 use std::collections::HashSet;
 use std::fmt;
 use std::ops::RangeInclusive;

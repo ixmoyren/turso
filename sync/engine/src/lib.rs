@@ -24,7 +24,7 @@ pub type Result<T> = std::result::Result<T, errors::Error>;
 mod tests {
     use tracing_subscriber::EnvFilter;
 
-    #[ctor::ctor]
+    #[ctor::ctor(unsafe)]
     fn init() {
         tracing_subscriber::fmt()
             .with_env_filter(EnvFilter::from_default_env())

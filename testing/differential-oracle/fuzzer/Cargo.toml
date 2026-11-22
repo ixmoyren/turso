@@ -42,7 +42,7 @@ clap = { workspace = true, features = ["derive"] }
 proptest = "1.9"
 indexmap.workspace = true
 parking_lot.workspace = true
-comfy-table = "7"
+comfy-table = "8.0.1"
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 

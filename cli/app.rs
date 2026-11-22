@@ -17,7 +17,10 @@ use crate::{
 };
 use anyhow::{anyhow, Context};
 use clap::Parser;
-use comfy_table::{Attribute, Cell, CellAlignment, ContentArrangement, Row, Table};
+use comfy_table::{
+    Attribute, Cell, CellAlignment, ContentArrangement, ContentLineStyle, LineStyle, Row, Table,
+    TableStyle,
+};
 use rustyline::{error::ReadlineError, history::DefaultHistory, Editor};
 use std::num::NonZeroUsize;
 use std::{
@@ -1286,6 +1289,16 @@ impl Limbo {
         Ok(())
     }
 
+    /// The interactive shell's table style: full UTF-8 borders without dividers
+    /// between rows. This is the preset string the shell used before comfy-table 8
+    /// removed `Table::load_preset`.
+    const SHELL_TABLE_STYLE: TableStyle = TableStyle::new()
+        .top_border(LineStyle::new('┌', '─', '┬', '┐'))
+        .header_lines(ContentLineStyle::new('│', '│', '│'))
+        .header_separator(LineStyle::new('├', '─', '┼', '┤'))
+        .content_lines(ContentLineStyle::new('│', '│', '│'))
+        .bottom_border(LineStyle::new('└', '─', '┴', '┘'));
+
     fn print_pretty_mode(
         &mut self,
         rows: &mut Statement,
@@ -1309,7 +1322,7 @@ impl Limbo {
         table
             .set_content_arrangement(ContentArrangement::Dynamic)
             .set_truncation_indicator("…")
-            .load_preset("││──├─┼┤│    ┬┴┌┐└┘");
+            .load_style(Self::SHELL_TABLE_STYLE);
 
         if num_columns > 0 {
             let header = column_names

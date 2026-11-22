@@ -2,7 +2,7 @@ use super::{model::*, Config, Feature};
 use hegel::{generators as gs, TestCase};
 
 #[hegel::composite]
-pub(super) fn table(tc: TestCase, index: usize, config: Config) -> Table {
+pub(super) fn table(tc: &TestCase, index: usize, config: Config) -> Table {
     let count = tc.draw(gs::integers::<usize>().min_value(1).max_value(8));
     let primary = tc.draw(gs::optional(gs::integers::<usize>().max_value(count - 1)));
     let columns = (0..count)
@@ -25,7 +25,7 @@ pub(super) fn table(tc: TestCase, index: usize, config: Config) -> Table {
 }
 
 #[hegel::composite]
-fn column(tc: TestCase, index: usize, primary: bool, config: Config) -> Column {
+fn column(tc: &TestCase, index: usize, primary: bool, config: Config) -> Column {
     let data_type = tc.draw(gs::sampled_from(&[
         DataType::Integer,
         DataType::BigInt,
@@ -61,7 +61,7 @@ fn column(tc: TestCase, index: usize, primary: bool, config: Config) -> Column {
 }
 
 #[hegel::composite]
-pub(super) fn indexes(tc: TestCase, table: Table, config: Config) -> Vec<Statement> {
+pub(super) fn indexes(tc: &TestCase, table: Table, config: Config) -> Vec<Statement> {
     if !config.enabled(Feature::Indexes) {
         return vec![];
     }
@@ -72,7 +72,7 @@ pub(super) fn indexes(tc: TestCase, table: Table, config: Config) -> Vec<Stateme
 }
 
 #[hegel::composite]
-fn index_definition(tc: TestCase, table: Table, index: usize, config: Config) -> Statement {
+fn index_definition(tc: &TestCase, table: Table, index: usize, config: Config) -> Statement {
     let max_columns = if config.enabled(Feature::CompositeIndexes) {
         table.columns.len().min(3)
     } else {

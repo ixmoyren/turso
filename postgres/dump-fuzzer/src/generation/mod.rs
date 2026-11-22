@@ -6,19 +6,19 @@ mod schema;
 
 pub use config::{disabled_features, Feature, Profile};
 use hegel::{
-    generators::{self as gs, Generator},
+    generators::{self as gs, Generator, PrintableGenerator},
     TestCase,
 };
 
 use config::Config;
 use model::{Statement, Table, Workload};
 
-pub fn workload(profile: Profile, disabled: Vec<Feature>) -> impl Generator<String> {
+pub fn workload(profile: Profile, disabled: Vec<Feature>) -> impl PrintableGenerator<String> {
     cases(profile, disabled).map(|case| case.to_string())
 }
 
 #[hegel::composite]
-pub fn cases(tc: TestCase, profile: Profile, disabled: Vec<Feature>) -> Workload {
+pub fn cases(tc: &TestCase, profile: Profile, disabled: Vec<Feature>) -> Workload {
     let config = Config {
         profile,
         disabled: disabled.clone(),
@@ -34,7 +34,7 @@ pub fn cases(tc: TestCase, profile: Profile, disabled: Vec<Feature>) -> Workload
 }
 
 #[hegel::composite]
-fn table_statements(tc: TestCase, table: Table, config: Config) -> Vec<Statement> {
+fn table_statements(tc: &TestCase, table: Table, config: Config) -> Vec<Statement> {
     let mut statements = vec![Statement::CreateTable(table.clone())];
     statements.extend(tc.draw(data::inserts(table.clone())));
     statements.extend(tc.draw(schema::indexes(table.clone(), config.clone())));

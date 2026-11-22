@@ -5,7 +5,7 @@
 //! and case count when reproducing a seed.
 
 use super::*;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use std::collections::BTreeSet;
 use turso_core::{CompletionError, Statement, StepResult};

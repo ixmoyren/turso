@@ -2002,6 +2002,7 @@ impl BTreeCursor {
     /// [`BTreeCursor::move_to_root_nonblock`] so they can yield through spill
     /// IO instead of blocking inside the pager.
     #[cfg_attr(debug_assertions, instrument(skip_all, level = Level::DEBUG))]
+    #[cfg(test)]
     fn move_to_root(&mut self) -> Result<Option<Completion>> {
         let io = self.pager.io.clone();
         io.block(|| self.move_to_root_nonblock())
@@ -2286,40 +2287,6 @@ impl BTreeCursor {
                 .expect("indexbtree_move_to: index_info required");
             find_compare(key_values.iter().peekable(), index_info)
         };
-        self.indexbtree_move_to_internal(cmp, record_comparer, &key_values)
-    }
-
-    /// Move cursor to position using registers directly, avoiding record serialization.
-    /// See `seek_unpacked` for rationale.
-    #[instrument(skip(self, registers), level = Level::DEBUG)]
-    fn indexbtree_move_to_unpacked(
-        &mut self,
-        registers: &[Register],
-        cmp: SeekOp,
-    ) -> IOResultOr<()> {
-        if matches!(
-            self.seek_state,
-            CursorSeekState::LeafPageBinarySearch { .. } | CursorSeekState::FoundLeaf { .. }
-        ) {
-            self.seek_state = CursorSeekState::Start;
-        }
-
-        if matches!(self.seek_state, CursorSeekState::Start) {
-            if let Some(c) = return_if_io!(self.move_to_root_nonblock()) {
-                return Ok(IOResult::IO(IOCompletions(c)));
-            }
-        }
-
-        let index_info = self
-            .index_info
-            .as_ref()
-            .expect("indexbtree_move_to_unpacked: index_info required");
-
-        let key_values: SmallVec<[ValueRef<'_>; STACK_ALLOC_KEY_VALS_MAX]> = registers
-            .iter()
-            .map(|r| r.get_value().as_value_ref())
-            .collect();
-        let record_comparer = find_compare(key_values.iter().peekable(), index_info);
         self.indexbtree_move_to_internal(cmp, record_comparer, &key_values)
     }
 
@@ -11022,11 +10989,8 @@ fn shift_pointers_left(page: &mut PageContent, cell_idx: usize) {
 
 #[cfg(test)]
 mod tests {
-    use rand::{rng, Rng};
-    use rand_chacha::{
-        rand_core::{RngCore, SeedableRng},
-        ChaCha8Rng,
-    };
+    use rand::{rng, Rng, RngExt};
+    use rand_chacha::{rand_core::SeedableRng, ChaCha8Rng};
     use sorted_vec::SortedVec;
     use test_log::test;
 

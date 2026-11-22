@@ -84,7 +84,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use turso_core::{
     ConnectOpts, Connection, Database, DatabaseOpts, MemoryIO, Numeric, OpenFlags, SessionRole,

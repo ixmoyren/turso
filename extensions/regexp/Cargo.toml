@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "Limbo regexp extension"
 
+[lints]
+workspace = true
+
 [features]
 static = ["turso_ext/static"]
 defaults = []

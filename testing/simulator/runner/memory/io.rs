@@ -8,7 +8,7 @@ use std::sync::{
 
 use indexmap::IndexMap;
 use parking_lot::Mutex;
-use rand::{Rng, RngCore, SeedableRng};
+use rand::{Rng, RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use turso_core::{
     Clock, Completion, CompletionError, IO, LimboError, MonotonicInstant, OpenFlags, Result,
@@ -310,7 +310,7 @@ impl SimIO for MemorySimIO {
             "power loss cannot be nested"
         );
         self.generation
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |generation| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |generation| {
                 generation.checked_add(1)
             })
             .expect("memory simulator crash generation overflow");

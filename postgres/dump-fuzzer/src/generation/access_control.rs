@@ -2,7 +2,7 @@ use super::{model::*, Config, Feature, Profile};
 use hegel::{generators as gs, TestCase};
 
 #[hegel::composite]
-pub(super) fn access_control(tc: TestCase, table: Table, config: Config) -> Vec<Statement> {
+pub(super) fn access_control(tc: &TestCase, table: Table, config: Config) -> Vec<Statement> {
     if config.profile == Profile::Tables {
         return vec![];
     }
@@ -68,7 +68,7 @@ pub(super) fn access_control(tc: TestCase, table: Table, config: Config) -> Vec<
 }
 
 #[hegel::composite]
-fn policy(tc: TestCase, table: Table) -> Policy {
+fn policy(tc: &TestCase, table: Table) -> Policy {
     let command = tc.draw(command());
     let mode = tc.draw(gs::sampled_from(&[
         PolicyMode::Permissive,
@@ -87,7 +87,7 @@ fn policy(tc: TestCase, table: Table) -> Policy {
 }
 
 #[hegel::composite]
-fn predicate(tc: TestCase, table: Table) -> Predicate {
+fn predicate(tc: &TestCase, table: Table) -> Predicate {
     let column = tc.draw(gs::sampled_from(&table.columns));
     match column.data_type {
         DataType::Integer | DataType::BigInt => Predicate::Compare {
@@ -105,7 +105,7 @@ fn predicate(tc: TestCase, table: Table) -> Predicate {
     }
 }
 
-fn command() -> impl gs::Generator<Command> {
+fn command() -> impl gs::PrintableGenerator<Command> {
     gs::sampled_from(&[
         Command::All,
         Command::Select,

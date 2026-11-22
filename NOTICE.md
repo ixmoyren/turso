@@ -110,6 +110,12 @@ The PostgreSQL dump fuzzer uses Hegel, distributed by Antithesis, LLC:
 * License: licenses/testing/hegeltest-mit-license.md (MIT License)
 * Homepage: https://github.com/hegeldev/hegel-rust
 
+The readable_name crate includes the adjective and name lists from
+anarchist-readable-name-generator-lib, distributed by PurpleBooth:
+
+* License: licenses/testing/anarchist-readable-name-generator-lib-cc0-1.0.md (CC0-1.0)
+* Homepage: https://codeberg.org/PurpleBooth/anarchist-readable-name-generator-lib
+
 The PostgreSQL dump fuzzer uses comfy-table, distributed by its authors:
 
 * License: licenses/testing/comfy-table-mit-license.md (MIT License)

@@ -7,6 +7,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [features]
 default = ["simd"]
 pure-rust-crypto = ["turso_core/pure-rust-crypto", "turso_sdk_kit/pure-rust-crypto"]
@@ -35,6 +38,3 @@ parking_lot = { workspace = true, features = ["arc_lock", "send_guard"] }
 # compile for wasm.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 tracing-appender = { workspace = true }
-
-[build-dependencies]
-bindgen = "0.69.5"

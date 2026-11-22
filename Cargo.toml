@@ -45,6 +45,7 @@ members = [
     "sync/engine",
     "sync/sdk-kit",
     "sql_generation",
+    "readable_name",
     "testing/concurrent-simulator",
     "perf/throughput",
     "perf/latency",
@@ -100,6 +101,7 @@ default-members = [
     "sync/engine",
     "sync/sdk-kit",
     "sql_generation",
+    "readable_name",
     "testing/concurrent-simulator",
     "perf/throughput",
     "perf/encryption",
@@ -123,7 +125,7 @@ license = "MIT"
 repository = "https://github.com/tursodatabase/turso"
 
 [workspace.dependencies]
-chumsky = { version = "0.13", default-features = false, features = ["std"] }
+chumsky = { version = "0.14", default-features = false, features = ["std"] }
 turso = { path = "bindings/rust", version = "0.9.0-pre.6" }
 turso_node = { path = "bindings/javascript", version = "0.9.0-pre.6" }
 turso_sdk_kit = { path = "sdk-kit", version = "0.9.0-pre.6" }
@@ -145,65 +147,65 @@ turso_pg_parser = { path = "postgres/parser", version = "0.9.0-pre.6" }
 turso_pg_scanner = { path = "postgres/scanner", version = "0.9.0-pre.6" }
 turso_pg_server = { path = "postgres/server", version = "0.9.0-pre.6" }
 sql_generation = { path = "sql_generation" }
+readable_name = { path = "readable_name" }
 turso-dbhash = { path = "tools/dbhash" }
-strum = { version = "0.26", features = ["derive"] }
-strum_macros = "0.26"
+strum = { version = "0.28", features = ["derive"] }
+strum_macros = "0.28"
 serde = "1.0"
 serde_json = "1.0"
-anyhow = "1.0.98"
+anyhow = "1.0.104"
 mimalloc = { version = "0.1.47", default-features = false }
-rusqlite = { version = "0.37.0", features = ["bundled"] }
-itertools = "0.14.0"
-rand = "0.9.2"
-rand_chacha = "0.9.0"
-tracing = "0.1.41"
-schemars = "1.0.4"
-garde = "0.22"
-parking_lot = "0.12.4"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+itertools = "0.15.0"
+rand = "0.10.4"
+rand_chacha = "0.10.0"
+tracing = "0.1.44"
+schemars = "1.2.3"
+garde = "0.23"
+parking_lot = "0.13.0"
 tokio = { version = "1.0", default-features = false }
 tracing-subscriber = "0.3.20"
 futures = "0.3"
-clap = "4.5.47"
-thiserror = "2.0.16"
-tempfile = "3.20.0"
+clap = "4.6.9"
+thiserror = "2.0.21"
+tempfile = "3.27.0"
 # aristo SDK from crates.io. It also has the aristo::instrument surface behind
 # the `aristo_instrument` feature. The conformance harness resolves aristo and
 # aristo-macros from crates.io, so no vendored copy or path rewrite is needed.
-aristo = "0.4"
+aristo = "0.8"
 indexmap = "2.11.1"
-indicatif = "0.17"
+indicatif = "0.18"
 miette = "7.6.0"
-bitflags = "2.9.4"
-phf = { version = "0.11", features = ["macros"] }
+bitflags = "2.13.2"
+phf = { version = "0.14", features = ["macros"] }
 fallible-iterator = "0.3.0"
 allocator-api2 = "0.4"
 getrandom = "0.4.2"
 pg_query = "18.1"
 
-criterion = "0.5.0"
-codspeed-criterion-compat = "4.2.1"
+criterion = "0.8.2"
+codspeed-criterion-compat = "6.1.0"
 pprof = "0.15.0"
-divan = { package = "codspeed-divan-compat", version = "4.2.1" }
+divan = { package = "codspeed-divan-compat", version = "6.1.0" }
 
 chrono = { version = "0.4.42", default-features = false }
 hex = "0.4"
-antithesis_sdk = { version = "0.3.0", default-features = false }
+antithesis_sdk = { version = "0.4.0", default-features = false }
 cfg-if = "1.0.0"
 tracing-appender = "0.2.3"
 env_logger = { version = "0.11.6", default-features = false }
 regex = "1.11.1"
 regex-syntax = { version = "0.8.5", default-features = false }
-similar = { version = "2.7.0" }
-similar-asserts = { version = "1.7.0" }
-asserting = "0.16"
+similar = { version = "3.2.1" }
+similar-asserts = { version = "2.0.0" }
+asserting = "0.17"
 bitmaps = { version = "3.2.1", default-features = false }
-console-subscriber = { version = "0.4.1" }
 either = { version = "1.15" }
 windows-sys = "0.61.2"
 
 # Multi threading testing
 loom = { version = "0.7" }
-shuttle = { version = "0.8.1" }
+shuttle = { version = "0.9.10" }
 
 # Proc macros run inside rustc each time that a crate that uses them compiles.
 # For example, #[turso_macros::test] runs on more than 800 functions in each

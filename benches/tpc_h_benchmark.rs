@@ -1,12 +1,13 @@
+use std::hint::black_box;
 use std::sync::Arc;
 use turso_sqlite::SqliteDialect;
 
 #[cfg(not(feature = "codspeed"))]
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, SamplingMode};
+use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, SamplingMode};
 
 #[cfg(feature = "codspeed")]
 use codspeed_criterion_compat::{
-    black_box, criterion_group, criterion_main, BenchmarkId, Criterion, SamplingMode,
+    criterion_group, criterion_main, BenchmarkId, Criterion, SamplingMode,
 };
 
 use turso_core::{ConnectOpts, Database, PlatformIO, SessionRole};

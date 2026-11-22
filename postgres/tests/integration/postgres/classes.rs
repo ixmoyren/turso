@@ -1302,7 +1302,7 @@ fn pg_class_scans_the_stored_rows(db: TempDatabase) {
 
 #[turso_macros::test(mvcc)]
 fn random_ddl_keeps_stored_classes_in_agreement_with_schema(db: TempDatabase) {
-    use rand::{Rng, SeedableRng};
+    use rand::{RngExt, SeedableRng};
     let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(7919);
     let pg = db.connect_postgres();
     for step in 0..24 {

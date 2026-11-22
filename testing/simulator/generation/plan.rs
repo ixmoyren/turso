@@ -30,7 +30,7 @@ use crate::{
 impl InteractionPlan {
     pub fn generator<'a>(
         &'a mut self,
-        rng: &'a mut impl rand::Rng,
+        rng: &'a mut impl rand::RngExt,
     ) -> impl InteractionPlanIterator {
         let interactions = self.interactions_list().to_vec();
         let iter = interactions.into_iter();
@@ -46,7 +46,7 @@ impl InteractionPlan {
     /// Appends a new [Interactions] and outputs the next set of [Interaction] to take
     pub fn generate_next_interaction(
         &mut self,
-        rng: &mut impl rand::Rng,
+        rng: &mut impl rand::RngExt,
         env: &mut SimulatorEnv,
     ) -> Option<Interactions> {
         // First interaction
@@ -353,7 +353,7 @@ impl Interactions {
     }
 }
 
-fn random_fault<R: rand::Rng + ?Sized>(
+fn random_fault<R: rand::RngExt + ?Sized>(
     rng: &mut R,
     env: &SimulatorEnv,
     conn_index: usize,
@@ -370,7 +370,7 @@ fn random_fault<R: rand::Rng + ?Sized>(
 }
 
 impl ArbitraryFrom<(&SimulatorEnv, &InteractionStats, usize)> for Interactions {
-    fn arbitrary_from<R: rand::Rng + ?Sized, C: GenerationContext>(
+    fn arbitrary_from<R: rand::RngExt + ?Sized, C: GenerationContext>(
         rng: &mut R,
         conn_ctx: &C,
         (env, stats, conn_index): (&SimulatorEnv, &InteractionStats, usize),

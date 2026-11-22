@@ -20,7 +20,7 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 
 use query_result_oracle::{ChosenValueCollation, diff_result_sets_with_chosen_values};
-use rand::Rng;
+use rand::RngExt;
 use rand_chacha::ChaCha8Rng;
 use sql_gen::{ColumnDef, DataType, Schema, Table};
 

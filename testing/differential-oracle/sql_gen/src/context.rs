@@ -1,8 +1,8 @@
 //! Generation context with RNG and coverage.
 
-use anarchist_readable_name_generator_lib::readable_name_custom;
 use rand::rngs::StdRng;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
+use readable_name::readable_name_custom;
 
 use crate::schema::Table;
 use crate::trace::{Coverage, ExprKind, Origin, OriginPath, StmtKind};
@@ -373,8 +373,8 @@ impl Context {
 
     /// Generate a readable identifier name.
     ///
-    /// Uses the anarchist readable name generator to create human-readable
-    /// names like "happy_elephant" or "swift_falcon".
+    /// Uses the readable name lists to create human-readable names like
+    /// "happy_elephant" or "swift_falcon".
     pub fn gen_readable_name(&mut self) -> String {
         readable_name_custom("_", &mut self.rng).replace('-', "_")
     }

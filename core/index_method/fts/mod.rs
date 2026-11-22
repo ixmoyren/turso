@@ -882,9 +882,7 @@ impl FtsIndexAttachment {
                 .set_tokenizer(tokenizer)
                 .set_index_option(IndexRecordOption::WithFreqsAndPositions);
             let field = if is_json {
-                let options = JsonObjectOptions::default()
-                    .set_indexing_options(indexing)
-                    .set_fast(None);
+                let options = JsonObjectOptions::default().set_indexing_options(indexing);
                 schema_builder.add_json_field(&col.name, options)
             } else {
                 schema_builder.add_text_field(

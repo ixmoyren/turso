@@ -3981,11 +3981,8 @@ mod tests {
     use std::sync::Once;
 
     use quickcheck_macros::quickcheck;
-    use rand::{random_range, rng, Rng};
-    use rand_chacha::{
-        rand_core::{RngCore, SeedableRng},
-        ChaCha8Rng,
-    };
+    use rand::{random_range, rng, Rng, RngExt};
+    use rand_chacha::{rand_core::SeedableRng, ChaCha8Rng};
 
     use crate::io::MemoryIO;
     use crate::sync::Arc;

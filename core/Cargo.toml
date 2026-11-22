@@ -81,30 +81,25 @@ io-uring = { version = "0.7.5", optional = true }
 libc = { version = "0.2.172" }
 
 [target.'cfg(target_family = "unix")'.dependencies]
-polling = "3.7.4"
 rustix = { version = "1.0.5", features = ["fs"] }
 libc = { version = "0.2.172" }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-libloading = "0.8.6"
-tantivy = { version = "0.26.2", optional = true }
-tantivy-common = { version = "0.11.0", optional = true }
+libloading = "0.9.1"
+tantivy = { version = "0.27.0", optional = true }
+tantivy-common = { version = "0.27.0", optional = true }
 crc32fast = { version = "1", optional = true }
 
 [dependencies]
 aristo = { workspace = true }
 turso_ext = { workspace = true, features = ["core_only"] }
-cfg_block = "0.1.1"
-fallible-iterator = { workspace = true }
+cfg_block = "0.2.0"
 allocator-api2 = { workspace = true }
 hex = { workspace = true }
 icu_collator = "2.2.0"
 icu_locale = "2.2.0"
 thiserror = { workspace = true }
 regex = { workspace = true }
-regex-syntax = { workspace = true, default-features = false, features = [
-    "unicode",
-] }
 chrono = { workspace = true, default-features = false, features = ["clock"] }
 rand = { workspace = true }
 libm = "0.2"
@@ -116,7 +111,6 @@ parking_lot = { workspace = true, features = ["arc_lock"] }
 crossbeam-epoch = "0.9.18"
 crossbeam-utils = "0.8.21"
 tracing = { workspace = true }
-ryu = "1.0.19"
 uncased = "0.9.10"
 strum_macros = { workspace = true }
 bitflags = { workspace = true }
@@ -127,21 +121,19 @@ uuid = { version = "1.11.0", features = ["v4", "v5", "v7"] }
 tempfile = { workspace = true }
 pack1 = { version = "1.0.0", features = ["bytemuck"] }
 bytemuck = "1.23.1"
-aes-gcm = { version = "0.10.3" }
-aes = { version = "0.8.4" }
+aes-gcm = { version = "0.11.1" }
 twox-hash = "2.1.1"
-intrusive-collections = "0.9.7"
-roaring = "0.11.2"
+intrusive-collections = "0.10.3"
+roaring = "0.12.0"
 arc-swap = "1.7"
 rustc-hash = "2.0"
 either = { workspace = true }
-tracing-subscriber.workspace = true
 rapidhash = "4.1.1"
 simdutf8 = "0.1.5"
-branches = { version = "0.4.3", default-features = false }
+branches = { version = "0.5.1", default-features = false }
 bumpalo = { version = "3", features = ["collections"] }
 smallvec = "1.15.1"
-fastbloom = { version = "0.14.1", default-features = false }
+fastbloom = { version = "0.17.0", default-features = false }
 crc32c = "0.6.8"
 bigdecimal = "0.4"
 num-bigint = "0.4"
@@ -149,7 +141,7 @@ num-traits = "0.2"
 stacker = { version = "0.1", optional = true }
 
 [target.'cfg(not(any(target_family = "wasm", all(target_os = "windows", target_arch = "aarch64"))))'.dependencies]
-simsimd = { version = "6.5.3", optional = true }
+simsimd = { version = "6.5.16", optional = true }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 # From fastbloom/rand
@@ -183,11 +175,12 @@ cfg_aliases = "0.2.1"
 asserting = { workspace = true }
 memory-stats = "1.2.0"
 serde_json = { workspace = true }
-rstest = "0.18.2"
+rstest = "0.28.0"
 rusqlite = { workspace = true, features = ["series"] }
 quickcheck = { version = "1.0", default-features = false }
 quickcheck_macros = { version = "1.0", default-features = false }
 rand_chacha = { workspace = true }
 env_logger = { workspace = true }
+tracing-subscriber.workspace = true
 test-log = { version = "0.2.17", features = ["trace"] }
 sorted-vec = "0.8.6"

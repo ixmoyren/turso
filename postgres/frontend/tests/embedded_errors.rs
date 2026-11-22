@@ -1926,7 +1926,7 @@ impl turso_core::mvcc::yield_points::YieldInjector for NthYield {
         _point: turso_core::mvcc::yield_points::YieldPoint,
     ) -> bool {
         use std::sync::atomic::Ordering::Relaxed;
-        self.0.fetch_update(Relaxed, Relaxed, |n| n.checked_sub(1)) == Ok(1)
+        self.0.try_update(Relaxed, Relaxed, |n| n.checked_sub(1)) == Ok(1)
     }
 }
 

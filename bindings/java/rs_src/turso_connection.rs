@@ -3,10 +3,11 @@ use crate::errors::{
     TURSO_FAILED_TO_PREPARE_STATEMENT,
 };
 use crate::turso_statement::TursoStatement;
+use crate::utils::native_method;
 use crate::utils::{set_err_msg_and_throw_exception, utf8_byte_arr_to_str};
 use jni::objects::{JByteArray, JObject};
 use jni::sys::jlong;
-use jni::JNIEnv;
+use jni::EnvUnowned;
 use std::sync::Arc;
 use turso_core::Connection;
 
@@ -41,77 +42,79 @@ pub fn to_turso_connection(ptr: jlong) -> Result<&'static mut TursoConnection> {
 
 #[no_mangle]
 pub extern "system" fn Java_tech_turso_core_TursoConnection__1close<'local>(
-    mut env: JNIEnv<'local>,
+    env: EnvUnowned<'local>,
     obj: JObject<'local>,
     connection_ptr: jlong,
 ) {
-    if connection_ptr == 0 {
-        let e = TursoError::InvalidConnectionPointer;
-        set_err_msg_and_throw_exception(&mut env, obj, TURSO_ETC, e.to_string());
-        return;
-    }
-    TursoConnection::drop(connection_ptr);
+    native_method(env, |env| {
+        if connection_ptr == 0 {
+            let e = TursoError::InvalidConnectionPointer;
+            set_err_msg_and_throw_exception(env, obj, TURSO_ETC, e.to_string());
+            return;
+        }
+        TursoConnection::drop(connection_ptr);
+    })
 }
 
 #[no_mangle]
 pub extern "system" fn Java_tech_turso_core_TursoConnection_prepareUtf8<'local>(
-    mut env: JNIEnv<'local>,
+    env: EnvUnowned<'local>,
     obj: JObject<'local>,
     connection_ptr: jlong,
     sql_bytes: JByteArray<'local>,
 ) -> jlong {
-    let connection = match to_turso_connection(connection_ptr) {
-        Ok(conn) => conn,
-        Err(e) => {
-            set_err_msg_and_throw_exception(&mut env, obj, TURSO_ETC, e.to_string());
-            return 0;
-        }
-    };
+    native_method(env, |env| {
+        let connection = match to_turso_connection(connection_ptr) {
+            Ok(conn) => conn,
+            Err(e) => {
+                set_err_msg_and_throw_exception(env, obj, TURSO_ETC, e.to_string());
+                return 0;
+            }
+        };
 
-    let sql = match utf8_byte_arr_to_str(&env, sql_bytes) {
-        Ok(sql) => sql,
-        Err(e) => {
-            set_err_msg_and_throw_exception(
-                &mut env,
-                obj,
-                TURSO_FAILED_TO_PARSE_BYTE_ARRAY,
-                e.to_string(),
-            );
-            return 0;
-        }
-    };
+        let sql = match utf8_byte_arr_to_str(env, &sql_bytes) {
+            Ok(sql) => sql,
+            Err(e) => {
+                set_err_msg_and_throw_exception(
+                    env,
+                    obj,
+                    TURSO_FAILED_TO_PARSE_BYTE_ARRAY,
+                    e.to_string(),
+                );
+                return 0;
+            }
+        };
 
-    match connection.conn.prepare(sql) {
-        Ok(stmt) => TursoStatement::new(stmt, connection.clone()).to_ptr(),
-        Err(e) => {
-            set_err_msg_and_throw_exception(
-                &mut env,
-                obj,
-                TURSO_FAILED_TO_PREPARE_STATEMENT,
-                e.to_string(),
-            );
-            0
+        match connection.conn.prepare(sql) {
+            Ok(stmt) => TursoStatement::new(stmt, connection.clone()).to_ptr(),
+            Err(e) => {
+                set_err_msg_and_throw_exception(
+                    env,
+                    obj,
+                    TURSO_FAILED_TO_PREPARE_STATEMENT,
+                    e.to_string(),
+                );
+                0
+            }
         }
-    }
+    })
 }
 
 #[no_mangle]
 pub extern "system" fn Java_tech_turso_core_TursoConnection__1getAutoCommit<'local>(
-    mut env: JNIEnv<'local>,
+    env: EnvUnowned<'local>,
     obj: JObject<'local>,
     connection_ptr: jlong,
 ) -> jni::sys::jboolean {
-    let connection = match to_turso_connection(connection_ptr) {
-        Ok(conn) => conn,
-        Err(e) => {
-            set_err_msg_and_throw_exception(&mut env, obj, TURSO_ETC, e.to_string());
-            return 0; // equivalent to false, but exception is thrown
-        }
-    };
+    native_method(env, |env| {
+        let connection = match to_turso_connection(connection_ptr) {
+            Ok(conn) => conn,
+            Err(e) => {
+                set_err_msg_and_throw_exception(env, obj, TURSO_ETC, e.to_string());
+                return false; // an exception is thrown, so the value does not matter
+            }
+        };
 
-    if connection.conn.get_auto_commit() {
-        1
-    } else {
-        0
-    }
+        connection.conn.get_auto_commit()
+    })
 }

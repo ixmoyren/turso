@@ -22,7 +22,7 @@ use crate::turso::{
     turso_error_to_py_err, Error, Misuse, PyTursoConnection, PyTursoDatabaseConfig,
 };
 
-#[pyclass(skip_from_py_object)]
+#[pyclass]
 #[derive(Clone)]
 pub struct PyTursoPartialSyncOpts {
     // prefix bootstrap strategy which will enable partial sync which lazily pull necessary pages on demand and bootstrap db with pages from first N bytes of the db
@@ -270,7 +270,7 @@ pub struct PyTursoAsyncOperation {
     operation: Box<TursoDatabaseAsyncOperation>,
 }
 
-#[pyclass(eq, eq_int, skip_from_py_object)]
+#[pyclass(eq, eq_int)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)] // Add necessary traits for your use case
 pub enum PyTursoAsyncOperationResultKind {
     /// async operation has no return value ("void" operation)
@@ -439,7 +439,7 @@ impl PyTursoAsyncOperation {
     }
 }
 
-#[pyclass(eq, eq_int, skip_from_py_object)]
+#[pyclass(eq, eq_int)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)] // Add necessary traits for your use case
 pub enum PyTursoSyncIoItemRequestKind {
     /// HTTP IO operation

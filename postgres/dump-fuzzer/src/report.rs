@@ -217,7 +217,7 @@ pub(crate) fn render(
 fn table(headers: &[&str], terminal: bool, color: bool) -> Table {
     let mut table = Table::new();
     table
-        .load_preset(if terminal {
+        .load_style(if terminal {
             UTF8_FULL_CONDENSED
         } else {
             ASCII_FULL_CONDENSED
