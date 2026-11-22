@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "Limbo extensions core"
 
+[lints]
+workspace = true
+
 [features]
 vfs = []
 core_only = []

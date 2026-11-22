@@ -35,7 +35,7 @@ use pgwire::api::results::{
     QueryResponse, Response, Tag,
 };
 use pgwire::api::stmt::{QueryParser, StoredStatement};
-use pgwire::api::store::PortalStore;
+use pgwire::api::store::{Entry, PortalStore};
 use pgwire::api::{
     ClientInfo, ClientPortalStore, PgWireConnectionState, PgWireServerHandlers, Type, DEFAULT_NAME,
 };
@@ -283,6 +283,7 @@ impl SimpleQueryHandler for TursoPgHandler {
     async fn on_query<C>(&self, client: &mut C, query: Query) -> PgWireResult<()>
     where
         C: ClientInfo + ClientPortalStore + Sink<PgWireBackendMessage> + Unpin + Send + Sync,
+        C::PortalStore: PortalStore,
         C::Error: Debug,
         PgWireError: From<<C as Sink<PgWireBackendMessage>>::Error>,
     {
@@ -303,6 +304,7 @@ impl TursoPgHandler {
     async fn run_simple_query<C>(&self, client: &mut C, query: Query) -> PgWireResult<()>
     where
         C: ClientInfo + ClientPortalStore + Sink<PgWireBackendMessage> + Unpin + Send + Sync,
+        C::PortalStore: PortalStore,
         C::Error: Debug,
         PgWireError: From<<C as Sink<PgWireBackendMessage>>::Error>,
     {
@@ -328,11 +330,11 @@ impl TursoPgHandler {
                 None => {
                     for response in run_simple_statements(conn, &sql)? {
                         match response {
-                            SimpleResponse::Rows(description, mut rows) => {
+                            SimpleResponse::Rows(description, rows) => {
                                 client
                                     .send(PgWireBackendMessage::RowDescription(description))
                                     .await?;
-                                send_query_response(client, &mut rows, false).await?
+                                send_query_response(client, rows, false).await?
                             }
                             SimpleResponse::Command(tag) => {
                                 send_warnings(client, conn).await?;
@@ -479,11 +481,27 @@ impl ExtendedQueryHandler for TursoPgHandler {
     {
         self.message_times.extended_message_received();
         let statement_name = message.statement_name.as_deref().unwrap_or(DEFAULT_NAME);
-        let Some(statement) = client.portal_store().get_statement(statement_name) else {
-            return Err(PgWireError::StatementNotFound(statement_name.to_owned()));
-        };
-        let portal = Portal::try_new(&message, statement)?;
-        client.portal_store().put_portal(Arc::new(portal));
+        let portal_name = message.portal_name.as_deref().unwrap_or(DEFAULT_NAME);
+        match client.portal_store().get_statement(statement_name) {
+            Some(Entry::Value(statement)) => {
+                let portal = Portal::try_new(&message, statement)?;
+                client.portal_store().put_portal(Arc::new(portal));
+            }
+            Some(Entry::Empty) => {
+                if !message.parameters.is_empty() {
+                    return Err(wire_error(
+                        SQLSTATE_PROTOCOL_VIOLATION,
+                        format!(
+                            "bind message supplies {} parameters, but prepared statement {:?} requires 0",
+                            message.parameters.len(),
+                            statement_name
+                        ),
+                    ));
+                }
+                client.portal_store().put_empty_portal(portal_name);
+            }
+            None => return Err(PgWireError::StatementNotFound(statement_name.to_owned())),
+        }
         client
             .send(PgWireBackendMessage::BindComplete(BindComplete::new()))
             .await?;
@@ -746,15 +764,31 @@ impl QueryParser for TimedQueryParser {
         _client: &C,
         sql: &str,
         _types: &[Option<Type>],
-    ) -> PgWireResult<Self::Statement>
+    ) -> PgWireResult<Option<Self::Statement>>
     where
         C: ClientInfo + Unpin + Send + Sync,
     {
         let _times = self.message_times.extended_message_received();
-        Ok(ParsedSql {
+        Ok(Some(ParsedSql {
             sql: sql.to_owned(),
             transaction: self.message_times.conn.inner().transaction_start(),
-        })
+        }))
+    }
+
+    /// tursopg does not resolve parameter types at parse time. `TursoPgHandler`
+    /// describes statements and portals itself, from the prepared statement.
+    fn get_parameter_types(&self, _stmt: &Self::Statement) -> PgWireResult<Vec<Type>> {
+        Ok(Vec::new())
+    }
+
+    /// tursopg does not resolve the result schema at parse time. `TursoPgHandler`
+    /// describes statements and portals itself, from the prepared statement.
+    fn get_result_schema(
+        &self,
+        _stmt: &Self::Statement,
+        _column_format: Option<&Format>,
+    ) -> PgWireResult<Vec<FieldInfo>> {
+        Ok(Vec::new())
     }
 }
 
@@ -904,7 +938,7 @@ fn execute_query(
                 },
             )?;
         }
-        rows.push(encoder.finish());
+        rows.push(Ok(encoder.take_row()));
         Ok(())
     };
     let result = run_statement(stmt, on_row);
@@ -1703,7 +1737,7 @@ mod tests {
                     stmt.connection(),
                 )
                 .unwrap();
-                assert_eq!(&encoder.finish().unwrap().data[..], expected, "{sql}");
+                assert_eq!(&encoder.take_row().data[..], expected, "{sql}");
             }
         }
         // A value that the type int4 cannot hold fails, as in PostgreSQL 18.7.
@@ -2317,7 +2351,7 @@ mod tests {
                     stmt.connection(),
                 )
                 .unwrap();
-                let row = encoder.finish().unwrap();
+                let row = encoder.take_row();
                 assert_eq!(row.field_count, 1);
                 let expected: &[u8] = if matches!(format, Format::UnifiedText) {
                     b"\0\0\0\x01f"
@@ -2437,7 +2471,7 @@ mod tests {
             stmt.connection(),
         )
         .unwrap();
-        assert_eq!(&encoder.finish().unwrap().data[..], b"\0\0\0\x01t");
+        assert_eq!(&encoder.take_row().data[..], b"\0\0\0\x01t");
     }
 
     #[test]

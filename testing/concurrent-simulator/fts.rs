@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use anyhow::Context;
-use rand::Rng;
+use rand::RngExt;
 use rand_chacha::ChaCha8Rng;
 use turso_core::{ConnectOpts, Connection, Database, DatabaseOpts, OpenFlags, Value};
 use turso_sqlite::SqliteDialect;

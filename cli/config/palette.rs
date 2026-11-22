@@ -194,7 +194,7 @@ impl<'de> Deserialize<'de> for LimboColor {
 }
 
 impl JsonSchema for LimboColor {
-    fn schema_name() -> String {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
         "LimboColor".into()
     }
 
@@ -203,8 +203,9 @@ impl JsonSchema for LimboColor {
         std::borrow::Cow::Borrowed(concat!(module_path!(), "::LimboColor"))
     }
 
-    fn json_schema(generator: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
-        generator.subschema_for::<LimboColor>()
+    fn json_schema(_generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        // A color is read from its name or its `#rrggbb` form, so a string.
+        schemars::json_schema!({ "type": "string" })
     }
 }
 

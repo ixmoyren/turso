@@ -1199,7 +1199,7 @@ fn tls_crypto_provider() -> Arc<rustls::crypto::CryptoProvider> {
 #[cfg(test)]
 mod tests {
     use anyhow::{anyhow, Context, Result};
-    use rand::{distr::Alphanumeric, Rng};
+    use rand::{distr::Alphanumeric, Rng, RngExt};
     use reqwest::Client;
     use serde_json::json;
     use std::{

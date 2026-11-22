@@ -10,7 +10,7 @@
 use std::any::Any;
 use std::ops::RangeInclusive;
 
-use rand::Rng;
+use rand::RngExt;
 use sql_generation::generation::{
     pick,
     swarm::{scale_weight, seeded_stream},

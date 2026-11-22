@@ -6,6 +6,9 @@ description = "SQL test runner for Turso/Limbo with custom DSL"
 license = "MIT"
 repository = "https://github.com/tursodatabase/turso"
 
+[lints]
+workspace = true
+
 [lib]
 path = "src/lib.rs"
 
@@ -36,7 +39,7 @@ serde_yaml = "0.9"
 
 # Output formatting
 owo-colors = "4.2.3"
-indicatif = "0.17"
+indicatif = "0.18"
 
 # Error reporting
 miette = { workspace = true, features = ["fancy"] }

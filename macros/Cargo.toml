@@ -9,6 +9,9 @@ license.workspace = true
 repository.workspace = true
 description = "The Limbo database library"
 
+[lints]
+workspace = true
+
 [lib]
 proc-macro = true
 
@@ -17,4 +20,4 @@ proc-macro = true
 [dependencies]
 quote = "1.0.38"
 proc-macro2 = "1.0.93"
-syn = { version = "2.0.96", features = ["full", "clone-impls", "visit-mut"] }
+syn = { version = "3.0.10", features = ["full", "clone-impls", "visit-mut"] }

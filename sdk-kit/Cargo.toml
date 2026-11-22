@@ -7,6 +7,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [features]
 default = ["encryption", "pure-rust-crypto", "simd"]
 encryption = ["turso_core/encryption"]
@@ -43,5 +46,5 @@ tracing-appender = { workspace = true }
 tempfile = { workspace = true }
 
 [build-dependencies]
-bindgen = "0.69.5"
+bindgen = "0.73.2"
 find-msvc-tools = "0.1.9"

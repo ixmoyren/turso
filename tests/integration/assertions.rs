@@ -1,5 +1,6 @@
 use asserting::prelude::*;
-use asserting::spec::{DebugRepresentation, FailingStrategy, Spec};
+use asserting::representation::DebugRepresentation;
+use asserting::spec::{FailingStrategy, Spec};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Cell {

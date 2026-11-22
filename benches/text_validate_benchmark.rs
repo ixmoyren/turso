@@ -1,11 +1,10 @@
 #[cfg(feature = "codspeed")]
-use codspeed_criterion_compat::{
-    black_box, criterion_group, criterion_main, Criterion, Throughput,
-};
+use codspeed_criterion_compat::{criterion_group, criterion_main, Criterion, Throughput};
 #[cfg(not(feature = "codspeed"))]
-use criterion::{black_box, criterion_group, criterion_main, Criterion, Throughput};
+use criterion::{criterion_group, criterion_main, Criterion, Throughput};
 
 use asserting::prelude::*;
+use std::hint::black_box;
 use std::time::Duration;
 
 const CALLS_PER_ITERATION: usize = 10_000;

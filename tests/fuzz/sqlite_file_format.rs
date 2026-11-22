@@ -2,7 +2,7 @@ use super::helpers;
 use core_tester::common::{limbo_exec_rows, sqlite_exec_rows, TempDatabase};
 use rand::{
     seq::{IndexedRandom, SliceRandom},
-    Rng,
+    RngExt,
 };
 use rand_chacha::ChaCha8Rng;
 use rusqlite::{params, params_from_iter, types::Value, Connection};
@@ -26,7 +26,7 @@ fn sqlite_generated_file_format_fuzz() {
                 let result = catch_unwind(AssertUnwindSafe(|| {
                     let mut sqlite = Connection::open(&path).expect("create SQLite database");
                     sqlite
-                        .pragma_update(None, "page_size", page_size)
+                        .pragma_update(None, "page_size", page_size as i64)
                         .expect("set SQLite page size");
                     let mode: String = sqlite
                         .query_row(&format!("PRAGMA journal_mode={journal_mode}"), [], |row| {
@@ -238,7 +238,7 @@ fn generate_database_and_queries(
         .expect("create table to generate free pages");
     tx.execute(
         "INSERT INTO discarded VALUES (zeroblob(?))",
-        [page_size * rng.random_range(24..=512)],
+        [(page_size * rng.random_range(24..=512)) as i64],
     )
     .expect("populate table to generate free pages");
 
@@ -308,9 +308,10 @@ fn random_blob(rng: &mut ChaCha8Rng, length: usize) -> Value {
 }
 
 fn check_layout(sqlite: &Connection, page_size: usize) {
-    let actual_page_size: usize = sqlite
+    let actual_page_size: i64 = sqlite
         .query_row("PRAGMA page_size", [], |row| row.get(0))
         .expect("read SQLite page size");
+    let actual_page_size = usize::try_from(actual_page_size).expect("page size fits in usize");
     assert_eq!(actual_page_size, page_size);
 
     assert_eq!(
@@ -318,14 +319,14 @@ fn check_layout(sqlite: &Connection, page_size: usize) {
         vec![vec![Value::Text("ok".into())]]
     );
 
-    let freelist_count: usize = sqlite
+    let freelist_count: i64 = sqlite
         .query_row("PRAGMA freelist_count", [], |row| row.get(0))
         .expect("read SQLite freelist count");
     assert!(freelist_count > 0);
 
     if page_size == 512 {
         // dbstat leaf paths have one slash per B-tree level.
-        let table_btree_levels: usize = sqlite
+        let table_btree_levels: i64 = sqlite
             .query_row(
                 "SELECT max(length(path) - length(replace(path, '/', '')))
                  FROM dbstat WHERE name = 't1' AND pagetype = 'leaf'",

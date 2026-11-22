@@ -5,6 +5,9 @@ edition = "2024"
 license.workspace = true
 default-run = "memory-benchmark"
 
+[lints]
+workspace = true
+
 [[bin]]
 name = "memory-benchmark"
 path = "src/main.rs"

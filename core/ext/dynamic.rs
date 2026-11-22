@@ -38,7 +38,7 @@ crate::assert::assert_send_sync!(VfsMod);
 
 impl Connection {
     #[cfg(not(target_family = "wasm"))]
-    pub fn load_extension<P: AsRef<std::ffi::OsStr>>(
+    pub fn load_extension<P: AsRef<std::ffi::OsStr> + libloading::AsFilename>(
         self: &Arc<Connection>,
         path: P,
     ) -> crate::Result<()> {

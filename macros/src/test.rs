@@ -211,6 +211,7 @@ impl DatabaseFunction {
             vis,
             sig,
             block,
+            ..
         } = &self.input;
 
         let fn_name = if mvcc {
@@ -290,6 +291,7 @@ fn encryption_tests(input: &ItemFn) -> proc_macro2::TokenStream {
         vis,
         sig,
         block,
+        ..
     } = input;
 
     let base_name = &sig.ident;

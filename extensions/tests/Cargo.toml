@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "Limbo extension tests"
 
+[lints]
+workspace = true
+
 [lib]
 crate-type = ["cdylib", "lib"]
 
@@ -15,7 +18,6 @@ static= [ "turso_ext/static" ]
 
 [dependencies]
 env_logger = { workspace = true }
-lazy_static = "1.5.0"
 turso_ext = { workspace = true, features = ["static", "vfs"] }
 log = "0.4.26"
 

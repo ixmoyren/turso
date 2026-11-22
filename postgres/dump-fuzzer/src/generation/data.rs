@@ -1,11 +1,11 @@
 use super::model::*;
 use hegel::{
-    generators::{self as gs, Generator},
+    generators::{self as gs, Generator, PrintableGenerator},
     TestCase,
 };
 
 #[hegel::composite]
-pub(super) fn inserts(tc: TestCase, table: Table) -> Vec<Statement> {
+pub(super) fn inserts(tc: &TestCase, table: Table) -> Vec<Statement> {
     let max_rows = if table
         .columns
         .iter()
@@ -33,26 +33,26 @@ pub(super) fn inserts(tc: TestCase, table: Table) -> Vec<Statement> {
 }
 
 #[hegel::composite]
-fn row(tc: TestCase, columns: Vec<Column>, index: usize) -> Row {
+fn row(tc: &TestCase, columns: Vec<Column>, index: usize) -> Row {
     Row(columns
         .iter()
         .map(|column| tc.draw(value(column, index)))
         .collect())
 }
 
-fn value(column: &Column, row: usize) -> gs::BoxedGenerator<'static, Value> {
+fn value(column: &Column, row: usize) -> gs::BoxedPrintableGenerator<'static, Value> {
     if column.is_serial() {
         if column.is_primary_key() {
-            return gs::just(Value::Default).boxed();
+            return gs::just(Value::Default).boxed_printable();
         }
         let explicit = if matches!(column.data_type, DataType::SmallSerial) {
-            gs::integers::<i16>().map(i64::from).boxed()
+            gs::integers::<i16>().map(i64::from).boxed_printable()
         } else {
-            gs::integers::<i32>().map(i64::from).boxed()
+            gs::integers::<i32>().map(i64::from).boxed_printable()
         };
         return gs::optional(explicit)
             .map(|n| n.map_or(Value::Default, Value::Integer))
-            .boxed();
+            .boxed_printable();
     }
     if column.is_primary_key() {
         return gs::just(match column.data_type {
@@ -63,18 +63,18 @@ fn value(column: &Column, row: usize) -> gs::BoxedGenerator<'static, Value> {
                 unreachable!("serial keys use DEFAULT")
             }
         })
-        .boxed();
+        .boxed_printable();
     }
     let scalar = match column.data_type {
         DataType::Integer => gs::integers::<i32>()
             .map(|n| Value::Integer(i64::from(n)))
-            .boxed(),
-        DataType::BigInt => gs::integers::<i64>().map(Value::Integer).boxed(),
+            .boxed_printable(),
+        DataType::BigInt => gs::integers::<i64>().map(Value::Integer).boxed_printable(),
         DataType::Text => gs::text()
             .max_size(64)
             .map(|text| Value::Text(text.replace('\0', "")))
-            .boxed(),
-        DataType::Boolean => gs::booleans().map(Value::Boolean).boxed(),
+            .boxed_printable(),
+        DataType::Boolean => gs::booleans().map(Value::Boolean).boxed_printable(),
         DataType::SmallSerial | DataType::Serial | DataType::BigSerial => {
             unreachable!("serial columns return early")
         }
@@ -82,7 +82,7 @@ fn value(column: &Column, row: usize) -> gs::BoxedGenerator<'static, Value> {
     if column.is_nullable() {
         gs::optional(scalar)
             .map(|value| value.unwrap_or(Value::Null))
-            .boxed()
+            .boxed_printable()
     } else {
         scalar
     }
