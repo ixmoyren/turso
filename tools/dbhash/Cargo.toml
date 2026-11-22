@@ -5,6 +5,9 @@ edition = "2021"
 license.workspace = true
 description = "Compute SHA1 hash of SQLite database content"
 
+[lints]
+workspace = true
+
 [[bin]]
 name = "turso-dbhash"
 path = "src/main.rs"
@@ -12,7 +15,7 @@ path = "src/main.rs"
 [dependencies]
 turso_sqlite = { workspace = true }
 turso_core = { workspace = true, features = ["fs"] }
-sha1 = "0.10"
+sha1 = "0.11"
 clap = { workspace = true, features = ["derive"] }
 hex = { workspace = true }
 

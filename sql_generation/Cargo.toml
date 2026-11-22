@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 [lib]
 path = "lib.rs"
 
@@ -15,7 +18,7 @@ serde = { workspace = true, features = ["derive"] }
 turso_core = { workspace = true, features = ["simulator"] }
 rand = { workspace = true }
 rand_chacha = { workspace = true }
-anarchist-readable-name-generator-lib = "0.2.0"
+readable_name = { workspace = true }
 itertools = { workspace = true }
 anyhow = { workspace = true }
 tracing = { workspace = true }

@@ -13,8 +13,9 @@ path = "lib.rs"
 proptest = "1.9"
 strum.workspace = true
 serde = { workspace = true, features = ["derive", "rc"] }
-anarchist-readable-name-generator-lib = "0.2.0"
 sql_gen = { path = "../sql_gen" }
+rand = { workspace = true }
+readable_name = { workspace = true }
 
 [lints]
 workspace = true

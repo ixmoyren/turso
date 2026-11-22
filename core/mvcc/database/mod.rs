@@ -11132,7 +11132,7 @@ impl RowidAllocator {
         }
         let _ = self
             .max_rowid
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |cur| {
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |cur| {
                 let next = rowid.map_or(cur, |rowid| cur.max(rowid));
                 (next != cur).then_some(next)
             });

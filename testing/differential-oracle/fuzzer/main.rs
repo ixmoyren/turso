@@ -11,7 +11,7 @@ use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
 use differential_fuzzer::pg::PgSimConfig;
 use differential_fuzzer::{Fuzzer, GeneratorKind, SimConfig, TreeMode, WeightProfile};
-use rand::RngCore;
+use rand::Rng;
 use serde::Serialize;
 use sql_gen::{AvoidedGaps, Dialect, KnownGap};
 

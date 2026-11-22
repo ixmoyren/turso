@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "Limbo completion extension"
 
+[lints]
+workspace = true
+
 [dependencies]
 turso_ext = { workspace = true, features = ["static"] }
 

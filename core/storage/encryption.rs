@@ -9,7 +9,7 @@ use aegis::aegis256::Aegis256;
 use aegis::aegis256x2::Aegis256X2;
 use aegis::aegis256x4::Aegis256X4;
 use aes_gcm::{
-    aead::{Aead, AeadCore, AeadInPlace, KeyInit, OsRng},
+    aead::{Aead, AeadInOut, KeyInit},
     Aes128Gcm, Aes256Gcm, Key, Nonce,
 };
 use turso_macros::{match_ignore_ascii_case, AtomicEnum};
@@ -299,15 +299,14 @@ macro_rules! define_aes_gcm_cipher {
             }
 
             fn encrypt(&self, plaintext: &[u8], ad: &[u8]) -> Result<(Vec<u8>, [u8; 12])> {
-                let nonce = <$cipher_type>::generate_nonce(&mut OsRng);
+                let nonce_array = generate_secure_nonce::<12>();
+                let nonce = Nonce::from(nonce_array);
                 let ciphertext = self.cipher.encrypt(&nonce, aes_gcm::aead::Payload {
                     msg: plaintext,
                     aad: ad,
                 }).map_err(|e| {
                     LimboError::InternalError(format!("{} encryption failed: {e:?}", $name))
                 })?;
-                let mut nonce_array = [0u8; 12];
-                nonce_array.copy_from_slice(&nonce);
                 Ok((ciphertext, nonce_array))
             }
 
@@ -329,15 +328,16 @@ macro_rules! define_aes_gcm_cipher {
                         nonce_out.len()
                     )));
                 }
-                let nonce = <$cipher_type>::generate_nonce(&mut OsRng);
+                let nonce_array = generate_secure_nonce::<12>();
+                let nonce = Nonce::from(nonce_array);
                 let tag = self
                     .cipher
-                    .encrypt_in_place_detached(&nonce, ad, plaintext_ciphertext)
+                    .encrypt_inout_detached(&nonce, ad, plaintext_ciphertext.into())
                     .map_err(|e| {
                         LimboError::InternalError(format!("{} encryption failed: {e:?}", $name))
                     })?;
                 tag_out.copy_from_slice(&tag);
-                nonce_out.copy_from_slice(&nonce);
+                nonce_out.copy_from_slice(&nonce_array);
                 Ok(())
             }
 
@@ -354,11 +354,11 @@ macro_rules! define_aes_gcm_cipher {
                 ad: &[u8],
                 out: &mut Vec<u8>,
             ) -> Result<()> {
-                let nonce = Nonce::from_slice(nonce);
+                let nonce = Nonce::from(*nonce);
                 out.clear();
                 out.extend_from_slice(ciphertext);
                 self.cipher
-                    .decrypt_in_place(nonce, ad, out)
+                    .decrypt_in_place(&nonce, ad, out)
                     .map_err(|_| -> LimboError { CipherError::DecryptionFailed { cipher: $name }.into() })
             }
         }
@@ -1056,10 +1056,11 @@ impl EncryptionContext {
 }
 
 fn generate_secure_nonce<const N: usize>() -> [u8; N] {
-    // use OsRng directly to fill bytes, generic over nonce size
-    use aes_gcm::aead::rand_core::RngCore;
+    // ThreadRng is a cryptographically secure generator, and it never fails to
+    // fill a buffer.
+    use rand::RngExt as _;
     let mut nonce = [0u8; N];
-    OsRng.fill_bytes(&mut nonce);
+    rand::rng().fill(&mut nonce);
     nonce
 }
 
@@ -1104,7 +1105,7 @@ mod tests {
     use crate::storage::sqlite3_ondisk::DatabaseHeader;
 
     use super::*;
-    use rand::Rng;
+    use rand::RngExt;
     const DEFAULT_ENCRYPTED_PAGE_SIZE: usize = 4096;
 
     macro_rules! test_cipher_wrapper {

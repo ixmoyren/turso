@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 description = "Limbo crypto extension"
 
+[lints]
+workspace = true
+
 [lib]
 crate-type = ["cdylib", "lib"]
 
@@ -17,7 +20,7 @@ static= [ "turso_ext/static" ]
 blake3 = "1.5.5"
 data-encoding = "2.7.0"
 turso_ext = { workspace = true, features = ["static"] }
-md5 = "0.7.0"
+md5 = "0.8.1"
 ring = "0.17.8"
 urlencoding = "2.1.3"
 

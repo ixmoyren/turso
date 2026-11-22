@@ -1,11 +1,12 @@
 #[cfg(not(feature = "codspeed"))]
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 
 #[cfg(feature = "codspeed")]
 use codspeed_criterion_compat::{
-    black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput,
+    criterion_group, criterion_main, BenchmarkId, Criterion, Throughput,
 };
 
+use std::hint::black_box;
 use std::sync::Arc;
 use turso_core::types::Value;
 use turso_core::vdbe::hash_table::{HashTable, HashTableConfig};

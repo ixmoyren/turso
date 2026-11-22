@@ -3,7 +3,7 @@ use crate::common::{
     TempDatabase, TempDatabaseBuilder,
 };
 use asserting::prelude::*;
-use rand::{rng, RngCore};
+use rand::{rng, Rng};
 use std::sync::Arc;
 use turso_core::{
     CompletionError, ConnectOpts, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, IOResult,

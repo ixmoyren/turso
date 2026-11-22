@@ -938,7 +938,7 @@ fn test_prepared_serial_table_rolls_back_sequence_on_execution_conflict(db: Temp
 
 #[test]
 fn test_pg_prepare_and_serial_ddl_dst_fuzz() {
-    use rand::Rng;
+    use rand::RngExt;
     use rand::SeedableRng;
     use rand_chacha::ChaCha8Rng;
     use std::collections::BTreeSet;

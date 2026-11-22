@@ -1,4 +1,4 @@
-use rand::{rng, RngCore};
+use rand::{rng, Rng};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
@@ -17,7 +17,7 @@ fn delete_at_process_exit(dir: TempDir) {
     TEMP_DIRS.lock().unwrap().push(dir);
 }
 
-#[ctor::dtor]
+#[dtor::dtor(unsafe)]
 fn delete_temp_dirs() {
     TEMP_DIRS.lock().unwrap().clear();
 }

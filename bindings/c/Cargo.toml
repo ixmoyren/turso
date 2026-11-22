@@ -21,6 +21,9 @@ package-libraries = ["cstaticlib"]
 installers = []
 include = ["include/sqlite3.h"]
 
+[lints]
+workspace = true
+
 [lib]
 doc = false
 crate-type = ["lib", "cdylib", "staticlib"]

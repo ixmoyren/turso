@@ -1,7 +1,7 @@
 //! Fuzz tests for the join optimizer's GOO (Greedy Operator Ordering) algorithm.
 
 use rand::seq::SliceRandom;
-use rand::Rng;
+use rand::{Rng, RngExt};
 
 use super::helpers;
 use core_tester::common::{limbo_exec_rows, rng_from_time_or_env, TempDatabase};

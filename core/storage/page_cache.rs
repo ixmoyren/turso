@@ -51,7 +51,7 @@ struct PageCacheEntry {
     link: LinkedListLink,
 }
 
-intrusive_adapter!(EntryAdapter = Box<PageCacheEntry>: PageCacheEntry { link: LinkedListLink });
+intrusive_adapter!(EntryAdapter = Box<PageCacheEntry>: PageCacheEntry { link => LinkedListLink });
 
 impl PageCacheEntry {
     fn new(key: PageCacheKey, page: PageRef) -> Box<Self> {
@@ -1299,7 +1299,7 @@ mod tests {
     use crate::storage::pager::{Page, PageRef};
     use crate::sync::Arc;
     use rand_chacha::{
-        rand_core::{RngCore, SeedableRng},
+        rand_core::{Rng, SeedableRng},
         ChaCha8Rng,
     };
 

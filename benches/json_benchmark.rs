@@ -1,8 +1,9 @@
 #[cfg(not(feature = "codspeed"))]
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{criterion_group, criterion_main, Criterion};
 
 #[cfg(feature = "codspeed")]
-use codspeed_criterion_compat::{black_box, criterion_group, criterion_main, Criterion};
+use codspeed_criterion_compat::{criterion_group, criterion_main, Criterion};
+use std::hint::black_box;
 use std::sync::Arc;
 use turso_core::{
     ConnectOpts, Connection, Database, MemoryIO, PlatformIO, SessionRole, Statement, StepResult,

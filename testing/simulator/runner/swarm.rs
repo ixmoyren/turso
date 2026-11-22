@@ -9,7 +9,7 @@
 //! from the seed, so a run with the same seed and flags makes the same choices.
 
 use clap::ValueEnum;
-use rand::Rng;
+use rand::RngExt;
 use rand_chacha::ChaCha8Rng;
 use sql_generation::generation::{
     pick,

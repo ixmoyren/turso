@@ -2,7 +2,7 @@
 //! testing picks the workloads, their weights and the faults of a run from
 //! its seed.
 
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 use super::pick;
@@ -21,7 +21,7 @@ pub fn seeded_stream(seed: u64, stream: u64) -> ChaCha8Rng {
 
 /// `weight` multiplied by 1/4, 1/2, 1, 2 or 4, rounded up. A weight of 0
 /// stays 0, and a weight of 1 or more stays 1 or more.
-pub fn scale_weight<R: Rng + ?Sized>(weight: u32, rng: &mut R) -> u32 {
+pub fn scale_weight<R: RngExt + ?Sized>(weight: u32, rng: &mut R) -> u32 {
     (weight * pick(&WEIGHT_QUARTERS, rng)).div_ceil(4)
 }
 
@@ -29,7 +29,7 @@ pub fn scale_weight<R: Rng + ?Sized>(weight: u32, rng: &mut R) -> u32 {
 mod tests {
     use std::collections::BTreeSet;
 
-    use rand::RngCore;
+    use rand::Rng;
 
     use super::*;
 

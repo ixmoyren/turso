@@ -2,7 +2,7 @@ use quote::quote;
 use std::collections::BTreeMap;
 
 use proc_macro::TokenStream;
-use syn::{parse_macro_input, spanned::Spanned, Arm, ExprMatch, Lit, Pat};
+use syn::{parse_macro_input, spanned::Spanned, Arm, Expr, ExprMatch, Lit, Pat};
 
 pub fn match_ignore_ascci_case(input: TokenStream) -> TokenStream {
     let match_block = parse_macro_input!(input as ExprMatch);
@@ -14,17 +14,40 @@ pub fn match_ignore_ascci_case(input: TokenStream) -> TokenStream {
         .to_compile_error()
         .into();
     }
-    let mut arms: Vec<(Vec<u8>, Arm)> = Vec::with_capacity(match_block.arms.len());
-    let mut fallback_arm: Option<Arm> = None;
+    /// The parts of a match arm that the generated match contains. Syn 3 stores
+    /// an arm's `if` guard inside the pattern, so the pattern is split here.
+    #[derive(Clone)]
+    struct ArmParts {
+        guard: Option<Box<Expr>>,
+        body: Box<Expr>,
+    }
+
+    fn split_arm(arm: &Arm) -> (&Pat, ArmParts) {
+        let (pat, guard) = match &arm.pat {
+            Pat::Guard(guarded) => (guarded.pat.as_ref(), Some(guarded.guard.clone())),
+            pat => (pat, None),
+        };
+        (
+            pat,
+            ArmParts {
+                guard,
+                body: arm.body.clone(),
+            },
+        )
+    }
+
+    let mut arms: Vec<(Vec<u8>, ArmParts)> = Vec::with_capacity(match_block.arms.len());
+    let mut fallback_arm: Option<ArmParts> = None;
     for arm in &match_block.arms {
-        match &arm.pat {
+        let (pat, parts) = split_arm(arm);
+        match pat {
             Pat::Lit(lit) => match &lit.lit {
                 Lit::ByteStr(bs) => {
-                    arms.push((bs.value().to_ascii_uppercase(), arm.clone()));
+                    arms.push((bs.value().to_ascii_uppercase(), parts));
                 }
                 _ => {
                     return syn::Error::new(
-                        arm.pat.span().span(),
+                        pat.span().span(),
                         "expected literal string/byte/bytes/char",
                     )
                     .to_compile_error()
@@ -32,18 +55,18 @@ pub fn match_ignore_ascci_case(input: TokenStream) -> TokenStream {
                 }
             },
             Pat::Wild(_) => {
-                fallback_arm = Some(arm.clone());
+                fallback_arm = Some(parts);
             }
             Pat::Or(or) => {
                 for case in &or.cases {
                     match case {
                         Pat::Lit(lit) => match &lit.lit {
                             Lit::ByteStr(bs) => {
-                                arms.push((bs.value().to_ascii_uppercase(), arm.clone()));
+                                arms.push((bs.value().to_ascii_uppercase(), parts.clone()));
                             }
                             _ => {
                                 return syn::Error::new(
-                                    arm.pat.span().span(),
+                                    pat.span().span(),
                                     "expected literal string/byte/bytes/char",
                                 )
                                 .to_compile_error()
@@ -52,7 +75,7 @@ pub fn match_ignore_ascci_case(input: TokenStream) -> TokenStream {
                         },
                         _ => {
                             return syn::Error::new(
-                                arm.pat.span().span(),
+                                pat.span().span(),
                                 "expected literal string/byte/bytes/char",
                             )
                             .to_compile_error()
@@ -63,7 +86,7 @@ pub fn match_ignore_ascci_case(input: TokenStream) -> TokenStream {
             }
             _b => {
                 return syn::Error::new(
-                    arm.pat.span().span(),
+                    pat.span().span(),
                     "expected literal string/byte/bytes/char",
                 )
                 .to_compile_error()
@@ -73,7 +96,7 @@ pub fn match_ignore_ascci_case(input: TokenStream) -> TokenStream {
     }
 
     struct PathEntry {
-        result: Option<Arm>,
+        result: Option<ArmParts>,
         sub_entries: BTreeMap<u8, Box<PathEntry>>,
     }
 
@@ -101,12 +124,11 @@ pub fn match_ignore_ascci_case(input: TokenStream) -> TokenStream {
     fn write_entry(
         idx: usize,
         var_name: proc_macro2::TokenStream,
-        fallback_arm: Option<Arm>,
+        fallback_arm: Option<ArmParts>,
         entry: &PathEntry,
     ) -> proc_macro2::TokenStream {
         let eof_handle = if let Some(ref result) = entry.result {
-            let guard = if let Some(ref b) = result.guard {
-                let expr = &b.1;
+            let guard = if let Some(expr) = &result.guard {
                 quote! { if #expr }
             } else {
                 quote! {}
