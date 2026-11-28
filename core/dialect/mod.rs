@@ -27,11 +27,11 @@ mod refusal;
 pub mod typer;
 
 pub use crate::functions::builtin::{
-    call_builtin_scalar, resolve_builtin_function, SQLITE_VERSION, SQLITE_VERSION_NUMBER,
+    SQLITE_VERSION, SQLITE_VERSION_NUMBER, call_builtin_scalar, resolve_builtin_function,
 };
 pub use crate::translate::expr::SelfReference;
-pub use crate::translate::schema::sqlite_column_type_check;
 pub use crate::translate::schema::SqliteCatalog;
+pub use crate::translate::schema::sqlite_column_type_check;
 pub use crate::translate::stored_names::StoredNames;
 pub use catalog::{
     AccessStatement, AddColumn, AddConstraint, AlterColumn, AutomaticIndex, BoundExpressions,
@@ -46,8 +46,8 @@ pub use catalog::{
 pub use checks::{DialectChecks, DroppedRelation, RowCountColumn};
 pub use expression::PreparedExpression;
 pub use facts::{
-    DialectFacts, ForeignKeyFacts, NameFacts, QueryFacts, SchemaFacts, ValueFacts, WriteFacts,
-    SQLITE_FACTS,
+    DialectFacts, ForeignKeyFacts, NameFacts, QueryFacts, SQLITE_FACTS, SchemaFacts, ValueFacts,
+    WriteFacts,
 };
 pub use funcs::{
     AggregateRequest, AggregateState, CallContext, CallSite, DialectAggFunc, DialectAggregate,
@@ -65,14 +65,14 @@ pub use typer::{
 
 use crate::ast::{self, Cmd, CreateTableBody, Privilege, QualifiedName, Stmt};
 use crate::{
+    Clock, CollationSeq, Connection, Func, IO, LimboError, OpenOptions, Result, Value,
+    WallClockInstant,
     function::ScalarFunc,
     namespace::NamespaceId,
     schema::{BTreeTable, Schema, Trigger},
     security::{policy::RowPolicy, roles::RoleId},
     trigger_body::TriggerBodyBuilder,
     vdbe::Register,
-    Clock, CollationSeq, Connection, Func, LimboError, OpenOptions, Result, Value,
-    WallClockInstant, IO,
 };
 use std::{cell::Cell, sync::Arc};
 
@@ -507,7 +507,7 @@ pub trait Dialect: Send + Sync + 'static {
     /// stores ownership. None means ownership is unknown, and only a
     /// superuser may drop or alter the relation.
     fn relation_owner(&self, schema: &Schema, namespace: NamespaceId, name: &str)
-        -> Option<RoleId>;
+    -> Option<RoleId>;
 
     /// The sequences of `namespace` that `column` of table `table` owns, or
     /// that any column of the table owns when `column` is None.

@@ -50,15 +50,15 @@ use turso_pg_parser::translator::available_object_name;
 use crate::attributes::{AttrNumber, ColumnNumbers};
 use crate::catalog_array::parse_text_array_of_integers;
 use crate::catalog_table::catalog;
-use crate::catalog_writer::{emit_oid_reference, emit_text_around_oid, CatalogWriter};
-use crate::classes::{class_catalog, RelationClass};
+use crate::catalog_writer::{CatalogWriter, emit_oid_reference, emit_text_around_oid};
+use crate::classes::{RelationClass, class_catalog};
 use crate::depends::{
-    self, column_dependencies, Dependency, DependencyKind, ExpressionUses, ObjectAddress, Oid,
+    self, Dependency, DependencyKind, ExpressionUses, ObjectAddress, Oid, column_dependencies,
 };
 use crate::error::sqlstate_error;
 use crate::indexes::NewIndex;
 use crate::namespace::namespace_oid;
-use crate::ruleutils::{print_stored_expression, PrintMode};
+use crate::ruleutils::{PrintMode, print_stored_expression};
 use crate::schema_state::{change_schema_state, emit_catalog_apply, schema_state};
 
 const CONNAME_COLUMN: usize = 1;
@@ -229,8 +229,20 @@ fn constraint_from_row(row: &[Value]) -> Result<Constraint> {
             .collect(),
         _ => None,
     };
-    let [oid, Value::Text(name), namespace_oid, kind, deferred, table_oid, index_oid, referenced_table_oid, on_update, on_delete, columns, referenced_columns] =
-        row
+    let [
+        oid,
+        Value::Text(name),
+        namespace_oid,
+        kind,
+        deferred,
+        table_oid,
+        index_oid,
+        referenced_table_oid,
+        on_update,
+        on_delete,
+        columns,
+        referenced_columns,
+    ] = row
     else {
         return Err(corrupt());
     };
@@ -1070,8 +1082,12 @@ struct ConstraintsDropped {
 
 impl ConstraintCreated {
     fn apply_to(&self, constraints: &mut ConstraintCatalog, values: &[Value]) -> Result<()> {
-        let [Some(oid), Some(table_oid), Some(index_oid), Some(referenced_table_oid)] =
-            [0, 1, 2, 3].map(|position| values.get(position).and_then(Value::as_int))
+        let [
+            Some(oid),
+            Some(table_oid),
+            Some(index_oid),
+            Some(referenced_table_oid),
+        ] = [0, 1, 2, 3].map(|position| values.get(position).and_then(Value::as_int))
         else {
             return Err(LimboError::InternalError(
                 "a created constraint carries four oids".to_string(),

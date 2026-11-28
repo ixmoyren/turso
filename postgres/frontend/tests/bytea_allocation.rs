@@ -4,11 +4,11 @@
 #![feature(allocator_api)]
 
 use std::{cell::Cell, num::NonZero, ptr::NonNull};
-use turso_core::alloc::{
-    current_allocation_site, set_allocator, AllocError, AllocationSite, ApiAllocator, Global,
-    Layout, TursoAllocBackend, ValueBlobAllocationSite,
-};
 use turso_core::Value;
+use turso_core::alloc::{
+    AllocError, AllocationSite, ApiAllocator, Global, Layout, TursoAllocBackend,
+    ValueBlobAllocationSite, current_allocation_site, set_allocator,
+};
 use turso_pg::{Connection, DatabaseOpts, LimboError, OpenFlags};
 
 #[derive(Clone, Copy)]

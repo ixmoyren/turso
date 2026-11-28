@@ -2,7 +2,7 @@ use super::*;
 use crate::alloc::{TryClone, TursoIteratorExt};
 use crate::schema::GeneratedType;
 use crate::translate::emitter::HashLabels;
-use crate::translate::expr::{emit_table_column, maybe_apply_affinity, HashUse};
+use crate::translate::expr::{HashUse, emit_table_column, maybe_apply_affinity};
 use crate::translate::expr_context::ExprContext;
 use crate::translate::plan::ColumnUsedMask;
 use compact_str::CompactString;

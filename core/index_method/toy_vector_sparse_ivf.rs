@@ -5,10 +5,11 @@ use crate::types::IOResultOr;
 
 use crate::numeric::Numeric;
 use crate::{
+    LimboError, Result, Value, ValueRef,
     index_method::{
-        parse_patterns, BackingIndex, BackingSchema, BackingStoreOp, IndexMethod,
-        IndexMethodAttachment, IndexMethodConfiguration, IndexMethodContext, IndexMethodCursor,
-        IndexMethodDefinition, TOY_VECTOR_SPARSE_IVF_INDEX_METHOD_NAME,
+        BackingIndex, BackingSchema, BackingStoreOp, IndexMethod, IndexMethodAttachment,
+        IndexMethodConfiguration, IndexMethodContext, IndexMethodCursor, IndexMethodDefinition,
+        TOY_VECTOR_SPARSE_IVF_INDEX_METHOD_NAME, parse_patterns,
     },
     return_if_io,
     storage::btree::{BTreeKey, CursorTrait},
@@ -20,7 +21,6 @@ use crate::{
         operations,
         vector_types::{Vector, VectorType},
     },
-    LimboError, Result, Value, ValueRef,
 };
 
 /// Simple inverted index for sparse vectors

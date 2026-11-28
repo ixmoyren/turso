@@ -2,7 +2,7 @@ use super::{TursoFromIterator, TursoIteratorExt};
 use crate::alloc::TryReserveError;
 #[cfg(nightly)]
 use {
-    super::{trusted_len, TursoTryWithCapacityExt},
+    super::{TursoTryWithCapacityExt, trusted_len},
     crate::alloc::Vec,
     std::iter::TrustedLen,
 };
@@ -85,11 +85,7 @@ where
                 None
             }
         }))?;
-        if saw_none {
-            Ok(None)
-        } else {
-            Ok(Some(values))
-        }
+        if saw_none { Ok(None) } else { Ok(Some(values)) }
     }
 
     fn try_extend<I>(&mut self, iter: I) -> Result<(), TryReserveError>

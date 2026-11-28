@@ -8,7 +8,7 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![pg_type_is_visible, pg_function_is_visible];
 

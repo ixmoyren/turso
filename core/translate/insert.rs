@@ -7,64 +7,64 @@ use crate::dialect::Refusal;
 use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::schema::ColumnLayout;
 use crate::translate::collate::CollationSeq;
+use crate::translate::emitter::RegisterColumn;
 use crate::translate::emitter::delete::emit_replace_delete;
 use crate::translate::emitter::gencol;
 use crate::translate::emitter::new_values::{
-    emit_generated_column_type_check, emit_input_conversion, StatementValues,
+    StatementValues, emit_generated_column_type_check, emit_input_conversion,
 };
-use crate::translate::emitter::RegisterColumn;
 use crate::translate::{roles, row_security};
 use crate::turso_debug_assert;
 use crate::{
+    Connection, LimboError, Result, VirtualTable,
     error::{SQLITE_CONSTRAINT_NOTNULL, SQLITE_CONSTRAINT_PRIMARYKEY},
     schema::{
         self, BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, Index, ResolvedFkRef,
-        Table, SQLITE_SEQUENCE_TABLE_NAME,
+        SQLITE_SEQUENCE_TABLE_NAME, Table,
     },
     sync::Arc,
     translate::{
         emitter::{
-            emit_cdc_autocommit_commit, emit_cdc_insns, emit_cdc_patch_record,
-            emit_check_constraints, emit_make_record, prepare_cdc_if_necessary, OperationMode,
-            Resolver,
+            OperationMode, Resolver, emit_cdc_autocommit_commit, emit_cdc_insns,
+            emit_cdc_patch_record, emit_check_constraints, emit_make_record,
+            prepare_cdc_if_necessary,
         },
         expand::CteScope,
         expr::{
+            BindScope, NoConstantOptReason, QueryBindContext, ReturningBufferCtx, WalkControl,
             bind_names_and_subqueries, emit_returning_results, emit_returning_scan_back,
             emit_typed_constraint_values_output, restore_returning_row_image_in_cache,
             seed_returning_row_image_in_cache, translate_expr, translate_expr_no_constant_opt,
-            walk_expr, BindScope, NoConstantOptReason, QueryBindContext, ReturningBufferCtx,
-            WalkControl,
+            walk_expr,
         },
         fkeys::{
-            emit_fk_child_new_key_check, emit_guarded_fk_decrement, emit_scan_fk_children,
-            ChildRowWrite, ChildRowsSearch,
+            ChildRowWrite, ChildRowsSearch, emit_fk_child_new_key_check, emit_guarded_fk_decrement,
+            emit_scan_fk_children,
         },
         plan::{
             ColumnMask, ColumnUsedMask, EvalAt, JoinedTable, NonFromClauseSubquery, Operation,
             QueryDestination, ResultSetColumn, SubqueryOrigin, TableReferences,
         },
-        planner::{names_row_id, ROWID_STRS},
-        select::{bind_query, compile_query, BoundQuery},
+        planner::{ROWID_STRS, names_row_id},
+        select::{BoundQuery, bind_query, compile_query},
         stmt_journal::{any_index_or_ipk_has_replace, set_insert_stmt_journal_flags},
         subquery::{
-            bind_returning, emit_non_from_clause_subqueries_for_eval_at,
-            emit_non_from_clause_subquery, plan_clause_subqueries, BoundReturning,
+            BoundReturning, bind_returning, emit_non_from_clause_subqueries_for_eval_at,
+            emit_non_from_clause_subquery, plan_clause_subqueries,
         },
         trigger_exec::{
-            fire_triggers, has_triggers_including_temp, FiringEvent, FiringRow, FiringStatement,
+            FiringEvent, FiringRow, FiringStatement, fire_triggers, has_triggers_including_temp,
         },
         upsert::{
-            bind_do_update, emit_upsert, resolve_upsert_target, BoundDoUpdate, ResolvedUpsertTarget,
+            BoundDoUpdate, ResolvedUpsertTarget, bind_do_update, emit_upsert, resolve_upsert_target,
         },
     },
     vdbe::{
+        BranchOffset,
         affinity::Affinity,
         builder::{CursorKey, CursorType, DmlColumnContext, ProgramBuilder, ProgramBuilderOpts},
-        insn::{to_u32, ConstraintInfo, FkCounterKind, IdxInsertFlags, InsertFlags, Insn},
-        BranchOffset,
+        insn::{ConstraintInfo, FkCounterKind, IdxInsertFlags, InsertFlags, Insn, to_u32},
     },
-    Connection, LimboError, Result, VirtualTable,
 };
 use compact_str::CompactString;
 use gencol::compute_generated_columns;
@@ -275,7 +275,7 @@ pub(super) fn bind_insert_statement(
                 crate::dialect::Refusal::MissingRelation {
                     name: &crate::util::table_name_for_error(&tbl_name),
                 },
-            ))
+            ));
         }
     };
     if binder.in_trigger && table.virtual_table().is_some() {

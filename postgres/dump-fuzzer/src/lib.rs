@@ -3,7 +3,7 @@ mod report;
 pub mod runner;
 pub mod summary;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use turso_pg_parser::pg_query;
 
@@ -132,11 +132,7 @@ fn decode_field(field: &str) -> Result<Value> {
                     value = value * 16 + digit as u8;
                     digits += 1;
                 }
-                if digits == 0 {
-                    b'x'
-                } else {
-                    value
-                }
+                if digits == 0 { b'x' } else { value }
             }
             other => other,
         });

@@ -1,9 +1,9 @@
 //! A catalog row that a statement stores: written as its values, and read
 //! back from them.
 
+use crate::Oid;
 use crate::builtin_catalog::RowSink;
 use crate::text_out::float4_as_f64;
-use crate::Oid;
 
 /// The struct of a catalog in the form that owns its texts, which is the
 /// form of a row that a statement stores: `PgClass<String>`. The struct of a

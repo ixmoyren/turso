@@ -6,12 +6,12 @@
 
 use turso_pg_parser::errcodes;
 
+use crate::functions::INVALID_OID;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_be, get_base_type, BTREE_AM_OID, BT_EQUAL_STRATEGY_NUMBER,
-    TYPTYPE_PSEUDO,
+    BT_EQUAL_STRATEGY_NUMBER, BTREE_AM_OID, TYPTYPE_PSEUDO, existing_type_row, format_type_be,
+    get_base_type,
 };
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::Oid;
 use crate::typing::coerce::CoercionContext;
 use crate::typing::oids::*;

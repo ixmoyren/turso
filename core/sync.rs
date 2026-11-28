@@ -218,7 +218,7 @@ mod shuttle_adapter {
 #[cfg(not(shuttle))]
 mod std_adapter {
     pub use parking_lot::{Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard};
-    pub use std::sync::{atomic, Arc, LazyLock, OnceLock, Weak};
+    pub use std::sync::{Arc, LazyLock, OnceLock, Weak, atomic};
 
     /// Type alias for ArcMutexGuard that hides the RawMutex type parameter
     pub type ArcMutexGuard<T> = parking_lot::ArcMutexGuard<parking_lot::RawMutex, T>;

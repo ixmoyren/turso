@@ -1,5 +1,5 @@
 use super::descriptions::integrity_check;
-use crate::common::{output_texts, TempDatabase};
+use crate::common::{TempDatabase, output_texts};
 use turso_core::{Numeric, StepResult, Value};
 use turso_pg::PgConnection;
 
@@ -904,9 +904,10 @@ fn test_pg_application_name_isolation_and_rollback(db: TempDatabase) {
         query_text(&conn, "SELECT current_setting('unknown_builtin', true)"),
         ["NULL"]
     );
-    assert!(conn
-        .execute("SELECT current_setting('unknown_builtin')")
-        .is_err());
+    assert!(
+        conn.execute("SELECT current_setting('unknown_builtin')")
+            .is_err()
+    );
 }
 
 /// A Data API sends the values of a filter as parameters. `->>` compares them

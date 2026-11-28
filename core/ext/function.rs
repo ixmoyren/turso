@@ -5,7 +5,7 @@ use crate::native_ext::{
 };
 use crate::sync::Arc;
 use crate::types::{AggContext, ExternalAggState, IOResultOr};
-use crate::{dialect::ScalarFuncContext, IOResult, OpenOptions, Register, Result, Value};
+use crate::{IOResult, OpenOptions, Register, Result, Value, dialect::ScalarFuncContext};
 use turso_ext::ValueDestructor;
 
 impl OpenOptions {

@@ -2,23 +2,25 @@ use crate::ast::{self, Expr, Literal, Name, QualifiedName, RefAct};
 use compact_str::CompactString;
 
 use super::{
-    build_program, new_program_builder, translate_inner, ProgramBuilder, ProgramBuilderOpts,
+    ProgramBuilder, ProgramBuilderOpts, build_program, new_program_builder, translate_inner,
 };
 use crate::alloc::StatementAllocationSite;
 use crate::namespace::NamespaceRef;
 use crate::translate::emitter::{
+    ForkShared,
     delete::{
-        emit_fk_child_decrement_for_key, emit_fk_child_decrement_on_delete, MissingParentOfOldKey,
+        MissingParentOfOldKey, emit_fk_child_decrement_for_key, emit_fk_child_decrement_on_delete,
     },
-    emit_columns_and_dependencies, ForkShared,
+    emit_columns_and_dependencies,
 };
 use crate::translate::expr::{
-    emit_stored_column, emit_typed_constraint_values_output, translate_expr_no_constant_opt,
-    BindScope, NoConstantOptReason,
+    BindScope, NoConstantOptReason, emit_stored_column, emit_typed_constraint_values_output,
+    translate_expr_no_constant_opt,
 };
 use crate::translate::plan::ColumnMask;
 use crate::turso_assert;
 use crate::{
+    Connection, LimboError, Result,
     dialect::{ForeignKeyComparison, UnchangedChildKeyCheck},
     error::SQLITE_CONSTRAINT_FOREIGNKEY,
     schema::{
@@ -28,12 +30,11 @@ use crate::{
     sync::{Arc, OnceLock, Weak},
     translate::{collate::CollationSeq, emitter::Resolver},
     vdbe::{
+        BranchOffset, PreparedProgram,
         affinity::Affinity,
         builder::{CursorType, QueryMode},
         insn::{CmpInsFlags, ConstraintInfo, FkCount, FkCounterKind, Insn, Subprogram},
-        BranchOffset, PreparedProgram,
     },
-    Connection, LimboError, Result,
 };
 use std::{cell::RefCell, num::NonZeroUsize, rc::Rc};
 

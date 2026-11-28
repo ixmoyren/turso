@@ -20,12 +20,12 @@ use turso_pg_catalog::Oid;
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_TEXT_REPRESENTATION,
+    ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_TEXT_REPRESENTATION, ereport,
 };
 use crate::functions::hashfn::{hash_any, hash_any_extended};
 use crate::functions::pg_strong_random::pg_strong_random;
 use crate::functions::pqformat::Message;
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![
     uuid_in,

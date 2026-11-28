@@ -429,7 +429,9 @@ fn not_null_violation_of_on_conflict_do_update_reports_column_name() {
         assert_eq!(e.sqlstate, "23502", "{sql}");
         assert_eq!(
             e.message,
-            format!("null value in column \"{column}\" of relation \"t_up\" violates not-null constraint"),
+            format!(
+                "null value in column \"{column}\" of relation \"t_up\" violates not-null constraint"
+            ),
             "{sql}"
         );
         let cv = constraint_violation(&e);
@@ -1572,7 +1574,11 @@ fn constraint_details_show_uuid_boolean_and_array_values_as_output_text() {
         ),
     ] {
         let e = exec_err(&conn, sql);
-        assert_eq!(constraint_violation(&e).detail.as_deref(), Some(detail), "{sql}");
+        assert_eq!(
+            constraint_violation(&e).detail.as_deref(),
+            Some(detail),
+            "{sql}"
+        );
     }
 }
 
@@ -1626,7 +1632,11 @@ fn constraint_details_write_values_with_the_output_function_of_their_type() {
         ),
     ] {
         let e = exec_err(&conn, sql);
-        assert_eq!(constraint_violation(&e).detail.as_deref(), Some(detail), "{sql}");
+        assert_eq!(
+            constraint_violation(&e).detail.as_deref(),
+            Some(detail),
+            "{sql}"
+        );
     }
 }
 
@@ -1712,7 +1722,11 @@ fn constraint_details_show_uuid_numeric_and_timestamptz_values_as_output_text() 
         ),
     ] {
         let e = exec_err(&conn, sql);
-        assert_eq!(constraint_violation(&e).detail.as_deref(), Some(detail), "{sql}");
+        assert_eq!(
+            constraint_violation(&e).detail.as_deref(),
+            Some(detail),
+            "{sql}"
+        );
     }
 }
 
@@ -2276,9 +2290,10 @@ fn embedded_copy_returns_values_in_column_order() {
         assert_eq!(conn.transaction_state(), TransactionState::Active);
     }
 
-    assert!(conn
-        .prepare("COPY items TO STDOUT WITH (FORMAT csv)")
-        .is_err());
+    assert!(
+        conn.prepare("COPY items TO STDOUT WITH (FORMAT csv)")
+            .is_err()
+    );
     assert_eq!(conn.transaction_state(), TransactionState::Aborted);
     let error = conn.prepare("COPY items TO STDOUT").err().unwrap();
     assert_eq!(error.sqlstate, "25P02");
@@ -2407,7 +2422,7 @@ fn transaction_rolled_back_by_the_core_still_reports_aborted() {
 
 #[test]
 fn serial_prerequisites_yield_to_the_caller() {
-    use turso_core::{IOResult, IO};
+    use turso_core::{IO, IOResult};
 
     for method in 0..4 {
         let io = Arc::new(CountedYieldIO::default());
@@ -2580,12 +2595,13 @@ fn serial_prerequisites_clean_up_when_abandoned() {
                     .is_empty(),
                 "action {action}, pause {pause_at}"
             );
-            assert!(conn
-                .prepare("SELECT tablename FROM pg_tables WHERE tablename = 't'")
-                .unwrap()
-                .run_collect_rows()
-                .unwrap()
-                .is_empty());
+            assert!(
+                conn.prepare("SELECT tablename FROM pg_tables WHERE tablename = 't'")
+                    .unwrap()
+                    .run_collect_rows()
+                    .unwrap()
+                    .is_empty()
+            );
             conn.execute("COMMIT").unwrap();
             assert_eq!(
                 conn.prepare("SELECT v FROM kept")
@@ -2665,12 +2681,13 @@ fn serial_prerequisites_rollback_conflicts_and_reset() {
             assert_eq!(conn.transaction_state(), TransactionState::Idle);
             conn.execute("DROP TABLE t").unwrap();
         }
-        assert!(conn
-            .prepare("SELECT sequencename FROM pg_sequences")
-            .unwrap()
-            .run_collect_rows()
-            .unwrap()
-            .is_empty());
+        assert!(
+            conn.prepare("SELECT sequencename FROM pg_sequences")
+                .unwrap()
+                .run_collect_rows()
+                .unwrap()
+                .is_empty()
+        );
         stmt.reset().unwrap();
         drive_prerequisites(&io, &mut stmt).unwrap();
         let mut noop = conn
@@ -3052,7 +3069,7 @@ fn drive_prerequisites(
     io: &CountedYieldIO,
     stmt: &mut turso_pg::Statement,
 ) -> turso_pg::Result<()> {
-    use turso_core::{IOResult, IO};
+    use turso_core::{IO, IOResult};
     loop {
         let before = io.steps.load(std::sync::atomic::Ordering::Relaxed);
         let result = stmt.run_ignore_rows_nonblock();
@@ -3229,9 +3246,10 @@ fn result_kind_preserves_copy_rows_on_both_prepare_paths() {
             vec![vec![Value::from_i64(42)]]
         );
     }
-    assert!(conn
-        .prepare("COPY copy_results TO STDOUT WITH (FORMAT binary)")
-        .is_err());
+    assert!(
+        conn.prepare("COPY copy_results TO STDOUT WITH (FORMAT binary)")
+            .is_err()
+    );
     assert!(conn.prepare("COPY (SELECT 1) TO STDOUT").is_err());
 }
 

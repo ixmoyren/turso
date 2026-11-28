@@ -7,15 +7,15 @@ use turso_ast::typed::{KeyOrder, KeyRequirement, OperatorFamily, Strategy};
 use turso_ast::{FunctionId, OperatorId, TypeId, ValueType};
 use turso_pg_parser::errcodes;
 
+use crate::functions::INVALID_OID;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    format_type_be, get_base_element_type, get_base_type, get_default_opclass, get_typtype,
-    lookup_type_cache, TypeCacheEntry, ARRAY_EQ_OP, BTORDER_PROC, BTREE_AM_OID,
-    BT_EQUAL_STRATEGY_NUMBER, BT_GREATER_EQUAL_STRATEGY_NUMBER, BT_GREATER_STRATEGY_NUMBER,
-    BT_LESS_EQUAL_STRATEGY_NUMBER, BT_LESS_STRATEGY_NUMBER, F_HASH_ARRAY, F_HASH_RECORD,
-    HASHSTANDARD_PROC, HASH_AM_OID, HT_EQUAL_STRATEGY_NUMBER, RECORD_EQ_OP, TYPTYPE_COMPOSITE,
+    ARRAY_EQ_OP, BT_EQUAL_STRATEGY_NUMBER, BT_GREATER_EQUAL_STRATEGY_NUMBER,
+    BT_GREATER_STRATEGY_NUMBER, BT_LESS_EQUAL_STRATEGY_NUMBER, BT_LESS_STRATEGY_NUMBER,
+    BTORDER_PROC, BTREE_AM_OID, F_HASH_ARRAY, F_HASH_RECORD, HASH_AM_OID, HASHSTANDARD_PROC,
+    HT_EQUAL_STRATEGY_NUMBER, RECORD_EQ_OP, TYPTYPE_COMPOSITE, TypeCacheEntry, format_type_be,
+    get_base_element_type, get_base_type, get_default_opclass, get_typtype, lookup_type_cache,
 };
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::{AmopRow, Oid};
 use crate::typing::oids::*;
 use crate::typing::typer::TyperState;

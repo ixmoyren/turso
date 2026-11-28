@@ -2,7 +2,7 @@ use crate::{
     dump_ast,
     summary::{Generated, Summary},
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::{
     fs::{self, File},
     path::{Path, PathBuf},

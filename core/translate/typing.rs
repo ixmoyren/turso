@@ -7,14 +7,14 @@ use std::rc::Rc;
 use rustc_hash::FxHashMap as HashMap;
 
 use super::plan::{Plan, ResultSetColumn, SelectPlan, TableReferences};
+use crate::Result;
 use crate::ast::{self, Expr, TableInternalId};
 use crate::dialect::{
     AssignKind, AssignTarget, CallResolution, ExprClauseKind, ResultListUse, StatementClock,
     StatementTyper, UnifyKind, WrittenCall,
 };
 use crate::schema::{BTreeTable, Column};
-use crate::translate::expr::{walk_expr, WalkControl};
-use crate::Result;
+use crate::translate::expr::{WalkControl, walk_expr};
 
 /// The statement's typer, or None for SQLite. With None, each method does nothing.
 /// Clones share one typer, so a forked [crate::translate::emitter::Resolver] uses it too.
@@ -382,7 +382,7 @@ impl TyperHandle {
         column: &Column,
         resolver: &crate::translate::emitter::Resolver,
     ) -> Result<Option<Expr>> {
-        use crate::translate::expr::{bind_column_default, DefaultBind};
+        use crate::translate::expr::{DefaultBind, bind_column_default};
         if self.0.is_none() {
             return Ok(None);
         }

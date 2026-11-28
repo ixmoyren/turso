@@ -1550,11 +1550,7 @@ pub unsafe extern "C" fn sqlite3_get_autocommit(db: *mut sqlite3) -> ffi::c_int 
     }
     let db: &sqlite3 = &*db;
     let inner = db.inner.lock().unwrap();
-    if inner.conn.get_auto_commit() {
-        1
-    } else {
-        0
-    }
+    if inner.conn.get_auto_commit() { 1 } else { 0 }
 }
 
 #[no_mangle]
@@ -1963,11 +1959,7 @@ pub unsafe extern "C" fn sqlite3_bind_parameter_count(stmt: *mut sqlite3_stmt) -
 fn sqlite3_bind_index_in_range(stmt: &sqlite3_stmt, idx: ffi::c_int) -> Option<NonZeroUsize> {
     let idx = NonZeroUsize::new(idx as usize)?;
     let max = stmt.stmt.parameters_count();
-    if idx.get() > max {
-        None
-    } else {
-        Some(idx)
-    }
+    if idx.get() > max { None } else { Some(idx) }
 }
 
 unsafe fn sqlite3_bind_result(

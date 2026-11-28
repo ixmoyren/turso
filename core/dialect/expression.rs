@@ -7,7 +7,7 @@ use std::num::NonZero;
 use super::StatementTimes;
 use crate::statement::StatementOrigin;
 use crate::sync::Arc;
-use crate::{ast, Connection, LimboError, Result, Statement, StepResult, Value};
+use crate::{Connection, LimboError, Result, Statement, StepResult, Value, ast};
 
 /// A prepared statement that evaluates a typed expression with one parameter, `$1`.
 /// Example: for `CREATE DOMAIN posint AS int CHECK (VALUE > 0)`, the input function of `posint`

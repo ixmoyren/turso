@@ -13,27 +13,28 @@ use crate::alloc::{TursoIteratorExt, TursoVecExt};
 use crate::ast::{self, Expr, SortOrder, SubqueryType, TableInternalId, TriggerEvent};
 use crate::ast::{RefAct, ResolveType};
 use crate::dialect::{ClauseKind, DialectTyper};
-use crate::schema::ident::Ident;
 use crate::schema::GeneratedType;
+use crate::schema::ident::Ident;
 use crate::translate::plan::{BitSet, ColumnMask, MultiIndexBranchAccess};
-use crate::translate::planner::{table_mask_from_expr, TableMask};
+use crate::translate::planner::{TableMask, table_mask_from_expr};
 use crate::translate::select::{clause_visibility, sort_term_is_name};
 use crate::translate::stmt_journal::{any_effective_replace, update_checks_fks};
 use crate::{
+    LimboError, Result,
     function::{AggFunc, Deterministic, Func},
     index_method::{IndexMethodAttachment, IndexMethodCostContext, IndexMethodCostEstimate},
     namespace::NamespaceId,
     numeric::Numeric,
     schema::{
         BTreeCharacteristics, BTreeTable, BoundIndexExpressions, Column, Index, IndexColumn,
-        Schema, Table, ROWID_SENTINEL,
+        ROWID_SENTINEL, Schema, Table,
     },
     stats::STATS_TABLE,
     translate::{
         expr::{
-            bind_and_rewrite_expr, expr_references_any_subquery, expr_references_outer_query,
-            expr_references_subquery_id, expression_can_fail_on_input, skip_parens_and_collate,
-            walk_expr, BindScope, WalkControl,
+            BindScope, WalkControl, bind_and_rewrite_expr, expr_references_any_subquery,
+            expr_references_outer_query, expr_references_subquery_id, expression_can_fail_on_input,
+            skip_parens_and_collate, walk_expr,
         },
         expression_index::index_expression_position,
         insert::ROWID_COLUMN,
@@ -51,7 +52,7 @@ use crate::{
             NameSource, NonFromClauseSubquery, QueryDestination, ResultSetColumn, Scan,
             SeekKeyComponent, SubqueryOrigin, SubqueryState, WriteSetPlan,
         },
-        trigger_exec::{has_triggers_including_temp, UpdatedColumns},
+        trigger_exec::{UpdatedColumns, has_triggers_including_temp},
     },
     types::SeekOp,
     util::{
@@ -62,22 +63,21 @@ use crate::{
         affinity::Affinity,
         builder::{CursorKey, CursorType, ProgramBuilder},
     },
-    LimboError, Result,
 };
 use crate::{turso_assert, turso_assert_eq, turso_debug_assert, turso_soft_unreachable};
 use constraints::{
-    add_implied_column_equalities, constraints_from_where_clause, null_test, partial_index,
-    partial_index_predicate_terms, table_constraints_from_where_clause, Constraint,
+    Constraint, add_implied_column_equalities, constraints_from_where_clause, null_test,
+    partial_index, partial_index_predicate_terms, table_constraints_from_where_clause,
 };
-use cost::{estimate_scan_cost, estimate_sort_cpu_cost, Cost, TableRows};
+use cost::{Cost, TableRows, estimate_scan_cost, estimate_sort_cpu_cost};
 use join::{
-    compute_best_join_order_with_context, count_subquery_calls_for_plan, BestJoinOrderResult,
-    CorrelatedSubqueryEstimate, JoinN, JoinPlanningContext,
+    BestJoinOrderResult, CorrelatedSubqueryEstimate, JoinN, JoinPlanningContext,
+    compute_best_join_order_with_context, count_subquery_calls_for_plan,
 };
 use lift_common_subexpressions::rewrite_or_terms;
 use order::{
-    compute_order_target, plan_groups_equal_keys, plan_satisfies_order_target,
-    simple_aggregate_order_target, EliminatesSortBy, OrderTargetPurpose,
+    EliminatesSortBy, OrderTargetPurpose, compute_order_target, plan_groups_equal_keys,
+    plan_satisfies_order_target, simple_aggregate_order_target,
 };
 use rustc_hash::FxHashMap as HashMap;
 use smallvec::SmallVec;
@@ -841,7 +841,7 @@ fn transform_match_to_fts_match(
     table_references: &TableReferences,
 ) -> Result<()> {
     use super::ast::{FunctionTail, LikeOperator, Name, TableInternalId};
-    use super::expr::{walk_expr_mut, WalkControl};
+    use super::expr::{WalkControl, walk_expr_mut};
 
     // Helper to extract table ID from a column expression
     fn get_table_id_from_expr(expr: &Expr) -> Option<TableInternalId> {
@@ -1571,11 +1571,7 @@ fn choose_select_table_plan(
                     }
                     crate::types::Value::Numeric(Numeric::Float(value)) => {
                         let value: f64 = value.into();
-                        if value >= 0.0 {
-                            Some(value)
-                        } else {
-                            None
-                        }
+                        if value >= 0.0 { Some(value) } else { None }
                     }
                     _ => None,
                 };
@@ -2190,8 +2186,8 @@ fn sqlite_can_seek(
 pub(super) fn collect_subquery_ids_from_exprs<'a>(
     exprs: impl IntoIterator<Item = &'a ast::Expr>,
 ) -> Result<BitSet<crate::ast::TableInternalId>> {
-    use crate::translate::expr::walk_expr;
     use crate::translate::expr::WalkControl;
+    use crate::translate::expr::walk_expr;
 
     let mut ids = BitSet::<crate::ast::TableInternalId>::default();
     let mut collector = |e: &ast::Expr| -> Result<WalkControl> {
@@ -5400,10 +5396,10 @@ fn range_seek_key(
 
 #[cfg(test)]
 mod tests {
-    use super::{where_term_rejects_null_row, Optimizable};
+    use super::{Optimizable, where_term_rejects_null_row};
     use crate::ast::{self, Expr, FunctionTail, Name, TableInternalId};
     use crate::translate::emitter::{DoubleQuotedDml, Resolver};
-    use crate::{schema::Schema, DatabaseCatalog, RwLock, SymbolTable};
+    use crate::{DatabaseCatalog, RwLock, SymbolTable, schema::Schema};
     use rustc_hash::FxHashMap as HashMap;
 
     fn empty_resolver<'a>(

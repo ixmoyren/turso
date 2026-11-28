@@ -1,18 +1,18 @@
 use std::num::NonZero;
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
     Arc,
+    atomic::{AtomicBool, Ordering},
 };
 use std::task::Waker;
 use std::time::Duration;
 
 use turso_core::{
-    ast, Connection, IOResult, LimboError, Row, StatementStatusCounter, StepResult, Value,
+    Connection, IOResult, LimboError, Row, StatementStatusCounter, StepResult, Value, ast,
 };
 
+use crate::Result;
 use crate::error::in_failed_sql_transaction_error;
 use crate::session::DeferredExecution;
-use crate::Result;
 use turso_pg_parser::cmdtag::CommandTag;
 
 /// How a statement interacts with PostgreSQL's aborted-transaction state.

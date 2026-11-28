@@ -13,9 +13,9 @@ use std::sync::Arc;
 use turso_ast::{CollationId, ColumnTypes, Expr, Parameter, ParameterKind, Typed};
 use turso_pg_parser::errcodes;
 
-use crate::functions::error::Report;
-use crate::functions::lsyscache::{format_type_be, TypeLookup, UNKNOWNOID};
 use crate::functions::INVALID_OID;
+use crate::functions::error::Report;
+use crate::functions::lsyscache::{TypeLookup, UNKNOWNOID, format_type_be};
 use crate::typing::catalog::{Catalog, Oid, TypeRow};
 use crate::typing::env::Environment;
 use crate::typing::namespace::SearchPath;

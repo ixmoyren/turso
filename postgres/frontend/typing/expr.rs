@@ -16,22 +16,22 @@ use turso_ast::{
 use turso_pg_catalog::PG_CATALOG_NAMESPACE;
 use turso_pg_parser::errcodes;
 
+use crate::functions::INVALID_OID;
 use crate::functions::anytime_typmod_check;
 use crate::functions::anytimestamp_typmod_check;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    builtin_relation_attributes, existing_type_row, format_type_be, get_array_type,
-    get_base_type_and_typmod, get_element_type, lookup_type_cache, type_is_array, type_is_rowtype,
-    BOOLOID, BTORDER_PROC, BTREE_AM_OID, BT_EQUAL_STRATEGY_NUMBER,
-    BT_GREATER_EQUAL_STRATEGY_NUMBER, BT_GREATER_STRATEGY_NUMBER, BT_LESS_EQUAL_STRATEGY_NUMBER,
-    BT_LESS_STRATEGY_NUMBER, DATEOID, INT2VECTOROID, NAMEOID, OIDVECTOROID, RECORDOID, TEXTOID,
-    TIMEOID, TIMESTAMPOID, TIMESTAMPTZOID, TIMETZOID, UNKNOWNOID,
+    BOOLOID, BT_EQUAL_STRATEGY_NUMBER, BT_GREATER_EQUAL_STRATEGY_NUMBER,
+    BT_GREATER_STRATEGY_NUMBER, BT_LESS_EQUAL_STRATEGY_NUMBER, BT_LESS_STRATEGY_NUMBER,
+    BTORDER_PROC, BTREE_AM_OID, DATEOID, INT2VECTOROID, NAMEOID, OIDVECTOROID, RECORDOID, TEXTOID,
+    TIMEOID, TIMESTAMPOID, TIMESTAMPTZOID, TIMETZOID, UNKNOWNOID, builtin_relation_attributes,
+    existing_type_row, format_type_be, get_array_type, get_base_type_and_typmod, get_element_type,
+    lookup_type_cache, type_is_array, type_is_rowtype,
 };
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::{AmopRow, Oid};
 use crate::typing::coerce::CoercionContext;
 use crate::typing::func::FuncDetailCode;
-use crate::typing::namespace::{get_collation_oid, QualifiedName};
+use crate::typing::namespace::{QualifiedName, get_collation_oid};
 use crate::typing::nodes::{
     as_typed, dialect_type, expression_returns_set, for_each_child, for_each_child_mut,
     make_bool_const, make_bool_expr, make_const_node, make_not, typed,
@@ -417,7 +417,7 @@ impl ParseState<'_> {
                             errcodes::ERRCODE_AMBIGUOUS_COLUMN,
                             format!("column reference \"{field}\" is ambiguous"),
                         )
-                        .into())
+                        .into());
                     }
                     (Some(index), None) => return Ok(row.fields.swap_remove(index)),
                     (None, _) => row_name = Some(row.refname.clone()),

@@ -4,10 +4,10 @@ mod temp_table_fuzz_tests {
 
     use crate::helpers;
     use core_tester::common::{
-        do_flush, limbo_exec_rows, limbo_exec_rows_fallible, sqlite_exec_rows, TempDatabase,
+        TempDatabase, do_flush, limbo_exec_rows, limbo_exec_rows_fallible, sqlite_exec_rows,
     };
-    use rand::seq::IndexedRandom;
     use rand::RngExt;
+    use rand::seq::IndexedRandom;
     use rand_chacha::ChaCha8Rng;
     use rusqlite::types::Value;
 

@@ -10,9 +10,9 @@ use crate::functions::arrayfuncs::{check_valid_oidvector, getarg_arraytype};
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::lsyscache::{
-    format_type_extended, FORMAT_TYPE_ALLOW_INVALID, FORMAT_TYPE_TYPEMOD_GIVEN,
+    FORMAT_TYPE_ALLOW_INVALID, FORMAT_TYPE_TYPEMOD_GIVEN, format_type_extended,
 };
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![format_type, oidvectortypes];
 

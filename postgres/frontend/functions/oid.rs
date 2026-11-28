@@ -12,7 +12,7 @@ use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::numutils::uint32in;
 use crate::functions::pqformat::pq_copymsgbytes;
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![
     oidin, oidout, oidrecv, oidsend, oideq, oidne, oidlt, oidle, oidge, oidgt, oidlarger,

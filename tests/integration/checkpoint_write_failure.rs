@@ -12,12 +12,12 @@
 //! file.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use turso_core::{
-    io::FileSyncType, Buffer, Clock, Completion, CompletionError, ConnectOpts, Connection,
-    Database, DatabaseOpts, File, OpenFlags, SessionRole, IO,
+    Buffer, Clock, Completion, CompletionError, ConnectOpts, Connection, Database, DatabaseOpts,
+    File, IO, OpenFlags, SessionRole, io::FileSyncType,
 };
 use turso_sqlite::SqliteDialect;
 

@@ -90,10 +90,10 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use turso_core::dialect::{CallContext, SequenceFunction, TableFuncRows};
-use turso_core::{ast, Connection, Register, Result, Value};
+use turso_core::{Connection, Register, Result, Value, ast};
 use turso_pg_catalog::{Oid, PgProc};
 
-pub(crate) use call::{oid_function_call, Call, Internal, ResultColumn, Site, INVALID_OID};
+pub(crate) use call::{Call, INVALID_OID, Internal, ResultColumn, Site, oid_function_call};
 pub(crate) use session::{
     CatalogLookup, EnumLabel, EnumType, FixedSession, ProcDescription, Session,
 };

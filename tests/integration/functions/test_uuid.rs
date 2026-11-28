@@ -1,5 +1,5 @@
 use crate::assertions::NULL;
-use crate::common::{limbo_exec_rows, try_limbo_exec_rows, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows, try_limbo_exec_rows};
 use asserting::prelude::*;
 
 /// Test that uuid7_timestamp_ms returns NULL for empty blob input

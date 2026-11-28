@@ -1,12 +1,13 @@
-use crate::{alloc, turso_assert, turso_assert_eq, types::AsValueRef, Result, Value, ValueRef};
+use crate::{Result, Value, ValueRef, alloc, turso_assert, turso_assert_eq, types::AsValueRef};
 use compact_str::CompactString;
 
 use crate::ast::{self, ResolveType, SortOrder, TableInternalId};
 use rustc_hash::FxHashMap as HashMap;
 use std::ops::Range;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
 use crate::{
+    Arc, CaptureDataChangesInfo, Connection, VirtualTable,
     index_method::IndexMethodAttachment,
     parameters::Parameters,
     schema::{BTreeTable, Column, ColumnLayout, Index, PseudoCursorType, Schema, Table, Trigger},
@@ -15,7 +16,6 @@ use crate::{
         emitter::{MaterializedColumnRef, Resolver, TransactionMode},
         plan::{NameSource, ResultSetColumn, TableReferences},
     },
-    Arc, CaptureDataChangesInfo, Connection, VirtualTable,
 };
 
 // Keep distinct hash-table ids far from table internal ids to avoid collisions.
@@ -42,9 +42,9 @@ impl TableRefIdCounter {
 }
 
 use super::{
-    affinity::{apply_integer_affinity, Affinity},
-    explain::ExplainInfo,
     BranchOffset, CursorID, Insn, InsnReference, PrepareContext, PreparedProgram, Program,
+    affinity::{Affinity, apply_integer_affinity},
+    explain::ExplainInfo,
 };
 use crate::translate::eqp::{EqpCteMaterialization, EqpDetail};
 use crate::translate::plan::BitSet;
@@ -756,7 +756,7 @@ impl ProgramBuilderOpts {
 /// because we want to avoid building the `EqpDetail` if we are not in explain mode.
 #[macro_export]
 macro_rules! emit_explain {
-    ($builder:expr, $push:expr, $detail:expr) => {
+    ($builder:expr_2021, $push:expr_2021, $detail:expr_2021) => {
         if let $crate::QueryMode::ExplainQueryPlan { .. } = $builder.get_query_mode() {
             $builder.emit_explain_should_not_be_called_directly($push, $detail);
         }

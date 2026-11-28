@@ -11,7 +11,7 @@
 
 use turso_core::Result;
 
-use crate::functions::error::{ereport, ERRCODE_PROTOCOL_VIOLATION};
+use crate::functions::error::{ERRCODE_PROTOCOL_VIOLATION, ereport};
 use crate::functions::varlena::pg_verify_mbstr;
 
 /// `pq_getmsgbyte`: the first byte of the message.

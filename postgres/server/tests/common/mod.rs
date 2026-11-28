@@ -82,7 +82,7 @@ impl Postgres {
                 return Answer::Error {
                     sqlstate: "connection".to_string(),
                     message: format!("{error:?}"),
-                }
+                };
             }
         };
         let mut rows = Vec::new();
@@ -92,7 +92,7 @@ impl Postgres {
                     return Answer::Error {
                         sqlstate: fields.get(&b'C').cloned().unwrap_or_default(),
                         message: fields.get(&b'M').cloned().unwrap_or_default(),
-                    }
+                    };
                 }
                 BackendEvent::DataRow(row) => rows.push(row),
                 _ => {}
@@ -147,7 +147,7 @@ impl Turso {
                     return Answer::Error {
                         sqlstate: error.sqlstate.to_string(),
                         message: error.message.clone(),
-                    }
+                    };
                 }
             }
         }

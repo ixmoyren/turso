@@ -58,16 +58,16 @@ use turso_ext::{
     ConstraintInfo, ConstraintOp, ConstraintUsage, IndexInfo, OrderByInfo, ResultCode,
 };
 use turso_pg_catalog::{
-    is_writable_object, BuiltinRows, CatalogTable, ObjectCatalog, PgAttrdef, PgAttribute, PgClass,
-    PgConstraint, PgDefaultAcl, PgDepend, PgDescription, PgEnum, PgEventTrigger,
-    PgForeignDataWrapper, PgIndex, PgInitPrivs, PgLargeobjectMetadata, PgNamespace, PgParameterAcl,
-    PgPolicy, PgPublication, PgPublicationNamespace, PgPublicationRel, PgSequence, PgStatisticExt,
-    PgSubscription, PgTrigger, PgType, PgUserMapping, RowObject, RowSink,
+    BuiltinRows, CatalogTable, ObjectCatalog, PgAttrdef, PgAttribute, PgClass, PgConstraint,
+    PgDefaultAcl, PgDepend, PgDescription, PgEnum, PgEventTrigger, PgForeignDataWrapper, PgIndex,
+    PgInitPrivs, PgLargeobjectMetadata, PgNamespace, PgParameterAcl, PgPolicy, PgPublication,
+    PgPublicationNamespace, PgPublicationRel, PgSequence, PgStatisticExt, PgSubscription,
+    PgTrigger, PgType, PgUserMapping, RowObject, RowSink, is_writable_object,
 };
 use turso_pg_parser::errcodes::ERRCODE_READ_ONLY_SQL_TRANSACTION;
 use turso_sqlite::SqliteDialect;
 
-use crate::catalog_columns::{typed_schema, ColumnInput};
+use crate::catalog_columns::{ColumnInput, typed_schema};
 use crate::catalog_writer::CatalogWriter;
 use crate::error::sqlstate_error;
 use crate::schema_init::TableInit;
@@ -1068,12 +1068,16 @@ mod tests {
         // this SQL.
         let collation = Catalog::of::<PgCollation>();
         assert!(collation.table.get_rowid_alias_column().is_some());
-        assert!(collation.create_sql[0]
-            .starts_with("CREATE TABLE pg_collation (oid INTEGER PRIMARY KEY,"));
-        assert!(!collation
-            .create_sql
-            .iter()
-            .any(|sql| sql.contains("pg_collation_oid_index")));
+        assert!(
+            collation.create_sql[0]
+                .starts_with("CREATE TABLE pg_collation (oid INTEGER PRIMARY KEY,")
+        );
+        assert!(
+            !collation
+                .create_sql
+                .iter()
+                .any(|sql| sql.contains("pg_collation_oid_index"))
+        );
         assert_eq!(
             collation.select_sql[1],
             format!(

@@ -1,12 +1,12 @@
 use crate::types::TextSubtype;
 use crate::{
+    LimboError, Result, Value,
     function::MathFunc,
-    numeric::{format_float, format_float_for_quote, IntegerText, NullableInteger, Numeric},
+    numeric::{IntegerText, NullableInteger, Numeric, format_float, format_float_for_quote},
     translate::collate::CollationSeq,
     turso_assert,
     types::{AsValueRef, SeekOp, Text},
-    vdbe::affinity::{real_to_i64, Affinity},
-    LimboError, Result, Value,
+    vdbe::affinity::{Affinity, real_to_i64},
 };
 use branches::mark_unlikely;
 use smallvec::SmallVec;
@@ -2764,12 +2764,16 @@ mod tests {
             Value::Null
         );
         // Out-of-range and negative offsets raise an error.
-        assert!(input
-            .exec_set_byte(&Value::from_i64(5), &Value::from_i64(0))
-            .is_err());
-        assert!(input
-            .exec_set_byte(&Value::from_i64(-1), &Value::from_i64(0))
-            .is_err());
+        assert!(
+            input
+                .exec_set_byte(&Value::from_i64(5), &Value::from_i64(0))
+                .is_err()
+        );
+        assert!(
+            input
+                .exec_set_byte(&Value::from_i64(-1), &Value::from_i64(0))
+                .is_err()
+        );
     }
 
     #[test]
@@ -4772,25 +4776,35 @@ mod tests {
             assert!(nan().exec_math_unary(&function).is_nan(), "{function:?}");
         }
         assert!(nan().exec_math_log(None).is_nan());
-        assert!(nan()
-            .exec_math_binary(&Value::from_f64(2.0), &MathFunc::Pow)
-            .is_nan());
-        assert!(Value::from_f64(2.0)
-            .exec_math_binary(&nan(), &MathFunc::Pow)
-            .is_nan());
+        assert!(
+            nan()
+                .exec_math_binary(&Value::from_f64(2.0), &MathFunc::Pow)
+                .is_nan()
+        );
+        assert!(
+            Value::from_f64(2.0)
+                .exec_math_binary(&nan(), &MathFunc::Pow)
+                .is_nan()
+        );
     }
 
     #[test]
     fn a_function_that_makes_a_nan_leaves_dialect_rules_to_the_caller() {
         use crate::function::MathFunc;
-        assert!(Value::from_f64(-1.0)
-            .exec_math_unary(&MathFunc::Sqrt)
-            .is_nan());
-        assert!(Value::from_f64(2.0)
-            .exec_math_unary(&MathFunc::Acos)
-            .is_nan());
-        assert!(Value::from_f64(-1.0)
-            .exec_math_binary(&Value::from_f64(0.5), &MathFunc::Pow)
-            .is_nan());
+        assert!(
+            Value::from_f64(-1.0)
+                .exec_math_unary(&MathFunc::Sqrt)
+                .is_nan()
+        );
+        assert!(
+            Value::from_f64(2.0)
+                .exec_math_unary(&MathFunc::Acos)
+                .is_nan()
+        );
+        assert!(
+            Value::from_f64(-1.0)
+                .exec_math_binary(&Value::from_f64(0.5), &MathFunc::Pow)
+                .is_nan()
+        );
     }
 }

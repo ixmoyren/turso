@@ -1,11 +1,11 @@
-use super::checkpoint::{assert_integrity_ok, get_rows, wal_path_for_db, FixedYieldInjector};
+use super::checkpoint::{FixedYieldInjector, assert_integrity_ok, get_rows, wal_path_for_db};
 use crate::mvcc::test_db::MvccTestDbNoConn;
+use turso_core::CheckpointMode;
 use turso_core::mvcc::database::checkpoint::CheckpointState;
 use turso_core::mvcc::database::checkpoint::CheckpointStateMachine;
 use turso_core::mvcc::database::checkpoint::CheckpointYieldPoint;
 use turso_core::mvcc::yield_hooks::YieldPointMarker;
 use turso_core::state_machine::{StateTransition, TransitionResult};
-use turso_core::CheckpointMode;
 
 /// Truncate checkpoint must collect commits that land while waiting for `AcquireLock`, and zero the logical log.
 #[test]

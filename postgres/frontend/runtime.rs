@@ -5,29 +5,29 @@
 //! runs the port of `lower`. One executor runs every aggregate, as nodeAgg.c does.
 
 use std::cell::RefCell;
-use std::collections::hash_map::Entry;
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::sync::{Arc, Mutex};
 
 use crate::functions::arrayfuncs::{
-    accum_array_result_any, array_get_element, array_get_slice, construct_empty_array,
-    construct_md_array, deconstruct_array, init_array_result_any, make_array_result_any,
-    ArrayBuildStateAny, ArrayElement, ArrayType,
+    ArrayBuildStateAny, ArrayElement, ArrayType, accum_array_result_any, array_get_element,
+    array_get_slice, construct_empty_array, construct_md_array, deconstruct_array,
+    init_array_result_any, make_array_result_any,
 };
 use crate::functions::arrayutils::MAXDIM;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_DATATYPE_MISMATCH,
-    ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_ROW_COUNT_IN_LIMIT_CLAUSE,
-    ERRCODE_INVALID_ROW_COUNT_IN_RESULT_OFFSET_CLAUSE, ERRCODE_PROGRAM_LIMIT_EXCEEDED,
+    ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_DATATYPE_MISMATCH, ERRCODE_INTERNAL_ERROR,
+    ERRCODE_INVALID_ROW_COUNT_IN_LIMIT_CLAUSE, ERRCODE_INVALID_ROW_COUNT_IN_RESULT_OFFSET_CLAUSE,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, Report, ereport,
 };
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_be, get_base_type_and_typmod, get_type_input_info,
-    get_type_io_param, lookup_rowtype_tupdesc, TypeLookup, NAMEOID, OIDOID, RECORDOID,
+    NAMEOID, OIDOID, RECORDOID, TypeLookup, existing_type_row, format_type_be,
+    get_base_type_and_typmod, get_type_input_info, get_type_io_param, lookup_rowtype_tupdesc,
 };
-use crate::functions::rowtypes::{heap_form_tuple, HeapTupleHeader};
+use crate::functions::rowtypes::{HeapTupleHeader, heap_form_tuple};
 use crate::functions::session::{Attribute, CatalogLookup, Session, SessionState};
 use crate::functions::{
-    datum, Call, Internal, PgFunction, PgRowFunction, PgSetFunction, PortFn, ResultColumn, Site,
+    Call, Internal, PgFunction, PgRowFunction, PgSetFunction, PortFn, ResultColumn, Site, datum,
 };
 use crate::namespace::acl::UsageCheck;
 use crate::typing::{Oid, TyperState};
@@ -35,7 +35,7 @@ use turso_core::dialect::{
     AggregateState, CallContext, CallSite, DialectAggFunc, DialectArrayOps, DialectCompareFunc,
     DialectScalarFunc, DialectTableFunc, IoCoercion, NodeOp, PreparedExpression, TableFuncRows,
 };
-use turso_core::{ast, Connection, IOResult, LimboError, Register, Result, Value, ValueRef};
+use turso_core::{Connection, IOResult, LimboError, Register, Result, Value, ValueRef, ast};
 use turso_pg_catalog::{PgAggregate, PgProc, PgType};
 use turso_pg_tz::FoundZone;
 
@@ -43,7 +43,7 @@ use crate::catalog_session::CatalogSession;
 use crate::environment::{input_function_call, unsupported};
 use crate::settings::PgSessionState;
 use crate::type_catalog::PgCatalog;
-use crate::typer::{session_search_path, PgTyper};
+use crate::typer::{PgTyper, session_search_path};
 
 /// `internal`.
 const INTERNALOID: Oid = 2281;
@@ -1090,7 +1090,7 @@ fn subscript_code(
             return Err(unsupported(format!(
                 "subscripts of type {} are not supported",
                 format_type_be(typer.typer(), container.0)?
-            )))
+            )));
         }
         handler => unreachable!("the typer refuses the subscript handler {handler}"),
     };

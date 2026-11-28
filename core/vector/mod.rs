@@ -1,10 +1,10 @@
+use crate::LimboError;
+use crate::Result;
+use crate::ValueRef;
 use crate::types::AsValueRef;
 use crate::types::Value;
 use crate::types::ValueType;
 use crate::vdbe::Register;
-use crate::LimboError;
-use crate::Result;
-use crate::ValueRef;
 
 pub mod operations;
 pub mod vector_types;
@@ -81,7 +81,7 @@ pub(crate) fn vector_extract(args: &[Register]) -> Result<Value> {
         _ => {
             return Err(LimboError::ConversionError(
                 "Expected blob value".to_string(),
-            ))
+            ));
         }
     };
 

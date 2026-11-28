@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use turso_core::security::roles::RoleId;
 use turso_pg_tz::FoundZone;
 
-use crate::time_zone::{checked_setting, DEFAULT_TIME_ZONE};
+use crate::time_zone::{DEFAULT_TIME_ZONE, checked_setting};
 use turso_core::{Connection, ConnectionHooks, SavepointMemo};
 
 use crate::functions::bool::parse_bool;
@@ -809,7 +809,7 @@ fn setting_key(name: &str) -> std::borrow::Cow<'_, str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{find_parameter, ConfigParameter, Parameter, PgSessionState, FIXED_PARAMETERS};
+    use super::{ConfigParameter, FIXED_PARAMETERS, Parameter, PgSessionState, find_parameter};
     use crate::functions::session::Attribute;
 
     /// A statement that runs again adds no row type to the session.

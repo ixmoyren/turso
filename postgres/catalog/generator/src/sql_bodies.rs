@@ -3,8 +3,8 @@
 
 use crate::bki::Catalog;
 use crate::defaults::{
-    matching_paren, read_argument, split_top_level, type_oid, type_oids, without_comments,
-    Signature, CREATE,
+    CREATE, Signature, matching_paren, read_argument, split_top_level, type_oid, type_oids,
+    without_comments,
 };
 
 /// `pg_language.oid` of the language `sql`.

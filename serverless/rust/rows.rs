@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use crate::{value::FromValue, Column, Error, Result, Value};
+use crate::{Column, Error, Result, Value, value::FromValue};
 
 /// Results of a query.
 ///

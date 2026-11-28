@@ -37,8 +37,8 @@ use turso_pg_catalog::Oid;
 use crate::functions::arrayfuncs::ArrayElement;
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
-use crate::functions::lsyscache::{get_type_io_data, lookup_rowtype_tupdesc, IOFuncSelector};
-use crate::functions::{ports, Port};
+use crate::functions::lsyscache::{IOFuncSelector, get_type_io_data, lookup_rowtype_tupdesc};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![record_out];
 

@@ -2,9 +2,9 @@
 
 use crate::alloc::*;
 use crate::ast::ResolveType;
-use crate::schema::ident::{same, IdentRules};
 use crate::schema::Index;
-use crate::util::{normalize_ident, PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX};
+use crate::schema::ident::{IdentRules, same};
+use crate::util::{PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, normalize_ident};
 use crate::{turso_assert, turso_debug_assert};
 
 /// The indexes of one namespace, by table, and the table of each index by

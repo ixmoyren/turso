@@ -1,6 +1,6 @@
 use crate::{
-    types::{DatabaseRowMutation, DatabaseRowTransformResult},
     Result,
+    types::{DatabaseRowMutation, DatabaseRowTransformResult},
 };
 
 pub trait DataPollResult<T>: Send + Sync + 'static {

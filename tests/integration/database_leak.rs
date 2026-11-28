@@ -12,7 +12,7 @@ use turso_sqlite::SqliteDialect;
 fn open_run_drop_mvcc(
     io: &Arc<dyn turso_core::IO + Send>,
     path: &std::path::Path,
-) -> (Weak<Database>, Weak<impl Sized>) {
+) -> (Weak<Database>, Weak<impl Sized + use<>>) {
     let db = Database::open_file_with_flags(
         io.clone(),
         path.to_str().unwrap(),

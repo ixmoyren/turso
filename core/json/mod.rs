@@ -8,11 +8,11 @@ pub(crate) mod vtab;
 use crate::alloc::TryClone;
 use crate::json::error::Error as JsonError;
 pub use crate::json::ops::{json_edit, json_patch, json_remove};
-use crate::json::path::{json_path, JsonPath, PathElement};
-use crate::numeric::{str_to_i64, Numeric};
+use crate::json::path::{JsonPath, PathElement, json_path};
+use crate::numeric::{Numeric, str_to_i64};
 use crate::types::{
-    validate_utf8, value_blob_from_slice, AsValueRef, Text, TextSubtype, Value, ValueBlob,
-    ValueType,
+    AsValueRef, Text, TextSubtype, Value, ValueBlob, ValueType, validate_utf8,
+    value_blob_from_slice,
 };
 use crate::vdbe::value::{first_nul, sqlite_text_prefix};
 use crate::{LimboError, ValueRef};
@@ -20,8 +20,8 @@ use cache::CachedJsonPath;
 pub use cache::JsonCacheCell;
 pub use jsonb::PathOperationMode;
 use jsonb::{
-    find_path_element, jsonb_error_position, unescape_string, utf8_lossy, validate_jsonb,
-    ElementType, Jsonb, JsonbHeader, ParseInfo, PathTarget,
+    ElementType, Jsonb, JsonbHeader, ParseInfo, PathTarget, find_path_element,
+    jsonb_error_position, unescape_string, utf8_lossy, validate_jsonb,
 };
 use std::borrow::Cow;
 use std::fmt::Write as _;
@@ -905,7 +905,7 @@ fn json_path_from_db_value<'a>(
                 return Err(LimboError::SqlError(format!(
                     "JSON path error near: {:?}",
                     path.to_string()
-                )))
+                )));
             }
         },
     };

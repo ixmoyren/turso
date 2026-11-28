@@ -4,7 +4,7 @@
 name = "turso_whopper"
 version.workspace = true
 authors.workspace = true
-edition = "2024"
+edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "The Turso deterministic simulator"

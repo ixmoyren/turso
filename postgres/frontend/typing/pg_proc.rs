@@ -7,8 +7,8 @@ use turso_pg_parser::errcodes;
 
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    format_type_be, get_typtype, ANYCOMPATIBLEMULTIRANGEOID, ANYCOMPATIBLERANGEOID,
-    ANYMULTIRANGEOID, ANYRANGEOID, RECORDOID, TYPTYPE_PSEUDO,
+    ANYCOMPATIBLEMULTIRANGEOID, ANYCOMPATIBLERANGEOID, ANYMULTIRANGEOID, ANYRANGEOID, RECORDOID,
+    TYPTYPE_PSEUDO, format_type_be, get_typtype,
 };
 use crate::typing::catalog::Oid;
 use crate::typing::oids::*;

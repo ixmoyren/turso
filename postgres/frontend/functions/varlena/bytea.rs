@@ -4,14 +4,14 @@ use std::cmp::Ordering;
 
 use turso_core::{Result, Value};
 
-use super::{string_agg_append, StringAggState, MAX_ALLOC_SIZE};
+use super::{MAX_ALLOC_SIZE, StringAggState, string_agg_append};
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::encode::{hex_decode, hex_encode};
 use crate::functions::error::{
-    ereport, ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_INVALID_PARAMETER_VALUE,
+    ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_INVALID_PARAMETER_VALUE,
     ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
-    ERRCODE_PROGRAM_LIMIT_EXCEEDED, ERRCODE_SUBSTRING_ERROR,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, ERRCODE_SUBSTRING_ERROR, ereport,
 };
 
 /// `byteain(cstring)`. The text is `\x` and hex digits, or the escape form:
@@ -224,7 +224,7 @@ pub(super) fn byteaSetBit(call: &Call<'_>) -> Result<Value> {
             return Err(ereport(
                 ERRCODE_INVALID_PARAMETER_VALUE,
                 "new bit must be 0 or 1",
-            ))
+            ));
         }
     }
     Ok(datum::bytea(res))
@@ -404,7 +404,7 @@ fn bytea_integer(v: &[u8], size: usize, out_of_range: &'static str) -> Result<u6
 mod tests {
     use crate::functions::varlena::testing::*;
     use crate::functions::varlena::tests::aggregate;
-    use crate::functions::{oid_function_call, FixedSession, Site};
+    use crate::functions::{FixedSession, Site, oid_function_call};
 
     #[test]
     #[rustfmt::skip]

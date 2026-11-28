@@ -1,5 +1,5 @@
-use crate::civil::{days_from_civil, SECONDS_PER_DAY};
-use crate::{lookup, zone, zones, AbbreviationMeaning, Offset, Zone};
+use crate::civil::{SECONDS_PER_DAY, days_from_civil};
+use crate::{AbbreviationMeaning, Offset, Zone, lookup, zone, zones};
 
 fn instant(year: i64, month: i64, day: i64, hour: i64, minute: i64, second: i64) -> i64 {
     days_from_civil(year, month, day) * SECONDS_PER_DAY + hour * 3600 + minute * 60 + second
@@ -225,14 +225,18 @@ fn only_a_zone_that_never_changes_has_a_fixed_offset() {
         -18000
     );
     assert_eq!(named("UTC").fixed_offset().unwrap().abbreviation, "UTC");
-    assert!(Zone::from_posix("<+03>-3")
-        .unwrap()
-        .fixed_offset()
-        .is_some());
-    assert!(Zone::from_posix("EST5EDT")
-        .unwrap()
-        .fixed_offset()
-        .is_none());
+    assert!(
+        Zone::from_posix("<+03>-3")
+            .unwrap()
+            .fixed_offset()
+            .is_some()
+    );
+    assert!(
+        Zone::from_posix("EST5EDT")
+            .unwrap()
+            .fixed_offset()
+            .is_none()
+    );
 }
 
 #[test]

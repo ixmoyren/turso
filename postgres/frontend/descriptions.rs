@@ -25,14 +25,14 @@ use std::sync::Arc;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::{RelationKind, Schema};
 use turso_core::{
-    CmpInsFlags, CollationSeq, Connection, Insn, LimboError, ProgramBuilder, Result, Value,
-    MAIN_DB_ID,
+    CmpInsFlags, CollationSeq, Connection, Insn, LimboError, MAIN_DB_ID, ProgramBuilder, Result,
+    Value,
 };
 use turso_pg_parser::errcodes::{
     ERRCODE_INSUFFICIENT_PRIVILEGE, ERRCODE_UNDEFINED_COLUMN, ERRCODE_UNDEFINED_TABLE,
     ERRCODE_WRONG_OBJECT_TYPE,
 };
-use turso_pg_parser::translator::{is_catalog_table_name, PgCommentObject, PgCommentOnStmt};
+use turso_pg_parser::translator::{PgCommentObject, PgCommentOnStmt, is_catalog_table_name};
 
 /// The oids of the catalog tables whose objects can have a comment, such as pg_class.
 const PG_CLASS_OID: i64 = <turso_pg_catalog::PgClass as turso_pg_catalog::CatalogTable>::OID as i64;
@@ -43,7 +43,7 @@ const PG_PROC_OID: i64 = <turso_pg_catalog::PgProc as turso_pg_catalog::CatalogT
 use crate::attributes::AttrNumber;
 use crate::catalog_table::Catalog;
 use crate::catalog_writer::CatalogWriter;
-use crate::classes::{class_catalog, RelationClass};
+use crate::classes::{RelationClass, class_catalog};
 use crate::error::{not_supported, sqlstate_error};
 use crate::namespace::acl::check_schema_usage;
 use crate::namespace::namespace_oid;

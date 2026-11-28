@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use crate::types::ValueRef;
 use crate::vdbe::Register;
-use crate::{ast, Connection, IOResult, Result, Value};
+use crate::{Connection, IOResult, Result, Value, ast};
 
 /// What is known about a call when the statement is prepared.
 /// Example: for `lower(name)`, the function `lower`, a text argument, a text result and the

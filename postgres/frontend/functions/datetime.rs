@@ -37,19 +37,19 @@ mod zone;
 use turso_core::{LimboError, Result, Value};
 use turso_pg_tz::Zone;
 
+use crate::functions::Rows;
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_CONFIG_FILE_ERROR, ERRCODE_DATETIME_FIELD_OVERFLOW,
+    ERRCODE_CONFIG_FILE_ERROR, ERRCODE_DATETIME_FIELD_OVERFLOW,
     ERRCODE_DATETIME_VALUE_OUT_OF_RANGE, ERRCODE_INTERVAL_FIELD_OVERFLOW,
     ERRCODE_INVALID_DATETIME_FORMAT, ERRCODE_INVALID_PARAMETER_VALUE,
-    ERRCODE_INVALID_TIME_ZONE_DISPLACEMENT_VALUE,
+    ERRCODE_INVALID_TIME_ZONE_DISPLACEMENT_VALUE, Report, ereport,
 };
 use crate::functions::session::Session;
 use crate::functions::timestamp::{
     interval_datum, itmin2interval, timestamp2tm_zone, timestamptz_to_time_t,
 };
-use crate::functions::Rows;
 
 pub(crate) use decode::{
     decode_date_time, decode_time_only, decode_timezone, get_current_date_time,
@@ -60,11 +60,11 @@ pub(crate) use encode::{
     encode_time_only,
 };
 pub(crate) use interval::{decode_interval, decode_iso8601_interval, encode_interval};
-pub(crate) use tokens::{decode_special, decode_timezone_abbrev, decode_units, TOKMAXLEN};
+pub(crate) use tokens::{TOKMAXLEN, decode_special, decode_timezone_abbrev, decode_units};
 pub(crate) use zone::{
-    decode_timezone_name, decode_timezone_name_to_tz, determine_time_zone_abbrev_offset,
-    determine_time_zone_abbrev_offset_ts, determine_time_zone_offset, session_timezone, PgTz,
-    TimezoneName,
+    PgTz, TimezoneName, decode_timezone_name, decode_timezone_name_to_tz,
+    determine_time_zone_abbrev_offset, determine_time_zone_abbrev_offset_ts,
+    determine_time_zone_offset, session_timezone,
 };
 
 // The words that the output functions write. The token tables have other
@@ -504,11 +504,7 @@ pub(super) const fn j2date(jd: i32) -> (i32, i32, i32) {
 /// Saturday. `j2day(date - 1)` gives 0 for Monday to 6 for Sunday.
 pub(super) const fn j2day(date: i32) -> i32 {
     let date = date.wrapping_add(1) % 7;
-    if date < 0 {
-        date + 7
-    } else {
-        date
-    }
+    if date < 0 { date + 7 } else { date }
 }
 
 /// The error of a timestamp that is not in the range of the type.

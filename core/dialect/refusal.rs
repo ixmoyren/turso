@@ -1,7 +1,7 @@
 //! The errors of statements that every dialect refuses.
 
-use crate::schema::Table;
 use crate::LimboError;
+use crate::schema::Table;
 
 /// A statement that every dialect refuses. Each dialect picks the message and code
 /// ([super::Dialect::refusal_error]).
@@ -178,9 +178,9 @@ impl Refusal<'_> {
                 columns,
                 compound: true,
                 ..
-            } => format!(
-                "{position} ORDER BY term out of range - should be between 1 and {columns}"
-            ),
+            } => {
+                format!("{position} ORDER BY term out of range - should be between 1 and {columns}")
+            }
             Self::AggregateNotAllowed {
                 clause: Some("GROUP BY"),
                 ..
@@ -254,9 +254,9 @@ impl Refusal<'_> {
                 } => format!(
                     "cannot drop column \"{column}\": it is referenced in the index {index}; position in index is {position}, position in table is {table_position}"
                 ),
-                DropOfColumnReason::IndexExpression { index } => format!(
-                    "error in index {index} after drop column: no such column: {column}"
-                ),
+                DropOfColumnReason::IndexExpression { index } => {
+                    format!("error in index {index} after drop column: no such column: {column}")
+                }
                 DropOfColumnReason::PartialIndexWhere { .. } => {
                     format!("cannot drop column \"{column}\": indexed")
                 }

@@ -5,8 +5,8 @@
 use turso_ast as ast;
 use turso_ast::{Expr, Literal, OperatorName, SqlValueFunction, Unresolved};
 use turso_pg_parser::prepared::{try_extract_execute, try_extract_prepare};
-use turso_pg_parser::translator::{frontend_stmt, FrontendStmt, PostgreSQLTranslator};
-use turso_pg_parser::{parse, ParseError};
+use turso_pg_parser::translator::{FrontendStmt, PostgreSQLTranslator, frontend_stmt};
+use turso_pg_parser::{ParseError, parse};
 
 fn translate(sql: &str) -> Result<ast::Stmt, ParseError> {
     PostgreSQLTranslator::new().translate(&parse(sql).unwrap_or_else(|e| panic!("{sql}: {e}")))
@@ -1122,11 +1122,13 @@ fn a_serial_column_is_an_integer_column_with_a_sequence() {
         let translated = PostgreSQLTranslator::new()
             .translate_with_prereqs(&parse(&sql).unwrap())
             .unwrap();
-        let [ast::Stmt::CreateSequence {
-            seq_name,
-            data_type,
-            ..
-        }] = translated.prereqs.as_slice()
+        let [
+            ast::Stmt::CreateSequence {
+                seq_name,
+                data_type,
+                ..
+            },
+        ] = translated.prereqs.as_slice()
         else {
             panic!(
                 "{sql}: expected one CREATE SEQUENCE, got {:?}",

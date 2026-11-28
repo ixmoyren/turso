@@ -52,20 +52,20 @@ mod values;
 
 pub use catalog::PostgresDialect;
 pub use copy::CopyTextEncoder;
-pub use error::{sql_parse_error, sqlstate_error, Error, ErrorReport, Result};
+pub use error::{Error, ErrorReport, Result, sql_parse_error, sqlstate_error};
 pub use functions::SERVER_VERSION;
-pub use open::{open_database_async, OpenDatabaseState};
+pub use open::{OpenDatabaseState, open_database_async};
 pub use session::PgConnection as Connection;
 pub use session::{
-    open_database, open_database_with_io, split_statements, tursopg_database_opts, PgConnection,
-    PgQueryRunner, TransactionState,
+    PgConnection, PgQueryRunner, TransactionState, open_database, open_database_with_io,
+    split_statements, tursopg_database_opts,
 };
 pub use statement::{Statement, StatementResultKind, Warning};
 pub use time_zone::check_time_zone;
 pub use turso_core::{
-    types, Database, DatabaseOpts, Func, LimboError, Numeric, OpenFlags, PlatformIO, StepResult,
+    Database, DatabaseOpts, Func, LimboError, Numeric, OpenFlags, PlatformIO, StepResult, types,
 };
-pub use values::{client_type, value_binary, value_text, TextType};
+pub use values::{TextType, client_type, value_binary, value_text};
 
 pub mod vtab {
     pub use turso_core::VirtualTable;

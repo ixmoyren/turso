@@ -2,7 +2,7 @@
 
 use clap::Parser;
 use turso_core::EncryptionOpts;
-use turso_dbhash::{hash_database, DbHashOptions};
+use turso_dbhash::{DbHashOptions, hash_database};
 
 #[derive(Parser)]
 #[command(name = "turso-dbhash")]

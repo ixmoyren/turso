@@ -1,6 +1,6 @@
 use turso_core::{CipherMode, ConnectOpts, EncryptionContext, EncryptionKey, EncryptionOpts};
 
-use crate::{errors::Error, types::Secret, Result};
+use crate::{Result, errors::Error, types::Secret};
 
 #[derive(Clone, Debug)]
 pub struct SyncEncryption {
@@ -155,12 +155,14 @@ mod tests {
     #[test]
     fn validates_keys_and_redacts_debug() {
         assert!(SyncEncryption::new(CipherMode::None, None, None).is_err());
-        assert!(SyncEncryption::new(
-            CipherMode::Aes256Gcm,
-            Some(EncryptionKey::new_128([1; 16])),
-            None
-        )
-        .is_err());
+        assert!(
+            SyncEncryption::new(
+                CipherMode::Aes256Gcm,
+                Some(EncryptionKey::new_128([1; 16])),
+                None
+            )
+            .is_err()
+        );
         let config = SyncEncryption::new(
             CipherMode::Aes256Gcm,
             Some(EncryptionKey::new_256([0xab; 32])),

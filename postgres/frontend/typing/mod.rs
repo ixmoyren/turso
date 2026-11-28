@@ -27,7 +27,7 @@ mod typcache;
 mod typer;
 
 pub(crate) use self::{
-    builtins::{type_row, Builtins},
+    builtins::{Builtins, type_row},
     catalog::{AggregateRow, Catalog, Oid, ProcRow, TypeRow},
     coerce::CoercionContext,
     env::Environment,

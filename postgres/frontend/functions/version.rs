@@ -4,7 +4,7 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![pgsql_version];
 

@@ -11,19 +11,19 @@ use std::sync::OnceLock;
 use turso_core::Result;
 use turso_pg_catalog::{Oid, PgCollation};
 
+use super::Chr;
 use super::regc_cvec::Cvec;
 use super::regguts::MAX_SIMPLE_CHR;
-use super::Chr;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION, Report, ereport,
 };
 use crate::functions::pg_locale::unicode_category::{
     pg_u_isalnum, pg_u_isalpha, pg_u_isdigit, pg_u_isgraph, pg_u_islower, pg_u_isprint,
     pg_u_ispunct, pg_u_isspace, pg_u_isupper,
 };
 use crate::functions::pg_locale::{
-    pg_newlocale_from_collation, unicode_lowercase_simple, unicode_uppercase_simple, Provider,
-    C_COLLATION_OID,
+    C_COLLATION_OID, Provider, pg_newlocale_from_collation, unicode_lowercase_simple,
+    unicode_uppercase_simple,
 };
 
 /// The locale that a regular expression is compiled and run with.

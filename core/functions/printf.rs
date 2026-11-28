@@ -1,12 +1,12 @@
 use std::fmt::Write;
-use std::iter::{repeat_n, Peekable};
+use std::iter::{Peekable, repeat_n};
 use std::str;
 use std::str::Chars;
 
-use crate::numeric::{decode_float, format_float, str_to_i64, DecimalDigits, Numeric};
+use crate::numeric::{DecimalDigits, Numeric, decode_float, format_float, str_to_i64};
 use crate::types::Value;
-use crate::vdbe::value::sqlite_text_prefix;
 use crate::vdbe::Register;
+use crate::vdbe::value::sqlite_text_prefix;
 
 #[derive(Default, Clone)]
 struct FormatFlags {
@@ -75,11 +75,7 @@ fn parse_number(chars: &mut Peekable<Chars>) -> Option<usize> {
             break;
         }
     }
-    if found {
-        Some(n)
-    } else {
-        None
-    }
+    if found { Some(n) } else { None }
 }
 
 /// Maximum width/precision to prevent OOM from adversarial format strings.
@@ -240,11 +236,7 @@ impl FormatFlags {
     /// The most significant digits of a float: SQLite's sqlite3FpDecode uses
     /// 16 significant digits, or 26 with the ! flag.
     fn max_significant_digits(&self) -> usize {
-        if self.alt_form_2 {
-            26
-        } else {
-            16
-        }
+        if self.alt_form_2 { 26 } else { 16 }
     }
 }
 

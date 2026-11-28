@@ -89,26 +89,28 @@ fn result_values_agree_with_postgres() {
     let hang_secs: u64 = std::env::var("HANG_SECS").map_or(20, |n| n.parse().expect("a number"));
     {
         let current = current.clone();
-        std::thread::spawn(move || loop {
-            std::thread::sleep(std::time::Duration::from_secs(1));
-            let guard = current.lock().unwrap();
-            let Some((start, sql)) = guard.as_ref() else {
-                continue;
-            };
-            if start.elapsed().as_secs() < hang_secs {
-                continue;
+        std::thread::spawn(move || {
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                let guard = current.lock().unwrap();
+                let Some((start, sql)) = guard.as_ref() else {
+                    continue;
+                };
+                if start.elapsed().as_secs() < hang_secs {
+                    continue;
+                }
+                let line = serde_json::json!({ "class": "E hang", "sql": sql });
+                println!("hang: {sql}");
+                if let Some(path) = &out_path {
+                    use std::io::Write;
+                    let mut file = std::fs::OpenOptions::new()
+                        .append(true)
+                        .open(path)
+                        .expect("DIFF_OUT can be opened");
+                    writeln!(file, "{line}").expect("the hang is written");
+                }
+                std::process::exit(3);
             }
-            let line = serde_json::json!({ "class": "E hang", "sql": sql });
-            println!("hang: {sql}");
-            if let Some(path) = &out_path {
-                use std::io::Write;
-                let mut file = std::fs::OpenOptions::new()
-                    .append(true)
-                    .open(path)
-                    .expect("DIFF_OUT can be opened");
-                writeln!(file, "{line}").expect("the hang is written");
-            }
-            std::process::exit(3);
         });
     }
     let (seed, cases) = settings();

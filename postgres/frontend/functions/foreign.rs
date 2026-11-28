@@ -8,8 +8,8 @@ use turso_core::Result;
 use crate::functions::arrayfuncs::getarg_arraytype;
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_NULL_VALUE_NOT_ALLOWED};
-use crate::functions::{ports, Port, Rows};
+use crate::functions::error::{ERRCODE_NULL_VALUE_NOT_ALLOWED, ereport};
+use crate::functions::{Port, Rows, ports};
 
 pub(super) const PORTS: &[Port] = ports![; set: pg_options_to_table];
 

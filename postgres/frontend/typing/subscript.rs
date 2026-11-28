@@ -9,8 +9,8 @@ use turso_pg_parser::errcodes;
 use crate::functions::arrayutils::MAXDIM;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_be, get_base_type_and_typmod, F_ARRAY_SUBSCRIPT_HANDLER,
-    INT2VECTOROID, INT4OID, OIDVECTOROID,
+    F_ARRAY_SUBSCRIPT_HANDLER, INT2VECTOROID, INT4OID, OIDVECTOROID, existing_type_row,
+    format_type_be, get_base_type_and_typmod,
 };
 use crate::typing::catalog::Oid;
 use crate::typing::coerce::CoercionContext;
@@ -44,7 +44,7 @@ impl ParseState<'_> {
             // FIXME(pg-subscript): jsonb_subscript_transform makes each subscript int4 or text,
             // and the fetch calls jsonb_get_element. A port of both replaces this refusal.
             F_JSONB_SUBSCRIPT_HANDLER => {
-                return Err(Report::unsupported("subscripts of jsonb are not supported").into())
+                return Err(Report::unsupported("subscripts of jsonb are not supported").into());
             }
             // FIXME(pg-subscript): PostgreSQL calls the type's typsubscript handler to type the
             // subscripts. Core cannot call a C handler. A port of the handler replaces this.
@@ -53,7 +53,7 @@ impl ParseState<'_> {
                     "subscripts of type {} are not supported",
                     format_type_be(self, container_type)?
                 ))
-                .into())
+                .into());
             }
         };
         // array_subscript_handler returns no type for a type with no typelem.

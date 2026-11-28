@@ -10,24 +10,24 @@ use turso_pg_catalog::Oid;
 
 use super::get_th;
 use super::parse::{
-    is_separator_char, parse_dch_format, DCH_S_th, DateMode, Dch, FormatNode, KeyWord, DCH_S_FM,
-    DCH_S_TH, DCH_S_TM, TM_SUFFIX_LEN,
+    DCH_S_FM, DCH_S_TH, DCH_S_TM, DCH_S_th, DateMode, Dch, FormatNode, KeyWord, TM_SUFFIX_LEN,
+    is_separator_char, parse_dch_format,
 };
 use crate::functions::datetime::cstring::strtol;
 use crate::functions::datetime::{
-    date2j, date_time_parse_error, decode_timezone_abbrev, determine_time_zone_abbrev_offset,
-    dtk_m, isleap, j2date, validate_date, DtErr, Fsec, PgTm, PgTz, DAY, DAYS, DTK_DATE_M,
-    HOURS_PER_DAY, MAX_TZDISP_HOUR, MINS_PER_HOUR, MONTH, MONTHS, MONTHS_PER_YEAR, SECS_PER_HOUR,
-    SECS_PER_MINUTE, TOKMAXLEN, UNKNOWN_FIELD, USECS_PER_SEC, YEAR,
+    DAY, DAYS, DTK_DATE_M, DtErr, Fsec, HOURS_PER_DAY, MAX_TZDISP_HOUR, MINS_PER_HOUR, MONTH,
+    MONTHS, MONTHS_PER_YEAR, PgTm, PgTz, SECS_PER_HOUR, SECS_PER_MINUTE, TOKMAXLEN, UNKNOWN_FIELD,
+    USECS_PER_SEC, YEAR, date_time_parse_error, date2j, decode_timezone_abbrev,
+    determine_time_zone_abbrev_offset, dtk_m, isleap, j2date, validate_date,
 };
 use crate::functions::error::{
-    ereport, Report, ERRCODE_DATETIME_FIELD_OVERFLOW, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE,
-    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_DATETIME_FORMAT,
+    ERRCODE_DATETIME_FIELD_OVERFLOW, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_DATETIME_FORMAT, Report, ereport,
 };
 use crate::functions::numutils::isspace;
 use crate::functions::pg_locale::{
-    asc_tolower, asc_toupper, pg_newlocale_from_collation, pg_strlower, pg_strupper, str_initcap,
-    str_tolower, str_toupper, PgLocale,
+    PgLocale, asc_tolower, asc_toupper, pg_newlocale_from_collation, pg_strlower, pg_strupper,
+    str_initcap, str_tolower, str_toupper,
 };
 use crate::functions::session::Session;
 use crate::functions::timestamp::{
@@ -1395,11 +1395,7 @@ fn tzh_sign(bytes: &[u8], s: &mut usize, extra_skip: i32) -> i32 {
     match bytes.get(*s) {
         Some(sign @ (b'+' | b'-' | b' ')) => {
             *s += 1;
-            if *sign == b'-' {
-                -1
-            } else {
-                1
-            }
+            if *sign == b'-' { -1 } else { 1 }
         }
         _ => {
             if extra_skip > 0 && *s > 0 && bytes[*s - 1] == b'-' {

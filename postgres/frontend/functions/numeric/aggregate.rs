@@ -19,19 +19,19 @@
 
 use turso_core::{Result, Value};
 
-use super::accum::{accum_sum_add, accum_sum_final, accum_sum_reset, NumericSumAccum};
+use super::accum::{NumericSumAccum, accum_sum_add, accum_sum_final, accum_sum_reset};
 use super::var::{
-    cmp_var, div_var, int128_to_numericvar, int64_to_numericvar, mul_var, select_div_scale,
-    sub_var, NumericVar, Sign, CONST_ONE, CONST_ZERO,
+    CONST_ONE, CONST_ZERO, NumericVar, Sign, cmp_var, div_var, int64_to_numericvar,
+    int128_to_numericvar, mul_var, select_div_scale, sub_var,
 };
 use super::{
-    get_numeric, int64_to_numeric, make_result, math::sqrt_var, numeric_add_opt_error,
-    numeric_div_opt_error, Numeric,
+    Numeric, get_numeric, int64_to_numeric, make_result, math::sqrt_var, numeric_add_opt_error,
+    numeric_div_opt_error,
 };
-use crate::functions::arrayfuncs::{encode, getarg_arraytype, ArrayElement, ArrayType};
+use crate::functions::arrayfuncs::{ArrayElement, ArrayType, encode, getarg_arraytype};
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_INTERNAL_ERROR};
+use crate::functions::error::{ERRCODE_INTERNAL_ERROR, ereport};
 
 /// The state of the aggregates of `numeric` that compute a sum, a count
 /// and, when `calc_sum_x2`, a sum of squares.
@@ -663,7 +663,7 @@ fn int_sum(call: &Call<'_>, newval: impl Fn(&Call<'_>) -> i64) -> Result<Value> 
 #[cfg(test)]
 mod tests {
     use turso_core::LimboError;
-    use turso_pg_catalog::{PgAggregate, PgProc, PG_AGGREGATE};
+    use turso_pg_catalog::{PG_AGGREGATE, PgAggregate, PgProc};
 
     use super::super::numeric_out_internal;
     use super::*;

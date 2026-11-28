@@ -20,12 +20,12 @@ use std::time::Duration;
 
 use super::locale::RegexLocale;
 use super::{
-    pg_regcomp, pg_regerror, pg_regexec, Chr, RegMatch, RegexT, RmDetail, REG_ADVANCED, REG_ADVF,
-    REG_BOSONLY, REG_DUMP, REG_EXPANDED, REG_EXPECT, REG_EXTENDED, REG_FAKE, REG_FTRACE, REG_ICASE,
-    REG_MTRACE, REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOMATCH, REG_NOSUB, REG_NOTBOL,
-    REG_NOTEOL, REG_OKAY, REG_PROGRESS, REG_QUOTE, REG_SMALL, REG_UBACKREF, REG_UBBS, REG_UBOUNDS,
-    REG_UBRACES, REG_UBSALNUM, REG_UEMPTYMATCH, REG_UIMPOSSIBLE, REG_ULOCALE, REG_ULOOKAROUND,
-    REG_UNONPOSIX, REG_UPBOTCH, REG_USHORTEST, REG_UUNPORT, REG_UUNSPEC,
+    Chr, REG_ADVANCED, REG_ADVF, REG_BOSONLY, REG_DUMP, REG_EXPANDED, REG_EXPECT, REG_EXTENDED,
+    REG_FAKE, REG_FTRACE, REG_ICASE, REG_MTRACE, REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOMATCH,
+    REG_NOSUB, REG_NOTBOL, REG_NOTEOL, REG_OKAY, REG_PROGRESS, REG_QUOTE, REG_SMALL, REG_UBACKREF,
+    REG_UBBS, REG_UBOUNDS, REG_UBRACES, REG_UBSALNUM, REG_UEMPTYMATCH, REG_UIMPOSSIBLE,
+    REG_ULOCALE, REG_ULOOKAROUND, REG_UNONPOSIX, REG_UPBOTCH, REG_USHORTEST, REG_UUNPORT,
+    REG_UUNSPEC, RegMatch, RegexT, RmDetail, pg_regcomp, pg_regerror, pg_regexec,
 };
 
 /// `expected/test_regex.out`.
@@ -632,9 +632,15 @@ fn test_regex_arguments(tokens: &[Token]) -> Option<Result<[String; 3], String>>
 fn expression(tokens: &[Token]) -> Result<(String, &[Token]), String> {
     match tokens {
         [Token::String(value), rest @ ..] => Ok((value.clone(), rest)),
-        [Token::Word(function), Token::Punct('('), Token::String(value), Token::Punct(','), Token::Number(count), Token::Punct(')'), rest @ ..]
-            if function == "repeat" =>
-        {
+        [
+            Token::Word(function),
+            Token::Punct('('),
+            Token::String(value),
+            Token::Punct(','),
+            Token::Number(count),
+            Token::Punct(')'),
+            rest @ ..,
+        ] if function == "repeat" => {
             let count: usize = count.parse().map_err(|_| format!("the count {count}"))?;
             Ok((value.repeat(count), rest))
         }
@@ -1003,7 +1009,7 @@ fn parse_test_flags(opts: &str) -> Result<TestReFlags, String> {
             other => {
                 return Err(format!(
                     "invalid regular expression test option: \"{other}\""
-                ))
+                ));
             }
         }
     }

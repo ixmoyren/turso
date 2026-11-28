@@ -2330,8 +2330,10 @@ const ROW_COUNTS_QUERY: &str = "SELECT count(*), sum(v LIKE '%c') FROM t";
 
 fn count_rows(conn: &Arc<Connection>) -> RowCounts {
     let rows = get_rows(conn, ROW_COUNTS_QUERY);
-    let [Value::Numeric(Numeric::Integer(count)), Value::Numeric(Numeric::Integer(updated))] =
-        rows[0][..]
+    let [
+        Value::Numeric(Numeric::Integer(count)),
+        Value::Numeric(Numeric::Integer(updated)),
+    ] = rows[0][..]
     else {
         panic!("expected two integers, got {rows:?}");
     };

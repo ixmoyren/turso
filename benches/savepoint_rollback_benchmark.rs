@@ -13,7 +13,7 @@
 //!
 //! Run:  cargo bench -p turso_benches --bench savepoint_rollback_benchmark
 
-use divan::{black_box, AllocProfiler};
+use divan::{AllocProfiler, black_box};
 use mimalloc::MiMalloc;
 use std::sync::Arc;
 use turso_benches::Bencher;

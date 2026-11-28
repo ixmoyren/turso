@@ -28,11 +28,11 @@ use turso_pg_catalog::{Oid, PG_CONVERSION};
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_CHARACTER_NOT_IN_REPERTOIRE, ERRCODE_FEATURE_NOT_SUPPORTED,
-    ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_UNDEFINED_FUNCTION,
+    ERRCODE_CHARACTER_NOT_IN_REPERTOIRE, ERRCODE_FEATURE_NOT_SUPPORTED,
+    ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_UNDEFINED_FUNCTION, ereport,
 };
 use crate::functions::session::Session;
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) use encnames::*;
 use wchar::pg_wchar_table;

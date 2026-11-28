@@ -15,7 +15,7 @@
 use std::sync::Arc;
 
 use turso_core::{
-    ConnectOpts, Connection, Database, LimboError, MemoryYieldIO, SessionRole, StepResult, IO,
+    ConnectOpts, Connection, Database, IO, LimboError, MemoryYieldIO, SessionRole, StepResult,
 };
 use turso_sqlite::SqliteDialect;
 

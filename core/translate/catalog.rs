@@ -838,7 +838,7 @@ pub(super) fn check_inlined_depth(expr: &ast::Expr) -> Result<()> {
 /// Whether `expr` is more than `levels` levels deep. It calls itself for
 /// at most `levels` levels.
 pub(super) fn is_deeper_than(expr: &ast::Expr, levels: usize) -> Result<bool> {
-    use crate::translate::expr::{walk_expr, WalkControl};
+    use crate::translate::expr::{WalkControl, walk_expr};
 
     if levels == 0 {
         return Ok(true);

@@ -7,7 +7,7 @@ use turso_pg_catalog::PgProc;
 use super::cases::*;
 use crate::functions::pg_locale::DEFAULT_COLLATION_OID;
 use crate::functions::timestamp::tests::{in_zone, input, output};
-use crate::functions::{oid_function_call, FixedSession, Site};
+use crate::functions::{FixedSession, Site, oid_function_call};
 
 /// The SQLSTATE, the message, the DETAIL and the HINT of an error.
 type Error<'a> = (&'a str, &'a str, Option<&'a str>, Option<&'a str>);

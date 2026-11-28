@@ -1,12 +1,12 @@
 use super::binding::{remap_bound_expr, seed_ephemeral_stream_cache, stream_table_references};
 use super::output::{EmittedNodeOutput, MaintenanceNode};
-use super::stream::{emit_ephemeral_delta_row, EphemeralDelta};
+use super::stream::{EphemeralDelta, emit_ephemeral_delta_row};
 use crate::ast;
 use crate::incremental::dag;
 use crate::translate::emitter::Resolver;
 use crate::translate::expr::{
-    translate_condition_expr, translate_expr_no_constant_opt, ConditionMetadata,
-    NoConstantOptReason,
+    ConditionMetadata, NoConstantOptReason, translate_condition_expr,
+    translate_expr_no_constant_opt,
 };
 use crate::turso_assert;
 use crate::vdbe::builder::ProgramBuilder;
@@ -233,7 +233,7 @@ pub(super) fn emit_pad(
             _ => {
                 return Err(LimboError::InternalError(
                     "padded stream changes its input's rowid provenance".to_string(),
-                ))
+                ));
             }
         }
     }

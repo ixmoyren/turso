@@ -5,17 +5,18 @@
 use turso_ast::{CoercionForm, CollationId, Datum, Expr, TypeId, Typed};
 use turso_pg_parser::errcodes;
 
+use crate::functions::INVALID_OID;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_be, get_array_type, get_base_type, get_base_type_and_typmod,
-    get_element_type, get_multirange_range, get_range_subtype, type_is_enum, ANYARRAYOID,
-    ANYCOMPATIBLEARRAYOID, ANYCOMPATIBLEMULTIRANGEOID, ANYCOMPATIBLENONARRAYOID, ANYCOMPATIBLEOID,
-    ANYCOMPATIBLERANGEOID, ANYELEMENTOID, ANYENUMOID, ANYMULTIRANGEOID, ANYNONARRAYOID, ANYOID,
-    ANYRANGEOID, BOOLOID, INT2VECTOROID, INT4OID, INTERVALOID, OIDVECTOROID, RECORDARRAYOID,
-    RECORDOID, TEXTARRAYOID, TEXTOID, TYPCATEGORY_INVALID, UNKNOWNOID,
+    ANYARRAYOID, ANYCOMPATIBLEARRAYOID, ANYCOMPATIBLEMULTIRANGEOID, ANYCOMPATIBLENONARRAYOID,
+    ANYCOMPATIBLEOID, ANYCOMPATIBLERANGEOID, ANYELEMENTOID, ANYENUMOID, ANYMULTIRANGEOID,
+    ANYNONARRAYOID, ANYOID, ANYRANGEOID, BOOLOID, INT2VECTOROID, INT4OID, INTERVALOID,
+    OIDVECTOROID, RECORDARRAYOID, RECORDOID, TEXTARRAYOID, TEXTOID, TYPCATEGORY_INVALID,
+    UNKNOWNOID, existing_type_row, format_type_be, get_array_type, get_base_type,
+    get_base_type_and_typmod, get_element_type, get_multirange_range, get_range_subtype,
+    type_is_enum,
 };
 use crate::functions::ruleutils::PROKIND_FUNCTION;
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::Oid;
 use crate::typing::nodes::{
     apply_relabel_type, as_typed, dialect_type, expression_returns_set, is_const, make_bool_const,
@@ -579,7 +580,7 @@ impl ParseState<'_> {
                             format_type_be(self, input_type_id)?
                         ),
                     )
-                    .into())
+                    .into());
                 }
             };
         }

@@ -6,16 +6,16 @@
 use turso_ast::{CollationId, Expr, FunctionId, OperatorId, OperatorName, TypeId, Typed};
 use turso_pg_parser::errcodes;
 
+use crate::functions::INVALID_OID;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    format_type_be, get_array_type, get_base_element_type, get_base_type, BOOLOID, UNKNOWNOID,
+    BOOLOID, UNKNOWNOID, format_type_be, get_array_type, get_base_element_type, get_base_type,
 };
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::{Oid, OperatorRow};
 use crate::typing::func::FuncDetailCode;
 use crate::typing::namespace::{
-    lookup_explicit_namespace, opername_get_candidates, opername_get_oprid, Candidate,
-    QualifiedName,
+    Candidate, QualifiedName, lookup_explicit_namespace, opername_get_candidates,
+    opername_get_oprid,
 };
 use crate::typing::nodes::typed;
 use crate::typing::oids::*;

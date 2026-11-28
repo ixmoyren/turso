@@ -1,6 +1,6 @@
 //! `NumericSumAccum`, the fast sum accumulator of `numeric.c`.
 
-use super::var::{add_var, strip_var, NumericDigit, NumericVar, Sign, CONST_ZERO, NBASE};
+use super::var::{CONST_ZERO, NBASE, NumericDigit, NumericVar, Sign, add_var, strip_var};
 
 /// The sum of many finite values.
 ///

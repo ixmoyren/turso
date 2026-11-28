@@ -110,9 +110,9 @@ pub trait PageCodec: Any + Send + Sync {
     /// Returns the exact number of reserved bytes required in every page.
     fn required_reserved_bytes(&self) -> u8;
     fn encode_page(&self, context: PageCodecContext, input: &[u8], output: &mut [u8])
-        -> Result<()>;
+    -> Result<()>;
     fn decode_page(&self, context: PageCodecContext, input: &[u8], output: &mut [u8])
-        -> Result<()>;
+    -> Result<()>;
 }
 
 impl dyn PageCodec {

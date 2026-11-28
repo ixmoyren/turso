@@ -11,7 +11,7 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 use pg_crc32c_sb8::pg_comp_crc32c_sb8;
 

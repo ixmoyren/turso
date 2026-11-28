@@ -1,9 +1,9 @@
-use crate::{wait_until, Checkpoint, Config, Pacer, Run, Sample};
+use crate::{Checkpoint, Config, Pacer, Run, Sample, wait_until};
 use rusqlite::{Connection, ErrorCode};
 use std::{
     sync::{
-        atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering},
         Arc, Barrier,
+        atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},

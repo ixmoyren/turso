@@ -1,5 +1,5 @@
-use super::{model::*, Config, Feature, Profile};
-use hegel::{generators as gs, TestCase};
+use super::{Config, Feature, Profile, model::*};
+use hegel::{TestCase, generators as gs};
 
 #[hegel::composite]
 pub(super) fn access_control(tc: &TestCase, table: Table, config: Config) -> Vec<Statement> {

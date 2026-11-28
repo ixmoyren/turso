@@ -1,8 +1,8 @@
 //! PostgreSQL's errors for the statements that every dialect refuses.
 
 use crate::error::{sqlstate_error, sqlstate_error_with_hint};
-use turso_core::dialect::{DropOfColumnReason, Refusal, SelfReference};
 use turso_core::LimboError;
+use turso_core::dialect::{DropOfColumnReason, Refusal, SelfReference};
 use turso_pg_parser::errcodes::{
     ERRCODE_AMBIGUOUS_ALIAS, ERRCODE_AMBIGUOUS_COLUMN, ERRCODE_FEATURE_NOT_SUPPORTED,
     ERRCODE_GROUPING_ERROR, ERRCODE_INVALID_COLUMN_REFERENCE, ERRCODE_INVALID_RECURSION,

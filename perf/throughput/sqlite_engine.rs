@@ -1,9 +1,9 @@
-use crate::{Checkpoint, Clock, Config, Run, Sample, COMMITTED, NEXT_ID};
+use crate::{COMMITTED, Checkpoint, Clock, Config, NEXT_ID, Run, Sample};
 use rusqlite::Connection;
 use std::{
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Barrier,
+        atomic::{AtomicBool, Ordering},
     },
     thread,
     time::{Duration, Instant},

@@ -7,8 +7,8 @@ use crate::dialect::{
     TempTriggerOfRenamedTable,
 };
 use crate::namespace::{NamespaceId, NamespaceRef};
-use crate::schema::ident::IdentRules;
 use crate::schema::RelationKind;
+use crate::schema::ident::IdentRules;
 use crate::sync::Arc;
 use crate::translate::row_security;
 use crate::translate::stored_names::statement_with_call_schemas;
@@ -22,22 +22,23 @@ use super::{
     schema::{self, validate_default_expr},
 };
 use crate::{
+    LimboError, Numeric, Result, Value, ValueRef,
     schema::alter_table::{
         rename_identifiers, rewrite_check_expr_table_refs, rewrite_trigger_cmd_table_refs,
         rewrite_view_sql_for_column_rename,
     },
     schema::{
-        collect_column_dependencies_of_expr, BTreeTable, CheckConstraint, Column, ColumnLayout,
-        ConstraintPlacement, ForeignKey, FromDefinitionFlags, Index, Table, UniqueSet,
-        EXPR_INDEX_SENTINEL,
+        BTreeTable, CheckConstraint, Column, ColumnLayout, ConstraintPlacement,
+        EXPR_INDEX_SENTINEL, ForeignKey, FromDefinitionFlags, Index, Table, UniqueSet,
+        collect_column_dependencies_of_expr,
     },
     storage::pager::CreateBTreeFlags,
     translate::{
-        emitter::{emit_check_constraints, gencol::compute_virtual_columns, Resolver},
+        emitter::{Resolver, emit_check_constraints, gencol::compute_virtual_columns},
         expr::{
-            bind_generated_column, bind_self_reference, emit_stored_column,
-            translate_expr_no_constant_opt, walk_expr, walk_expr_mut, NoConstantOptReason,
-            SelfReference, WalkControl,
+            NoConstantOptReason, SelfReference, WalkControl, bind_generated_column,
+            bind_self_reference, emit_stored_column, translate_expr_no_constant_opt, walk_expr,
+            walk_expr_mut,
         },
         expression_index::single_table_column_usage,
         fkeys::{emit_fk_restrict_halt, fk_constraint_info},
@@ -47,19 +48,18 @@ use crate::{
         trigger::create_trigger_to_sql,
     },
     util::{
-        normalize_ident, parse_negated_numeric_literal, parse_numeric_literal,
-        PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX,
+        PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, normalize_ident, parse_negated_numeric_literal,
+        parse_numeric_literal,
     },
     vdbe::{
         affinity::Affinity,
         builder::{CursorType, DmlColumnContext, ProgramBuilder},
         insn::{
-            to_u32, AddConstraintData, Cookie, DropColumnData, Insn, RegisterOrLiteral,
-            SetColumnData,
+            AddConstraintData, Cookie, DropColumnData, Insn, RegisterOrLiteral, SetColumnData,
+            to_u32,
         },
     },
     vtab::VirtualTable,
-    LimboError, Numeric, Result, Value, ValueRef,
 };
 use either::Either;
 use rustc_hash::FxHashSet as HashSet;

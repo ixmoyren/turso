@@ -1,9 +1,9 @@
+use crate::Result;
 use crate::ast::{self, SortOrder, TableInternalId};
 use crate::dialect::{DialectTyper, KeyRequirement};
-use crate::schema::{impl_effective_nulls_order, Column, Table};
+use crate::schema::{Column, Table, impl_effective_nulls_order};
 use crate::translate::expr_context::ExprContext;
 use crate::vdbe::affinity::Affinity;
-use crate::Result;
 use crate::{
     schema::{FromClauseSubquery, Index},
     translate::{
@@ -12,14 +12,14 @@ use crate::{
         expression_index::schema_expr_is,
         optimizer::access_method::AccessMethodParams,
         optimizer::constraints::{
-            temporary_index_collation, usable_constraints_for_lhs_mask, Constraint,
-            RangeConstraintRef, TableConstraints,
+            Constraint, RangeConstraintRef, TableConstraints, temporary_index_collation,
+            usable_constraints_for_lhs_mask,
         },
         plan::{
             GroupBy, IterationDirection, JoinInfo, JoinedTable, Operation, Plan, Scan,
             SimpleAggregate, TableReferences,
         },
-        planner::{table_mask_from_expr, TableMask},
+        planner::{TableMask, table_mask_from_expr},
     },
     util::exprs_are_equivalent,
 };

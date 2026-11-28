@@ -13,7 +13,7 @@ use super::funcs::{
 use crate::namespace::NamespaceRef;
 use crate::security::roles::UsageRole;
 pub use crate::translate::optimizer::constraints::BinaryExprSide;
-use crate::{ast, Result};
+use crate::{Result, ast};
 
 pub use ast::typed::{
     AssignKind, AssignTarget, CallKind, CallResolution, CallTarget, ExprClauseKind,

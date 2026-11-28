@@ -10,10 +10,10 @@ use super::locale::RegexLocale;
 use super::regc_lex::newline;
 use super::regc_locale::lookupcclass;
 use super::regguts::{
-    combine_flags, latype_is_ahead, messy, pref, up, Arc, Cnfa, Color, ColorMap, Guts, Nfa, NfaId,
-    RegResult, State, StateId, Subre, SubreId, BACKR, BRUSE, CAP, CC_WORD, COLMARK, COLORLESS,
-    DUPINF, DUPMAX, LATYPE_AHEAD_NEG, LATYPE_AHEAD_POS, LATYPE_BEHIND_NEG, LATYPE_BEHIND_POS,
-    LONGER, MATCHALL, MIXED, NIL, NUM_CCLASSES, PSEUDO, RAINBOW, SHORTER,
+    Arc, BACKR, BRUSE, CAP, CC_WORD, COLMARK, COLORLESS, Cnfa, Color, ColorMap, DUPINF, DUPMAX,
+    Guts, LATYPE_AHEAD_NEG, LATYPE_AHEAD_POS, LATYPE_BEHIND_NEG, LATYPE_BEHIND_POS, LONGER,
+    MATCHALL, MIXED, NIL, NUM_CCLASSES, Nfa, NfaId, PSEUDO, RAINBOW, RegResult, SHORTER, State,
+    StateId, Subre, SubreId, combine_flags, latype_is_ahead, messy, pref, up,
 };
 use super::{
     Chr, REG_ADVANCED, REG_ADVF, REG_ASSERT, REG_BADBR, REG_BADRPT, REG_ECOLLATE, REG_ECOLORS,
@@ -21,7 +21,7 @@ use super::{
     REG_ICASE, REG_INVARG, REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOSUB, REG_QUOTE, REG_ULOCALE,
     REG_UPBOTCH, REG_USHORTEST, REG_UUNPORT, REG_UUNSPEC,
 };
-use crate::functions::stack_depth::{stack_address, STACK_DEPTH_LIMIT};
+use crate::functions::stack_depth::{STACK_DEPTH_LIMIT, stack_address};
 
 // The codes of the token types. Some are also types of NFA arcs. A token
 // type can also be the ASCII code of a character of the syntax.
@@ -1063,11 +1063,7 @@ impl Vars<'_> {
     /// The preference of the quantifier that is the next token: its value
     /// says whether it is greedy.
     fn quantifier_preference(&self) -> i32 {
-        if self.nextvalue != 0 {
-            LONGER
-        } else {
-            SHORTER
-        }
+        if self.nextvalue != 0 { LONGER } else { SHORTER }
     }
 
     /// `nonword`: makes the arcs for a character that is not a word

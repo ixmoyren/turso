@@ -34,7 +34,7 @@ impl Parse for FunnelArgs {
                     return Err(syn::Error::new_spanned(
                         &arg.path,
                         "expected `bans`, `scope` or `ignores`",
-                    ))
+                    ));
                 }
             }
         }

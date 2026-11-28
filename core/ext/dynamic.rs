@@ -1,14 +1,14 @@
 use crate::{
+    Connection, LimboError,
     ext::{
         register_aggregate_function, register_scalar_function_with_options, register_vtab_module,
         unregister_function,
     },
-    Connection, LimboError,
 };
 #[cfg(not(target_family = "wasm"))]
 use libloading::{Library, Symbol};
 use std::{
-    ffi::{c_char, CString},
+    ffi::{CString, c_char},
     sync::{Arc, Mutex, OnceLock},
 };
 use turso_ext::{ExtensionApi, ExtensionApiRef, ExtensionEntryPoint, ResultCode, VfsImpl};

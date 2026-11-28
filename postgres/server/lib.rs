@@ -1,34 +1,34 @@
 use std::fmt::Debug;
 use std::num::NonZero;
 use std::sync::{
-    atomic::{AtomicUsize, Ordering},
     Arc, Mutex,
+    atomic::{AtomicUsize, Ordering},
 };
 
 use async_trait::async_trait;
-use futures::{stream, Sink, SinkExt};
+use futures::{Sink, SinkExt, stream};
 use tokio::net::TcpListener;
 use tracing::{error, info};
 use turso_core::{ConnectOpts, Database, StatementTimes, Value, WallClockInstant};
 use turso_pg::{
-    split_statements, sql_parse_error, sqlstate_error, PgConnection, StatementResultKind,
-    TransactionState,
+    PgConnection, StatementResultKind, TransactionState, split_statements, sql_parse_error,
+    sqlstate_error,
 };
+use turso_pg_parser::ParseResult;
 use turso_pg_parser::cmdtag::CommandTag;
-use turso_pg_parser::copy::{parse_copy_to_stdout, CopyToStdout};
+use turso_pg_parser::copy::{CopyToStdout, parse_copy_to_stdout};
 use turso_pg_parser::errcodes::{
     ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_PROTOCOL_VIOLATION,
 };
-use turso_pg_parser::ParseResult;
 
 use pgwire::api::auth::{
-    finish_authentication, protocol_negotiation, save_startup_parameters_to_metadata,
-    DefaultServerParameterProvider, StartupHandler,
+    DefaultServerParameterProvider, StartupHandler, finish_authentication, protocol_negotiation,
+    save_startup_parameters_to_metadata,
 };
 use pgwire::api::portal::{Format, Portal};
 use pgwire::api::query::{
-    send_execution_response, send_query_response, send_ready_for_query, ExtendedQueryHandler,
-    SimpleQueryHandler,
+    ExtendedQueryHandler, SimpleQueryHandler, send_execution_response, send_query_response,
+    send_ready_for_query,
 };
 use pgwire::api::results::{
     DataRowEncoder, DescribePortalResponse, DescribeStatementResponse, FieldFormat, FieldInfo,
@@ -37,7 +37,7 @@ use pgwire::api::results::{
 use pgwire::api::stmt::{QueryParser, StoredStatement};
 use pgwire::api::store::{Entry, PortalStore};
 use pgwire::api::{
-    ClientInfo, ClientPortalStore, PgWireConnectionState, PgWireServerHandlers, Type, DEFAULT_NAME,
+    ClientInfo, ClientPortalStore, DEFAULT_NAME, PgWireConnectionState, PgWireServerHandlers, Type,
 };
 use pgwire::error::{ErrorInfo, PgWireError, PgWireResult};
 use pgwire::messages::copy::{CopyData, CopyDone, CopyOutResponse};
@@ -296,7 +296,9 @@ impl SimpleQueryHandler for TursoPgHandler {
     where
         C: ClientInfo + Unpin + Send + Sync,
     {
-        unreachable!("on_query runs the statements itself, because a Response has no type modifiers for the row description")
+        unreachable!(
+            "on_query runs the statements itself, because a Response has no type modifiers for the row description"
+        )
     }
 }
 
@@ -582,7 +584,9 @@ impl ExtendedQueryHandler for TursoPgHandler {
     where
         C: ClientInfo + Unpin + Send + Sync,
     {
-        unreachable!("on_describe sends the description itself, because a DescribeStatementResponse has no type modifiers")
+        unreachable!(
+            "on_describe sends the description itself, because a DescribeStatementResponse has no type modifiers"
+        )
     }
 
     async fn do_describe_portal<C>(
@@ -593,7 +597,9 @@ impl ExtendedQueryHandler for TursoPgHandler {
     where
         C: ClientInfo + Unpin + Send + Sync,
     {
-        unreachable!("on_describe sends the description itself, because a DescribePortalResponse has no type modifiers")
+        unreachable!(
+            "on_describe sends the description itself, because a DescribePortalResponse has no type modifiers"
+        )
     }
 }
 
@@ -1275,8 +1281,10 @@ mod tests {
         client
             .simple_query("CREATE TABLE command_results (v INT)")
             .unwrap();
-        let messages = query_messages(&mut client,
-            "BEGIN; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY; LOCK TABLE command_results IN ACCESS SHARE MODE");
+        let messages = query_messages(
+            &mut client,
+            "BEGIN; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY; LOCK TABLE command_results IN ACCESS SHARE MODE",
+        );
         assert_eq!(messages.iter().map(|m| m.0).collect::<Vec<_>>(), b"CCCZ");
         assert_eq!(messages.last().unwrap().1, b"T");
         let messages = query_messages(&mut client, "INSERT INTO command_results VALUES (1)");
@@ -1948,8 +1956,13 @@ mod tests {
             .simple_query("INSERT INTO u VALUES ('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11')")
             .unwrap();
         let events = execute_with_binary_result(&mut client, "SELECT u FROM u");
-        let [_, _, BackendEvent::DataRow(row), BackendEvent::CommandComplete(tag), BackendEvent::ReadyForQuery(status)] =
-            &events[..]
+        let [
+            _,
+            _,
+            BackendEvent::DataRow(row),
+            BackendEvent::CommandComplete(tag),
+            BackendEvent::ReadyForQuery(status),
+        ] = &events[..]
         else {
             panic!("{events:?}");
         };
@@ -1967,8 +1980,11 @@ mod tests {
     fn a_misplaced_transaction_command_sends_a_warning() {
         let (mut client, _conn) = copy_test_client();
         let warning = |events: &[BackendEvent], tag: &str| {
-            let [BackendEvent::NoticeResponse(fields), BackendEvent::CommandComplete(complete), BackendEvent::ReadyForQuery(_)] =
-                events
+            let [
+                BackendEvent::NoticeResponse(fields),
+                BackendEvent::CommandComplete(complete),
+                BackendEvent::ReadyForQuery(_),
+            ] = events
             else {
                 panic!("{events:?}");
             };
@@ -2019,8 +2035,15 @@ mod tests {
                 events.push(client.read_event().unwrap());
             }
             // ParseComplete, ParameterDescription, NoData, BindComplete, NoData.
-            let [BackendEvent::Other(b'1'), BackendEvent::Other(b't'), BackendEvent::Other(b'n'), BackendEvent::Other(b'2'), BackendEvent::Other(b'n'), BackendEvent::EmptyQueryResponse, BackendEvent::ReadyForQuery(b'T')] =
-                &events[..]
+            let [
+                BackendEvent::Other(b'1'),
+                BackendEvent::Other(b't'),
+                BackendEvent::Other(b'n'),
+                BackendEvent::Other(b'2'),
+                BackendEvent::Other(b'n'),
+                BackendEvent::EmptyQueryResponse,
+                BackendEvent::ReadyForQuery(b'T'),
+            ] = &events[..]
             else {
                 panic!("{sql:?}: {events:?}");
             };
@@ -2283,7 +2306,12 @@ mod tests {
     /// Checks that Execute got `sqlstate` and no rows, followed by ReadyForQuery
     /// with the transaction status `status`.
     fn assert_failed(events: &[BackendEvent], sqlstate: &str, status: u8) {
-        let [_, _, BackendEvent::ErrorResponse(fields), BackendEvent::ReadyForQuery(got)] = events
+        let [
+            _,
+            _,
+            BackendEvent::ErrorResponse(fields),
+            BackendEvent::ReadyForQuery(got),
+        ] = events
         else {
             panic!("{events:?}");
         };

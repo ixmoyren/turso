@@ -50,10 +50,10 @@
 //! Run:  cargo bench -p turso_benches --bench hash_join_sql_benchmark --features bench
 
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, Criterion, SamplingMode};
+use criterion::{Criterion, SamplingMode, criterion_group, criterion_main};
 
 #[cfg(feature = "codspeed")]
-use codspeed_criterion_compat::{criterion_group, criterion_main, Criterion, SamplingMode};
+use codspeed_criterion_compat::{Criterion, SamplingMode, criterion_group, criterion_main};
 
 use std::sync::Arc;
 use turso_core::{ConnectOpts, Connection, Database, MemoryIO, SessionRole, Statement};

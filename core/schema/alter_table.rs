@@ -1,13 +1,13 @@
 use crate::alloc::TursoIteratorExt;
 use crate::ast;
 use crate::namespace::NamespaceId;
-use crate::schema::ident::{same, IdentRules};
-use crate::schema::view::{extract_view_columns, ViewColumnSchema};
-use crate::translate::expr::{walk_expr_mut, WalkControl};
+use crate::schema::ident::{IdentRules, same};
+use crate::schema::view::{ViewColumnSchema, extract_view_columns};
+use crate::translate::expr::{WalkControl, walk_expr_mut};
 use crate::util::normalize_ident;
 use crate::{
-    schema::{Column, Schema},
     LimboError, Result,
+    schema::{Column, Schema},
 };
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
@@ -826,7 +826,7 @@ mod rename_column_view {
     }
 }
 
-pub use rename_column_view::{rewrite_view_sql_for_column_rename, RewrittenView};
+pub use rename_column_view::{RewrittenView, rewrite_view_sql_for_column_rename};
 
 /// Rewrite table-qualified column references in a CHECK constraint expression,
 /// replacing the table name from `from` to `to`. For example, `t1.a > 0` becomes

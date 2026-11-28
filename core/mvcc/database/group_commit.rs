@@ -1,12 +1,12 @@
 use super::{LogRecord, TxID};
+use crate::SyncMode;
 use crate::io::Completion;
 use crate::storage::wal::TursoRwLock;
+use crate::sync::Arc;
+use crate::sync::Mutex;
 #[cfg(any(test, feature = "test_helper"))]
 use crate::sync::atomic::AtomicUsize;
 use crate::sync::atomic::{AtomicBool, Ordering};
-use crate::sync::Arc;
-use crate::sync::Mutex;
-use crate::SyncMode;
 use rustc_hash::FxHashSet as HashSet;
 use std::collections::{BTreeMap, VecDeque};
 

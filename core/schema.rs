@@ -1,24 +1,24 @@
-use crate::alloc::vec;
 use crate::alloc::TursoFromIterator;
+use crate::alloc::vec;
 use crate::alloc::*;
 use crate::incremental::view::IncrementalView;
 use crate::incremental::view::{
-    create_dbsp_state_index, dbsp_version_marker_table_name, DBSP_CIRCUIT_VERSION,
+    DBSP_CIRCUIT_VERSION, create_dbsp_state_index, dbsp_version_marker_table_name,
 };
 use crate::index_method::{IndexMethodAttachment, IndexMethodConfiguration};
-use crate::namespace::{demangle_name, mangle_name, NamespaceId, NamespaceRef};
+use crate::namespace::{NamespaceId, NamespaceRef, demangle_name, mangle_name};
 use crate::return_if_io;
 use crate::schema::ident::{Ident, IdentRules, SqliteIdentRules};
 use crate::stats::AnalyzeStats;
 use crate::sync::RwLock;
-use crate::translate::expr::{bind_stored_self_reference, walk_expr, SelfReference, WalkControl};
+use crate::translate::expr::{SelfReference, WalkControl, bind_stored_self_reference, walk_expr};
 use crate::translate::index::{resolve_index_method_parameters, resolve_sorted_columns};
 use crate::types::IOResultOr;
 use crate::types::StrictType;
 use crate::types::{IOResult, ImmutableRecord};
 use crate::util::{is_builtin_strict_type, normalize_ident};
-use crate::vdbe::affinity::Affinity;
 use crate::vdbe::CursorID;
+use crate::vdbe::affinity::Affinity;
 use crate::{turso_assert, turso_debug_assert};
 use smallvec::SmallVec;
 
@@ -123,6 +123,7 @@ impl Trigger {
     }
 }
 
+use crate::Result;
 use crate::ast::{
     self, ColumnDefinition, Expr, InitDeferredPred, Literal, Name, NullsOrder, RefAct, ResolveType,
     SortOrder,
@@ -135,10 +136,9 @@ use crate::sync::Mutex;
 use crate::translate::collate::{CollationSeq, TextCollation};
 use crate::translate::plan::{BitSet, ColumnMask, Plan};
 use crate::util::{
-    column_declared_type, is_rowid_alias_type, type_from_name, UnparsedFromSqlIndex,
+    UnparsedFromSqlIndex, column_declared_type, is_rowid_alias_type, type_from_name,
 };
-use crate::Result;
-use crate::{bail_parse_error, LimboError, Pager, SymbolTable, ValueRef, VirtualTable};
+use crate::{LimboError, Pager, SymbolTable, ValueRef, VirtualTable, bail_parse_error};
 use bitflags::bitflags;
 use column_info::{ColumnInfo, NewColumnInfoParams};
 use core::fmt;
@@ -2613,7 +2613,7 @@ impl Schema {
                 _ => {
                     return Err(LimboError::Corrupt(format!(
                         "view {view_key} has a non-view schema definition"
-                    )))
+                    )));
                 }
             };
             for (table_namespace, table_name) in
@@ -9077,9 +9077,11 @@ mod tests {
         schema.remove_view(NamespaceId::ROOT, "old_view").unwrap();
         assert!(!schema.materialized_view_exists(NamespaceId::ROOT, "old_view"));
         assert!(!schema.is_incompatible_view(NamespaceId::ROOT, "old_view"));
-        assert!(schema
-            .get_dependent_materialized_views(NamespaceId::ROOT, "base")
-            .is_empty());
+        assert!(
+            schema
+                .get_dependent_materialized_views(NamespaceId::ROOT, "base")
+                .is_empty()
+        );
     }
 
     #[test]
@@ -9818,11 +9820,7 @@ mod column_info {
 
         #[inline]
         fn set_flag(&mut self, mask: u32, val: bool) {
-            if val {
-                self.0 |= mask
-            } else {
-                self.0 &= !mask
-            }
+            if val { self.0 |= mask } else { self.0 &= !mask }
         }
 
         #[inline]

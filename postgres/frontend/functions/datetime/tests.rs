@@ -9,7 +9,7 @@ use super::cases::*;
 use crate::functions::datum;
 use crate::functions::tests::row_of;
 use crate::functions::timestamp::tests::{evaluate, in_zone_at};
-use crate::functions::{oid_function_call, FixedSession, Site};
+use crate::functions::{FixedSession, Site, oid_function_call};
 
 /// Gives each text of `cases` to the input function `input` and the result
 /// to the output function `output`, in `session`, and compares the text or

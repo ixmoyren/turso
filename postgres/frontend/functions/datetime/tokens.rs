@@ -1,7 +1,7 @@
 //! The keyword tables of `datetime.c` and the functions that search them.
 
 use super::abbrevs::{Abbrev, ZONE_ABBREVS};
-use super::zone::{pg_tzset, time_zone_abbrev_is_known, KnownAbbrev, PgTz};
+use super::zone::{KnownAbbrev, PgTz, pg_tzset, time_zone_abbrev_is_known};
 use super::*;
 use crate::functions::session::Session;
 

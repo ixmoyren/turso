@@ -27,10 +27,10 @@
 
 use branches::mark_unlikely;
 
+use crate::Result;
 use crate::alloc::vec;
 use crate::alloc::*;
 use crate::turso_assert;
-use crate::Result;
 use std::collections::BTreeSet;
 
 /// The mode of usage for a RowSet.
@@ -175,8 +175,8 @@ impl RowSet {
 mod tests {
     use super::*;
     use rand_chacha::{
-        rand_core::{Rng, SeedableRng},
         ChaCha8Rng,
+        rand_core::{Rng, SeedableRng},
     };
 
     fn get_seed() -> u64 {

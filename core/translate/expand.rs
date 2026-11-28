@@ -19,15 +19,15 @@ use compact_str::CompactString;
 
 use super::{
     expr::{
-        bind_names_and_subqueries, find_unqualified_column, for_each_outer_read, walk_expr,
-        BindScope, QueryBindContext, WalkControl,
+        BindScope, QueryBindContext, WalkControl, bind_names_and_subqueries,
+        find_unqualified_column, for_each_outer_read, walk_expr,
     },
     plan::{
-        alias_or_stored_name, left_using_column_sources, merge_columns, query_output_columns,
-        resolve_unqualified_column, ColumnUsedMask, IterationDirection, JoinInfo, JoinOrigin,
-        JoinType as PlanJoinType, JoinedTable, NameSource, Operation, OuterQueryReference,
-        OutputColumnNames, Plan, QueryDestination, ResolvedColumn, ResultSetColumn, Scan,
-        SubqueryOrigin, TableReferences, WhereTerm, WhereTermOrigin,
+        ColumnUsedMask, IterationDirection, JoinInfo, JoinOrigin, JoinType as PlanJoinType,
+        JoinedTable, NameSource, Operation, OuterQueryReference, OutputColumnNames, Plan,
+        QueryDestination, ResolvedColumn, ResultSetColumn, Scan, SubqueryOrigin, TableReferences,
+        WhereTerm, WhereTermOrigin, alias_or_stored_name, left_using_column_sources, merge_columns,
+        query_output_columns, resolve_unqualified_column,
     },
     planner::{break_predicate_at_and_boundaries, parse_limit},
     select::{bind_select, bind_select_arms},
@@ -42,6 +42,7 @@ use crate::translate::expr::check_column_has_type;
 use crate::translate::insert::expr_contains_subquery;
 use crate::translate::{roles, row_security};
 use crate::{
+    Result,
     incremental::view::IncrementalView,
     schema::{
         Column, FromClauseSubquery, ParenthesizedJoinColumn, ParenthesizedJoinColumnSource,
@@ -50,7 +51,6 @@ use crate::{
     security::policy::Command,
     util::normalize_ident,
     vtab::VirtualTableType,
-    Result,
 };
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};

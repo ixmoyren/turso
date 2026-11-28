@@ -1,7 +1,7 @@
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::visit_mut::{self, VisitMut};
-use syn::{parse_macro_input, Expr, ExprCall, ExprMethodCall, ItemFn, LitStr};
+use syn::{Expr, ExprCall, ExprMethodCall, ItemFn, LitStr, parse_macro_input};
 
 pub(crate) enum DivanCalls {
     Batched,

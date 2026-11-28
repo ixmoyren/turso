@@ -2,8 +2,8 @@
 //! Unicode version of PostgreSQL.
 
 use super::unicode_case_table::{
-    case_index, CASE_MAP_FOLD, CASE_MAP_LOWER, CASE_MAP_SPECIAL, CASE_MAP_TITLE, CASE_MAP_UPPER,
-    PG_U_FINAL_SIGMA, SPECIAL_CASE,
+    CASE_MAP_FOLD, CASE_MAP_LOWER, CASE_MAP_SPECIAL, CASE_MAP_TITLE, CASE_MAP_UPPER,
+    PG_U_FINAL_SIGMA, SPECIAL_CASE, case_index,
 };
 use super::unicode_category::{pg_u_prop_case_ignorable, pg_u_prop_cased};
 
@@ -192,9 +192,5 @@ fn find_case_map(ucs: u32, map: &[u32]) -> u32 {
     } else {
         map[usize::from(case_index(ucs))]
     };
-    if mapped != 0 {
-        mapped
-    } else {
-        ucs
-    }
+    if mapped != 0 { mapped } else { ucs }
 }

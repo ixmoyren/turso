@@ -13,7 +13,7 @@
 //! role gives in PostgreSQL.
 
 use turso_core::security::roles::RoleId;
-use turso_pg_catalog::{PgAuthid, PG_AUTHID};
+use turso_pg_catalog::{PG_AUTHID, PgAuthid};
 
 use super::{Role, RoleCatalog};
 use crate::acl::Privileges;

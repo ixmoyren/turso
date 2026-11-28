@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
 use prost::Message;
+use turso_sync_engine::Result;
 use turso_sync_engine::database_sync_engine_io::{DataCompletion, DataPollResult, SyncEngineIo};
 use turso_sync_engine::database_sync_operations::PAGE_SIZE;
 use turso_sync_engine::errors::Error;
@@ -13,7 +14,6 @@ use turso_sync_engine::server_proto::{
     PullUpdatesStreamKind,
 };
 use turso_sync_engine::types::{DatabaseRowMutation, DatabaseRowTransformResult};
-use turso_sync_engine::Result;
 
 use super::remote::Remote;
 

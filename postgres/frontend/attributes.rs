@@ -35,7 +35,7 @@ use turso_core::ast;
 use turso_core::schema::{BTreeTable, Column, Schema};
 use turso_core::{Insn, LimboError, Numeric, ProgramBuilder, Result, Value};
 use turso_pg_catalog::{
-    column_position, CatalogTable, PgAttribute, PgType, StoredRow, PG_ATTRIBUTE,
+    CatalogTable, PG_ATTRIBUTE, PgAttribute, PgType, StoredRow, column_position,
 };
 use turso_pg_parser::errcodes::{ERRCODE_DUPLICATE_COLUMN, ERRCODE_TOO_MANY_COLUMNS};
 
@@ -44,7 +44,7 @@ use crate::catalog::role_oid_by_name;
 use crate::catalog_columns::PrintedRow;
 use crate::catalog_table::catalog;
 use crate::catalog_writer::{
-    emit_int_new_reg, emit_skip_row_unless_equal, emit_stored_value, CatalogWriter,
+    CatalogWriter, emit_int_new_reg, emit_skip_row_unless_equal, emit_stored_value,
 };
 use crate::classes::{class_catalog, is_unfinished_table};
 use crate::error::{not_supported, sqlstate_error};
@@ -351,8 +351,21 @@ struct StoredAttribute {
 fn stored_attribute(row: &[Value], roles: &RoleCatalog) -> Result<StoredAttribute> {
     let corrupt =
         || LimboError::Corrupt(format!("{} has an invalid row: {row:?}", PgAttribute::NAME));
-    let [relation_oid, number, Value::Text(name), type_oid, typmod, collation, dimensions, not_null, has_default, Value::Text(identity), Value::Text(generated), dropped, acl] =
-        row
+    let [
+        relation_oid,
+        number,
+        Value::Text(name),
+        type_oid,
+        typmod,
+        collation,
+        dimensions,
+        not_null,
+        has_default,
+        Value::Text(identity),
+        Value::Text(generated),
+        dropped,
+        acl,
+    ] = row
     else {
         return Err(corrupt());
     };
@@ -1020,9 +1033,11 @@ mod tests {
         let refused = columns.with_added("t", "........pg.dropped.2........");
 
         assert!(refused.unwrap_err().to_string().contains("already exists"));
-        assert!(columns
-            .with_added("t", "........pg.dropped.1........")
-            .is_ok());
+        assert!(
+            columns
+                .with_added("t", "........pg.dropped.1........")
+                .is_ok()
+        );
     }
 
     #[test]

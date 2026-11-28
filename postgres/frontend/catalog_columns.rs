@@ -9,7 +9,7 @@ use crate::typing::Oid;
 use turso_core::native_ext::{VirtualTable, VirtualTableCursor, VirtualTableModule};
 use turso_core::schema::{Column, ColumnTyping, FromDefinitionFlags};
 use turso_core::types::IOResultOr;
-use turso_core::{ast, Connection, IOResult, Numeric, Result, Value};
+use turso_core::{Connection, IOResult, Numeric, Result, Value, ast};
 use turso_ext::{ConstraintInfo, ConstraintUsage, IndexInfo, OrderByInfo, ResultCode};
 use turso_pg_catalog::{BuiltinCatalog, PgType, RowSink};
 
@@ -385,7 +385,7 @@ impl ColumnInput {
                 return Err(crate::environment::unsupported(format!(
                     "{} is not supported",
                     String::from_utf8_lossy(message)
-                )))
+                )));
             }
         };
         input_function_call(

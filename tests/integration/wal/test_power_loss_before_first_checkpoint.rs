@@ -23,7 +23,7 @@
 use asserting::prelude::*;
 use std::sync::Arc;
 
-use turso_core::{ConnectOpts, Database, DatabaseOpts, OpenFlags, PlatformIO, IO};
+use turso_core::{ConnectOpts, Database, DatabaseOpts, IO, OpenFlags, PlatformIO};
 use turso_sqlite::SqliteDialect;
 
 use crate::common::limbo_exec_rows;

@@ -5,10 +5,10 @@
 //! plaintext wire parts with a separate checksum chain.
 
 use super::{
+    ENCRYPTED_PAYLOAD_CHUNK_SIZE, END_MAGIC, EXT_FRAME_MAGIC, EncryptionContext, FRAME_MAGIC,
+    LOG_HDR_SIZE, LOG_VERSION_V2, LogHeader, TX_EXT_HEADER_SIZE, TX_HEADER_SIZE, TX_TRAILER_SIZE,
     build_encrypted_chunk_aad, derive_initial_crc, encrypted_payload_blob_size,
-    encrypted_payload_chunk_count, EncryptionContext, LogHeader, ENCRYPTED_PAYLOAD_CHUNK_SIZE,
-    END_MAGIC, EXT_FRAME_MAGIC, FRAME_MAGIC, LOG_HDR_SIZE, LOG_VERSION_V2, TX_EXT_HEADER_SIZE,
-    TX_HEADER_SIZE, TX_TRAILER_SIZE,
+    encrypted_payload_chunk_count,
 };
 use crate::{LimboError, Result};
 

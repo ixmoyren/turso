@@ -9,16 +9,16 @@ use turso_pg_parser::errcodes;
 
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_be, get_array_type, get_element_type, get_multirange_range,
-    get_range_subtype, get_typtype, BITOID, INT8OID, NUMERICOID, TYPTYPE_DOMAIN,
-    TYPTYPE_MULTIRANGE, TYPTYPE_PSEUDO, TYPTYPE_RANGE, UNKNOWNOID,
+    BITOID, INT8OID, NUMERICOID, TYPTYPE_DOMAIN, TYPTYPE_MULTIRANGE, TYPTYPE_PSEUDO, TYPTYPE_RANGE,
+    UNKNOWNOID, existing_type_row, format_type_be, get_array_type, get_element_type,
+    get_multirange_range, get_range_subtype, get_typtype,
 };
 use crate::functions::numeric::F_NUMERIC_IN;
-use crate::functions::{pg_strtoint64, INVALID_OID};
+use crate::functions::{INVALID_OID, pg_strtoint64};
 use crate::typing::catalog::{Oid, TypeRow};
 use crate::typing::namespace::{
-    get_collation_oid, lookup_explicit_namespace, type_of_namespace, typename_get_typid,
-    QualifiedName,
+    QualifiedName, get_collation_oid, lookup_explicit_namespace, type_of_namespace,
+    typename_get_typid,
 };
 use crate::typing::nodes::{dialect_type, make_bool_const, make_const_node, make_int4_const};
 use crate::typing::oids::*;
@@ -414,11 +414,7 @@ impl TyperState {
             )
             .into(),
         };
-        if soft {
-            Ok(Err(error))
-        } else {
-            Err(error)
-        }
+        if soft { Ok(Err(error)) } else { Err(error) }
     }
 
     /// The rest of `LookupTypeName` after the name search found `typoid` (0 for none).
@@ -477,7 +473,7 @@ impl TyperState {
                         errcodes::ERRCODE_SYNTAX_ERROR,
                         "type modifiers must be simple constants or identifiers",
                     )
-                    .into())
+                    .into());
                 }
             };
             texts.push(text);
@@ -517,7 +513,7 @@ impl TyperState {
                 return Err(Report::unsupported(format!(
                     "the constant {literal:?} is not supported"
                 ))
-                .into())
+                .into());
             }
         })
     }

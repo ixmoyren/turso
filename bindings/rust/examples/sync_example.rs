@@ -9,8 +9,8 @@
 
 use std::env;
 
-use turso::sync::{Builder, RemoteEncryptionCipher};
 use turso::Error;
+use turso::sync::{Builder, RemoteEncryptionCipher};
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {

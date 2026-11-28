@@ -10,23 +10,23 @@ use crate::dialect::{
 use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::schema::{Schema, StoredBindFailure, UnbuiltViewsAndIndexes};
 use crate::sync::Arc;
+use crate::translate::ProgramBuilder;
 use crate::translate::collate::CollationSeq;
 use crate::translate::emitter::{
-    emit_cdc_autocommit_commit, emit_cdc_delete, emit_cdc_insns, prepare_cdc_if_necessary,
-    OperationMode, Resolver,
+    OperationMode, Resolver, emit_cdc_autocommit_commit, emit_cdc_delete, emit_cdc_insns,
+    prepare_cdc_if_necessary,
 };
 use crate::translate::index::canonical_create_index_sql;
+use crate::translate::schema::SQLITE_TABLEID;
 use crate::translate::schema::sqlite_schema_alter_rows::{
     emit_add_column_rows, emit_add_constraint_rows, emit_alter_column_rows, emit_drop_column_rows,
     emit_rename_column_rows, emit_rename_table_rows, emit_update_of_table_sql,
 };
-use crate::translate::schema::SQLITE_TABLEID;
 use crate::translate::sequence::{sequence_backing_table_name, sequence_backing_table_sql};
-use crate::translate::ProgramBuilder;
 use crate::util::renamed_automatic_index_name;
 use crate::vdbe::builder::CursorType;
-use crate::vdbe::insn::{to_u32, CmpInsFlags, Cookie, InsertFlags, Insn, RegisterOrLiteral};
-use crate::{turso_assert, CaptureDataChangesExt, Connection, Result, SymbolTable};
+use crate::vdbe::insn::{CmpInsFlags, Cookie, InsertFlags, Insn, RegisterOrLiteral, to_u32};
+use crate::{CaptureDataChangesExt, Connection, Result, SymbolTable, turso_assert};
 
 /// The catalog of a SQLite database: a row of `sqlite_schema` per object,
 /// with the SQL text that creates it.

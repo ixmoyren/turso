@@ -3,9 +3,8 @@ mod sqlite_schema_rows;
 
 pub use sqlite_schema_rows::SqliteCatalog;
 pub(crate) use sqlite_schema_rows::{
-    alloc_sqlite_schema_cursor, emit_delete_sequence_backing_table_row,
+    SchemaEntryType, alloc_sqlite_schema_cursor, emit_delete_sequence_backing_table_row,
     emit_open_sqlite_schema_cursor, emit_schema_entry, open_sqlite_schema_for_write,
-    SchemaEntryType,
 };
 
 use crate::dialect::{
@@ -14,8 +13,8 @@ use crate::dialect::{
 };
 use std::collections::BTreeSet;
 
-use crate::sync::Arc;
 use crate::LimboError;
+use crate::sync::Arc;
 
 use crate::ext::VTabImpl;
 use crate::function::{Func, ResultType, ReturnType};
@@ -23,35 +22,35 @@ use crate::namespace::is_reserved_object_name;
 use crate::namespace::{NamespaceId, NamespaceRef};
 
 use crate::schema::{
-    create_table, translate_ident_to_string_literal, BTreeCharacteristics, BTreeTable, ColDef,
-    Column, ConstraintPlacement, ForeignKey, ForeignKeyTargetProblem, RelationKind, Schema,
-    SchemaObjectType, Table, Type, SQLITE_SEQUENCE_TABLE_NAME,
+    BTreeCharacteristics, BTreeTable, ColDef, Column, ConstraintPlacement, ForeignKey,
+    ForeignKeyTargetProblem, RelationKind, SQLITE_SEQUENCE_TABLE_NAME, Schema, SchemaObjectType,
+    Table, Type, create_table, translate_ident_to_string_literal,
 };
 use crate::stats::STATS_TABLE;
 use crate::storage::pager::CreateBTreeFlags;
 use crate::translate::catalog::CatalogContext;
 use crate::translate::collate::CollationSeq;
 use crate::translate::delete::emit_delete_of_dropped_table;
-use crate::translate::emitter::{prepare_cdc_if_necessary, Resolver};
+use crate::translate::emitter::{Resolver, prepare_cdc_if_necessary};
 use crate::translate::expr::{
-    bind_generated_column, bind_self_reference, walk_expr, SelfReference, WalkControl,
+    SelfReference, WalkControl, bind_generated_column, bind_self_reference, walk_expr,
 };
 use crate::translate::index::check_index_key_column_type;
-use crate::translate::plan::{compound_column_affinity, Plan, QueryDestination};
+use crate::translate::plan::{Plan, QueryDestination, compound_column_affinity};
 use crate::translate::select::{emit_select_plan, prepare_select_plan};
-use crate::translate::stored_names::{statement_with_call_schemas, StoredNames};
-use crate::translate::{roles, ProgramBuilder, ProgramBuilderOpts};
+use crate::translate::stored_names::{StoredNames, statement_with_call_schemas};
+use crate::translate::{ProgramBuilder, ProgramBuilderOpts, roles};
 use crate::util::{
-    check_expr_references_column, column_declared_type, dequote, escape_sql_string_literal,
-    is_builtin_strict_type, normalize_ident, quote_identifier, walk_schema_expressions,
-    SchemaExprOwner, PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX,
+    PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, SchemaExprOwner, check_expr_references_column,
+    column_declared_type, dequote, escape_sql_string_literal, is_builtin_strict_type,
+    normalize_ident, quote_identifier, walk_schema_expressions,
 };
 use crate::vdbe::builder::CursorType;
 use crate::vdbe::insn::{
     to_u32, {CmpInsFlags, Cookie, InsertFlags, Insn, RegisterOrLiteral},
 };
-use crate::{bail_error, bail_parse_error, turso_assert, turso_assert_eq, Result};
-use crate::{Connection, Value, MAIN_DB_ID};
+use crate::{Connection, MAIN_DB_ID, Value};
+use crate::{Result, bail_error, bail_parse_error, turso_assert, turso_assert_eq};
 
 use crate::ast;
 use crate::ast::{ColumnDefinition, TableInternalId};
@@ -989,7 +988,7 @@ pub(super) fn foreign_key_target_problem<'a>(
             Some(RelationKind::Index) => {
                 return Some(Index {
                     index: parent_table,
-                })
+                });
             }
             Some(RelationKind::View | RelationKind::MaterializedView | RelationKind::Sequence) => {
                 return Some(ViewOrSequence {
@@ -999,7 +998,7 @@ pub(super) fn foreign_key_target_problem<'a>(
             None => {
                 return Some(MissingRelation {
                     relation: parent_table,
-                })
+                });
             }
         }
     };

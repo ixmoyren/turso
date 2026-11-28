@@ -11,13 +11,13 @@ use turso_macros::{match_ignore_ascii_case, turso_debug_assert};
 
 use super::foreign_key_check::translate_foreign_key_check;
 use super::integrity_check::{
-    translate_integrity_check, translate_quick_check, MAX_INTEGRITY_CHECK_ERRORS,
+    MAX_INTEGRITY_CHECK_ERRORS, translate_integrity_check, translate_quick_check,
 };
 use crate::connection::CompiledSetting;
 use crate::function::Func;
-use crate::namespace::{mangle_name, NamespaceId, NamespaceRef};
+use crate::namespace::{NamespaceId, NamespaceRef, mangle_name};
 use crate::pragma::pragma_for;
-use crate::schema::{BTreeTable, Index, IndexColumn, Schema, Table, EXPR_INDEX_SENTINEL};
+use crate::schema::{BTreeTable, EXPR_INDEX_SENTINEL, Index, IndexColumn, Schema, Table};
 use crate::storage::pager::AutoVacuumMode;
 use crate::storage::pager::Pager;
 use crate::storage::sqlite3_ondisk::CacheSize;
@@ -25,14 +25,14 @@ use crate::storage::wal::CheckpointMode;
 use crate::translate::emitter::{Resolver, TransactionMode};
 use crate::translate::plan::BitSet;
 use crate::util::{
-    normalize_ident, parse_signed_number, parse_string, IOExt as _,
-    PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX,
+    IOExt as _, PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, normalize_ident, parse_signed_number,
+    parse_string,
 };
 use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts};
 use crate::vdbe::insn::{Cookie, Insn};
 use crate::{
-    bail_parse_error, CaptureDataChangesInfo, LimboError, Numeric, Result, Value,
-    CDC_VERSION_CURRENT,
+    CDC_VERSION_CURRENT, CaptureDataChangesInfo, LimboError, Numeric, Result, Value,
+    bail_parse_error,
 };
 use std::str::FromStr;
 use strum::IntoEnumIterator;

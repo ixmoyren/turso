@@ -6,12 +6,12 @@ use std::sync::Arc;
 
 use crate::ast;
 use crate::{
+    Connection, MAIN_DB_ID, Result,
     dialect::{CatalogCmd, CmdContext, CreateFunction, DialectCatalog, DropFunction},
     translate::{
         emitter::Resolver, expr::check_typed_sql_function_body, schema::emit_schema_cookie,
     },
     vdbe::builder::ProgramBuilder,
-    Connection, Result, MAIN_DB_ID,
 };
 
 /// `CREATE [OR REPLACE] FUNCTION`. With `types`, the body is first bound and typed

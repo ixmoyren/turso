@@ -93,11 +93,7 @@ impl Order {
 
     /// Compares two keys in the order of the scan.
     fn cmp(self, a: (i64, i64), b: (i64, i64)) -> CmpOrdering {
-        if self.dir() > 0 {
-            a.cmp(&b)
-        } else {
-            b.cmp(&a)
-        }
+        if self.dir() > 0 { a.cmp(&b) } else { b.cmp(&a) }
     }
 }
 

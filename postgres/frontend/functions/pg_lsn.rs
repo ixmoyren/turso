@@ -21,12 +21,12 @@ use turso_pg_catalog::Oid;
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_TEXT_REPRESENTATION,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_TEXT_REPRESENTATION, ereport,
 };
 use crate::functions::numeric::F_NUMERIC_IN;
 use crate::functions::pqformat::pq_copymsgbytes;
 use crate::functions::pseudotypes::same_call;
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![
     pg_lsn_in,
@@ -259,7 +259,7 @@ fn numeric_is_nan(call: &Call<'_>, num: &Value) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::functions::call::{oid_function_call, Site};
+    use crate::functions::call::{Site, oid_function_call};
     use crate::functions::session::FixedSession;
     use crate::functions::tests::{error_of, i, run};
     use turso_pg_catalog::PgProc;

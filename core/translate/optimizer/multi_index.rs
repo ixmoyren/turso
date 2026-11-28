@@ -6,21 +6,22 @@
 //! union/intersection-specific decomposition, costing, and residual handling on
 //! top.
 
+use crate::Result;
 use crate::alloc::{TryClone, TursoIteratorExt};
 use crate::ast;
 use crate::schema::Index;
 use crate::translate::expr::expr_references_any_subquery;
 use crate::translate::optimizer::access_method::{
-    has_in_seek_constraint, AccessMethod, AccessMethodParams, AccessMethodSearch, BranchReadMode,
-    ChosenBtreeCandidate, ChosenInSeekCandidate,
+    AccessMethod, AccessMethodParams, AccessMethodSearch, BranchReadMode, ChosenBtreeCandidate,
+    ChosenInSeekCandidate, has_in_seek_constraint,
 };
 use crate::translate::optimizer::constraints::{
-    partial_index_predicate_terms, table_constraints_from_where_clause, Constraint,
-    RangeConstraintRef, TableConstraints,
+    Constraint, RangeConstraintRef, TableConstraints, partial_index_predicate_terms,
+    table_constraints_from_where_clause,
 };
 use crate::translate::optimizer::cost::{
-    estimate_rows_per_seek, estimate_seek_cost, rows_per_leaf_page_for_index, where_expr_steps,
-    AnalyzeCtx, Cost, IndexInfo, RowCountEstimate,
+    AnalyzeCtx, Cost, IndexInfo, RowCountEstimate, estimate_rows_per_seek, estimate_seek_cost,
+    rows_per_leaf_page_for_index, where_expr_steps,
 };
 use crate::translate::optimizer::cost_params::CostModelParams;
 use crate::translate::optimizer::join::JoinPlanningContext;
@@ -28,8 +29,7 @@ use crate::translate::plan::{
     BitSet, InSeekSource, JoinOrigin, JoinedTable, SetOperation, UnionBranchPrePostFilters,
     WhereTerm, WhereTermOrigin,
 };
-use crate::translate::planner::{table_mask_from_expr, TableMask};
-use crate::Result;
+use crate::translate::planner::{TableMask, table_mask_from_expr};
 use std::cell::OnceCell;
 use std::sync::Arc;
 use turso_macros::{turso_assert_eq, turso_debug_assert};
@@ -1173,18 +1173,19 @@ mod tests {
     use crate::stats::AnalyzeStats;
     use crate::translate::emitter::Resolver;
     use crate::{
+        MAIN_DB_ID,
         schema::{
             BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, Index, IndexColumn,
             Schema, Table, Type,
         },
         translate::{
             optimizer::{
+                AvailableIndexes,
                 access_method::{AccessMethod, AccessMethodParams, AccessMethodSearch},
                 constraints::TableConstraints,
                 cost::{Cost, RowCountEstimate, TableRows},
                 cost_params::DEFAULT_PARAMS,
                 join::JoinPlanningContext,
-                AvailableIndexes,
             },
             plan::{
                 ColumnUsedMask, JoinInfo, JoinType, JoinedTable, Operation, TableReferences,
@@ -1193,7 +1194,6 @@ mod tests {
             planner::TableMask,
         },
         vdbe::builder::TableRefIdCounter,
-        MAIN_DB_ID,
     };
     use smallvec::SmallVec;
     use std::{collections::VecDeque, sync::Arc};

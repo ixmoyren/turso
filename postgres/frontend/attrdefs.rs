@@ -35,7 +35,7 @@ use turso_pg_catalog::{CatalogTable, PgAttrdef};
 
 use crate::attributes::{AttrNumber, ColumnNumbers};
 use crate::catalog_table::catalog;
-use crate::catalog_writer::{emit_oid_reference, CatalogWriter, RowRegs};
+use crate::catalog_writer::{CatalogWriter, RowRegs, emit_oid_reference};
 use crate::classes::ClassCatalog;
 use crate::depends::{self, Dependency, DependencyKind, ObjectAddress, Oid};
 use crate::oids::FIRST_NORMAL_OBJECT_ID;
@@ -79,8 +79,12 @@ impl ColumnDefaults {
         for row in rows {
             let corrupt =
                 || LimboError::Corrupt(format!("{} has an invalid row: {row:?}", PgAttrdef::NAME));
-            let [Value::Numeric(Numeric::Integer(oid)), Value::Numeric(Numeric::Integer(table_oid)), Value::Numeric(Numeric::Integer(column_number)), Value::Text(adbin)] =
-                row.as_slice()
+            let [
+                Value::Numeric(Numeric::Integer(oid)),
+                Value::Numeric(Numeric::Integer(table_oid)),
+                Value::Numeric(Numeric::Integer(column_number)),
+                Value::Text(adbin),
+            ] = row.as_slice()
             else {
                 return Err(corrupt());
             };
@@ -499,8 +503,10 @@ impl DefaultsChange {
     fn apply_to(&self, defaults: &mut ColumnDefaults, values: &[Value]) -> Result<()> {
         match *self {
             Self::Created { column_number } => {
-                let [Value::Numeric(Numeric::Integer(table_oid)), Value::Numeric(Numeric::Integer(oid))] =
-                    values
+                let [
+                    Value::Numeric(Numeric::Integer(table_oid)),
+                    Value::Numeric(Numeric::Integer(oid)),
+                ] = values
                 else {
                     return Err(LimboError::InternalError(format!(
                         "a new default carries the oids of its table and itself, not {values:?}"

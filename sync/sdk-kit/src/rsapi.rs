@@ -1,11 +1,11 @@
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
     Arc,
+    atomic::{AtomicBool, Ordering},
 };
 
 use parking_lot::Mutex;
-use turso_core::{MemoryIO, IO};
-use turso_sdk_kit::rsapi::{str_from_c_str, SyncBusyGate, SyncBusyGuard, TursoError};
+use turso_core::{IO, MemoryIO};
+use turso_sdk_kit::rsapi::{SyncBusyGate, SyncBusyGuard, TursoError, str_from_c_str};
 use turso_sync_engine::{
     database_sync_engine::{self, DatabaseSyncEngine},
     database_sync_engine_io::SyncEngineIo,
@@ -679,7 +679,7 @@ impl Drop for SyncOperationPermit {
 mod tests {
     use std::sync::Arc;
 
-    use turso_core::{MemoryIO, OpenFlags, IO};
+    use turso_core::{IO, MemoryIO, OpenFlags};
     use turso_sdk_kit::rsapi::{TursoDatabaseConfig, TursoStatusCode};
 
     use super::{TursoDatabaseSync, TursoDatabaseSyncConfig};
@@ -730,9 +730,10 @@ mod tests {
                 .err()
                 .expect("local encrypted sync must require an explicit opt-in");
             assert!(error.to_string().contains("sync_encryption"), "{error}");
-            assert!(io
-                .open_file(":memory:-info", OpenFlags::None, false)
-                .is_err());
+            assert!(
+                io.open_file(":memory:-info", OpenFlags::None, false)
+                    .is_err()
+            );
         }
         let mut cloud_database = config.clone();
         cloud_database.encryption = None;
@@ -745,9 +746,10 @@ mod tests {
                 TursoDatabaseSync::<Vec<u8>>::new(cloud_database.clone(), cloud_sync.clone())
                     .is_err()
             );
-            assert!(io
-                .open_file(":memory:-info", OpenFlags::None, false)
-                .is_err());
+            assert!(
+                io.open_file(":memory:-info", OpenFlags::None, false)
+                    .is_err()
+            );
         }
         cloud_sync.cipher = Some("aes256gcm".into());
         let cloud = TursoDatabaseSync::<Vec<u8>>::new(cloud_database, cloud_sync).unwrap();
@@ -830,9 +832,10 @@ mod tests {
             sync.create().resume().is_err(),
             "encrypted creation without cloud credentials and bootstrap must fail"
         );
-        assert!(io
-            .open_file(":memory:-info", OpenFlags::None, false)
-            .is_err());
+        assert!(
+            io.open_file(":memory:-info", OpenFlags::None, false)
+                .is_err()
+        );
     }
 
     #[test]
@@ -872,8 +875,9 @@ mod tests {
         let operation = sync.create();
         while let TursoStatusCode::Io = operation.resume().unwrap() {}
 
-        assert!(io
-            .open_file(":memory:-info", OpenFlags::None, false)
-            .is_ok());
+        assert!(
+            io.open_file(":memory:-info", OpenFlags::None, false)
+                .is_ok()
+        );
     }
 }

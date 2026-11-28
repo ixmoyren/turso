@@ -20,12 +20,12 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_INTERNAL_ERROR};
-use crate::functions::{ports, Port};
+use crate::functions::error::{ERRCODE_INTERNAL_ERROR, ereport};
+use crate::functions::{Port, ports};
 
 use cryptohash::{
-    digest_length, pg_cryptohash_create, pg_cryptohash_final, pg_cryptohash_update, pg_md5_hash,
-    PgCryptohashType,
+    PgCryptohashType, digest_length, pg_cryptohash_create, pg_cryptohash_final,
+    pg_cryptohash_update, pg_md5_hash,
 };
 
 pub(super) const PORTS: &[Port] = ports![

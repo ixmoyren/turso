@@ -11,7 +11,7 @@ use turso_pg_parser::translator::FunctionVolatility;
 
 use crate::classes::ClassCatalog;
 use crate::function_catalog::FunctionCatalog;
-use crate::namespace::acl::{role_has_privilege_in, NamespaceAcls, UsageCheck};
+use crate::namespace::acl::{NamespaceAcls, UsageCheck, role_has_privilege_in};
 use crate::namespace::{namespace_of_oid, namespace_oid};
 use crate::roles::RoleCatalog;
 use crate::sql_functions::SqlFunction;

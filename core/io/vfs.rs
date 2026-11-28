@@ -1,10 +1,10 @@
-use super::{Buffer, Completion, File, FileSyncType, OpenFlags, IO};
+use super::{Buffer, Completion, File, FileSyncType, IO, OpenFlags};
 use crate::ext::VfsMod;
-use crate::io::clock::{Clock, DefaultClock, MonotonicInstant, WallClockInstant};
 use crate::io::CompletionInner;
+use crate::io::clock::{Clock, DefaultClock, MonotonicInstant, WallClockInstant};
 use crate::sync::Arc;
 use crate::{LimboError, Result};
-use std::ffi::{c_void, CString};
+use std::ffi::{CString, c_void};
 use std::ptr::NonNull;
 use turso_ext::{BufferRef, IOCallback, SendPtr, VfsFileImpl, VfsImpl};
 
@@ -85,10 +85,12 @@ impl VfsMod {
 /// the callback wrapper in the extension library is FnOnce, so we know
 /// that the into_raw/from_raw contract will hold
 unsafe extern "C" fn callback_fn(result: i32, ctx: SendPtr) {
-    let completion = Completion {
-        inner: (Some(Arc::from_raw(ctx.inner().as_ptr() as *mut CompletionInner))),
-    };
-    completion.complete(result);
+    unsafe {
+        let completion = Completion {
+            inner: (Some(Arc::from_raw(ctx.inner().as_ptr() as *mut CompletionInner))),
+        };
+        completion.complete(result);
+    }
 }
 
 fn to_callback(c: Completion) -> IOCallback {

@@ -1,18 +1,18 @@
-use crate::assert_send_sync;
-use crate::batch::{BatchResult, BatchStatement, IntoBatchStatement};
-use crate::transaction::DropBehavior;
-use crate::transaction::TransactionBehavior;
 use crate::Error;
 use crate::IntoParams;
 use crate::Row;
 use crate::Rows;
 use crate::Statement;
+use crate::assert_send_sync;
+use crate::batch::{BatchResult, BatchStatement, IntoBatchStatement};
+use crate::transaction::DropBehavior;
+use crate::transaction::TransactionBehavior;
 use std::fmt::Debug;
+use std::sync::Arc;
+use std::sync::Mutex;
 use std::sync::atomic::AtomicU8;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
-use std::sync::Arc;
-use std::sync::Mutex;
 use std::task::Waker;
 pub type Result<T> = std::result::Result<T, Error>;
 

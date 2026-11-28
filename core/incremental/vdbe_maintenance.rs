@@ -49,7 +49,7 @@ use consolidate::consolidate_delta;
 mod binding;
 
 mod sink;
-use sink::{emit_terminal_delta, ViewSink};
+use sink::{ViewSink, emit_terminal_delta};
 
 mod output;
 use output::{MaintenanceNode, NodeOutput};
@@ -58,7 +58,7 @@ mod source;
 use source::{materialize_node_output, scan_node_output};
 
 mod join;
-use join::{emit_inner_join, emit_semi_or_anti_join, JoinContract};
+use join::{JoinContract, emit_inner_join, emit_semi_or_anti_join};
 
 mod aggregate;
 use aggregate::emit_group_aggregate;
@@ -67,7 +67,7 @@ mod set_op;
 use set_op::emit_set_op;
 
 mod plan;
-pub(crate) use plan::{plan_view, MaintenancePlan};
+pub(crate) use plan::{MaintenancePlan, plan_view};
 
 mod delta_cursor;
 pub use delta_cursor::DeltaCursor;

@@ -1,5 +1,5 @@
 use crate::util::trim_ascii_whitespace;
-use crate::{turso_debug_assert, types::AsValueRef, Value, ValueRef};
+use crate::{Value, ValueRef, turso_debug_assert, types::AsValueRef};
 
 pub mod double;
 
@@ -12,11 +12,7 @@ trait SaturatingShl {
 
 impl SaturatingShl for i64 {
     fn saturating_shl(self, rhs: u32) -> Self {
-        if rhs >= Self::BITS {
-            0
-        } else {
-            self << rhs
-        }
+        if rhs >= Self::BITS { 0 } else { self << rhs }
     }
 }
 
@@ -28,11 +24,7 @@ trait SaturatingShr {
 impl SaturatingShr for i64 {
     fn saturating_shr(self, rhs: u32) -> Self {
         if rhs >= Self::BITS {
-            if self >= 0 {
-                0
-            } else {
-                -1
-            }
+            if self >= 0 { 0 } else { -1 }
         } else {
             self >> rhs
         }
@@ -796,11 +788,7 @@ pub(crate) fn significand_exponent_to_f64(
     if result.is_nan() {
         result = f64::INFINITY;
     }
-    if negative {
-        -result
-    } else {
-        result
-    }
+    if negative { -result } else { result }
 }
 
 pub(crate) fn round_half_away_from_zero_tie(f: f64, precision: usize) -> Option<f64> {

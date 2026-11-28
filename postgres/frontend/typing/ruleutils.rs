@@ -7,11 +7,11 @@
 use turso_pg_catalog::PG_CATALOG_NAMESPACE;
 
 use crate::functions::error::Report;
-use crate::functions::lsyscache::{get_base_element_type, quote_qualified_identifier, ANYOID};
+use crate::functions::lsyscache::{ANYOID, get_base_element_type, quote_qualified_identifier};
 use crate::functions::quote::quote_identifier;
 use crate::typing::catalog::Oid;
 use crate::typing::func::FuncDetailCode;
-use crate::typing::namespace::{lookup_collation, QualifiedName};
+use crate::typing::namespace::{QualifiedName, lookup_collation};
 use crate::typing::oids::*;
 use crate::typing::typer::TyperState;
 use turso_core::Result;

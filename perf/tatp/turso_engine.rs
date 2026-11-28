@@ -1,12 +1,12 @@
 use crate::workload::{self, Generator, Param, Population, Table, Txn};
 use crate::{
-    Checkpoint, Clock, Config, Outcome, PopulateConfig, Run, Sample, TableCounts, TxnMode,
-    COMPLETED,
+    COMPLETED, Checkpoint, Clock, Config, Outcome, PopulateConfig, Run, Sample, TableCounts,
+    TxnMode,
 };
 use std::{
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Barrier,
+        atomic::{AtomicBool, Ordering},
     },
     thread,
     time::{Duration, Instant},

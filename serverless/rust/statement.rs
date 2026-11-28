@@ -1,8 +1,8 @@
 use crate::{
+    Column, Error, Result,
     connection::Connection,
     params::IntoParams,
     rows::{Row, Rows},
-    Column, Error, Result,
 };
 
 /// A prepared statement.

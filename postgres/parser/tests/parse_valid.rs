@@ -1,6 +1,6 @@
 //! Tests for valid PostgreSQL SQL that should parse successfully
 
-use turso_pg_parser::translator::{frontend_stmt, FrontendStmt};
+use turso_pg_parser::translator::{FrontendStmt, frontend_stmt};
 use turso_pg_parser::{parse, split_statements};
 
 #[test]
@@ -524,7 +524,7 @@ fn test_analyze_statements() {
 
 #[test]
 fn test_set_search_path_extractor_multi_value() {
-    use turso_pg_parser::translator::{try_extract_set, PgSetTo};
+    use turso_pg_parser::translator::{PgSetTo, try_extract_set};
     let result = parse("SET search_path TO sp_a_test, sp_b_test").unwrap();
     let set_stmt = try_extract_set(&result).expect("should extract SET stmt");
     assert_eq!(set_stmt.name, "search_path");
@@ -546,7 +546,7 @@ fn test_set_search_path_extractor_multi_value() {
 
 #[test]
 fn test_set_search_path_extractor_quoted_literal() {
-    use turso_pg_parser::translator::{try_extract_set, PgSetTo};
+    use turso_pg_parser::translator::{PgSetTo, try_extract_set};
     // Quoted form: SET search_path TO 'schema_name' is valid PostgreSQL.
     // as_search_path_name() must return the bare name without SQL quotes.
     let result = parse("SET search_path TO 'sp_literal_test'").unwrap();

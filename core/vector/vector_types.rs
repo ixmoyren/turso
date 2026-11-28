@@ -1,8 +1,8 @@
 use crate::{
+    LimboError, Result, ValueBlob,
     alloc::{TryReserveError, TursoTryWithCapacityExt, Vec},
     turso_debug_assert,
     types::value_blob_from_slice,
-    LimboError, Result, ValueBlob,
 };
 
 #[derive(Debug, Clone, PartialEq, Copy)]
@@ -537,7 +537,7 @@ impl<'a> Vector<'a> {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use crate::alloc::{TursoIteratorExt, TursoVecExt, ALLOC_ERR_MSG};
+    use crate::alloc::{ALLOC_ERR_MSG, TursoIteratorExt, TursoVecExt};
     use crate::vector::operations;
 
     use super::*;
@@ -923,10 +923,12 @@ pub(crate) mod tests {
         assert!(matches!(err, LimboError::InvalidArgument(_)), "{err}");
 
         // values = [1.0], idx = [1], dims = 1 -- one past the end is still out of range
-        assert!(Vector::from_slice(&[
-            0x00, 0x00, 0x80, 0x3F, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x09,
-        ])
-        .is_err());
+        assert!(
+            Vector::from_slice(&[
+                0x00, 0x00, 0x80, 0x3F, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x09,
+            ])
+            .is_err()
+        );
     }
 
     /// A well-formed sparse blob keeps parsing and densifying correctly.

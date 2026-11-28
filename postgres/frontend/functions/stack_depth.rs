@@ -4,7 +4,7 @@ use std::cell::Cell;
 
 use turso_core::Result;
 
-use super::error::{Report, ERRCODE_STATEMENT_TOO_COMPLEX};
+use super::error::{ERRCODE_STATEMENT_TOO_COMPLEX, Report};
 
 /// Fails when the stack is too deep. A function that calls itself for each
 /// level of a JSON value calls it, so that a value with very many levels gives

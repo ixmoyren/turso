@@ -7,8 +7,8 @@
 use crate::functions::arrayfuncs::construct_array;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_NULL_VALUE_NOT_ALLOWED,
-    ERRCODE_UNDEFINED_OBJECT,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_NULL_VALUE_NOT_ALLOWED, ERRCODE_UNDEFINED_OBJECT,
+    ereport,
 };
 use crate::functions::session::CatalogLookup;
 use crate::functions::{Port, PortFn};
@@ -18,24 +18,24 @@ use turso_core::namespace::mangle_name;
 use turso_core::security::permission::{Action, Object, PermissionDenied};
 use turso_core::security::roles::RoleId;
 use turso_core::types::Value;
-use turso_core::{ast, NamespaceRef, MAIN_DB_ID};
 use turso_core::{Connection, IOResult, LimboError, Register, Result, Statement};
+use turso_core::{MAIN_DB_ID, NamespaceRef, ast};
 use turso_pg_catalog::Oid;
 
 use crate::catalog::{
-    catalog_name_by_oid, current_database_name, pg_get_indexdef, role_name_by_oid, role_oid,
-    role_oid_by_name, schema_name_of, sequence_state_query, IndexDefinitionPart,
+    IndexDefinitionPart, catalog_name_by_oid, current_database_name, pg_get_indexdef,
+    role_name_by_oid, role_oid, role_oid_by_name, schema_name_of, sequence_state_query,
 };
 use crate::catalog_functions::{role_name_in, table_is_visible};
-use crate::classes::{class_catalog, role_has_relation_privilege, ClassCatalog};
+use crate::classes::{ClassCatalog, class_catalog, role_has_relation_privilege};
 use crate::error::{not_supported, sqlstate_error};
 use crate::namespace::acl::{
-    role_has_schema_privileges, schema_named, schema_of_oid, SchemaPrivilegeQuery,
+    SchemaPrivilegeQuery, role_has_schema_privileges, schema_named, schema_of_oid,
 };
 use crate::roles::connection_roles;
 use crate::ruleutils::{NamedRelation, PrintMode};
 use crate::runtime::ConnectionSession;
-use crate::settings::{find_parameter, Parameter, SettingScope};
+use crate::settings::{Parameter, SettingScope, find_parameter};
 use turso_pg_parser::errcodes::{
     ERRCODE_INTERNAL_ERROR, ERRCODE_OBJECT_NOT_IN_PREREQUISITE_STATE, ERRCODE_WRONG_OBJECT_TYPE,
 };
@@ -143,7 +143,7 @@ fn sequence_of_oid(classes: &ClassCatalog, oid: i64) -> Result<(NamespaceRef, St
                     id: class.relnamespace,
                 },
                 class.relname.clone(),
-            ))
+            ));
         }
         RelationKind::Table => "tables",
         RelationKind::View => "views",
@@ -376,7 +376,7 @@ fn set_config_by_name(conn: &Connection, args: &[Register]) -> Result<Value> {
             return Err(ereport(
                 ERRCODE_NULL_VALUE_NOT_ALLOWED,
                 "SET requires parameter name",
-            ))
+            ));
         }
         name => datum::get_text(name),
     };

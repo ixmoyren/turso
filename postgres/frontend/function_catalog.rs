@@ -30,7 +30,7 @@ use turso_pg_parser::errcodes::{
 
 use crate::catalog_writer::{CatalogWriter, RowRegs};
 use crate::depends::{self, Dependency, DependencyKind, ObjectAddress, Oid as DependOid};
-use crate::descriptions::{emit_delete_comments, Dropped};
+use crate::descriptions::{Dropped, emit_delete_comments};
 use crate::error::sqlstate_error;
 use crate::oids::FIRST_NORMAL_OBJECT_ID;
 use crate::roles::stored_role_id;
@@ -38,7 +38,7 @@ use crate::schema_init::TableInit;
 use crate::schema_state::{
     change_schema_state, emit_catalog_apply, emit_function_catalog_apply, schema_state,
 };
-use crate::sql_functions::{created_definition, function_namespace, Definition, SqlFunction};
+use crate::sql_functions::{Definition, SqlFunction, created_definition, function_namespace};
 
 const FUNCTIONS_TABLE_NAME: &str = "__turso_internal_functions";
 
@@ -167,8 +167,16 @@ fn function_from_row(row: &[Value]) -> turso_core::Result<SqlFunction> {
             "{FUNCTIONS_TABLE_NAME} has an invalid row: {row:?}"
         ))
     };
-    let [Value::Numeric(Numeric::Integer(oid)), Value::Text(name), Value::Numeric(Numeric::Integer(namespace)), Value::Numeric(Numeric::Integer(argument_count)), Value::Numeric(Numeric::Integer(owner)), Value::Text(sql), Value::Text(argument_types), Value::Numeric(Numeric::Integer(return_type))] =
-        row
+    let [
+        Value::Numeric(Numeric::Integer(oid)),
+        Value::Text(name),
+        Value::Numeric(Numeric::Integer(namespace)),
+        Value::Numeric(Numeric::Integer(argument_count)),
+        Value::Numeric(Numeric::Integer(owner)),
+        Value::Text(sql),
+        Value::Text(argument_types),
+        Value::Numeric(Numeric::Integer(return_type)),
+    ] = row
     else {
         return Err(corrupt());
     };
@@ -397,7 +405,7 @@ pub(crate) fn emit_drop_function(
                     ERRCODE_UNDEFINED_FUNCTION,
                     format!("function {name} does not exist"),
                     None,
-                ))
+                ));
             }
         }
     }

@@ -241,8 +241,10 @@ mod tests {
     /// The search needs the order of the table.
     #[test]
     fn the_names_are_in_order() {
-        assert!(PG_ENCNAME_TBL
-            .windows(2)
-            .all(|pair| pair[0].0.as_bytes() < pair[1].0.as_bytes()));
+        assert!(
+            PG_ENCNAME_TBL
+                .windows(2)
+                .all(|pair| pair[0].0.as_bytes() < pair[1].0.as_bytes())
+        );
     }
 }

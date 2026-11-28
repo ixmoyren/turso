@@ -10,10 +10,10 @@ use crate::functions::arrayfuncs::{
 };
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE};
+use crate::functions::error::{ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ereport};
 use crate::functions::float::{fused_multiply_add, percent_g};
 use crate::functions::lsyscache::{FLOAT8OID, INTERVALOID};
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![
     ordered_set_transition,

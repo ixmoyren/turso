@@ -6,13 +6,13 @@ use turso_pg_catalog::Oid;
 
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_DATATYPE_MISMATCH, ERRCODE_NOT_NULL_VIOLATION};
+use crate::functions::error::{ERRCODE_DATATYPE_MISMATCH, ERRCODE_NOT_NULL_VIOLATION, ereport};
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_be, get_base_type_and_typmod, get_type_binary_input_info,
-    get_type_input_info, FmgrInfo, TypeLookup, TYPTYPE_DOMAIN,
+    FmgrInfo, TYPTYPE_DOMAIN, TypeLookup, existing_type_row, format_type_be,
+    get_base_type_and_typmod, get_type_binary_input_info, get_type_input_info,
 };
 use crate::functions::session::Session;
-use crate::functions::{ports, Port};
+use crate::functions::{Port, ports};
 
 pub(super) const PORTS: &[Port] = ports![domain_in, domain_recv];
 

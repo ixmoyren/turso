@@ -6,7 +6,7 @@ use rand::RngExt;
 use turso_core::ast::{ColumnConstraint, GeneratedColumnType};
 
 use crate::generation::generated_expr::generate_column_expr_with_refs;
-use crate::generation::{pick, readable_name_custom, Arbitrary, GenerationContext};
+use crate::generation::{Arbitrary, GenerationContext, pick, readable_name_custom};
 use crate::model::table::{Column, ColumnType, Name, Table};
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);

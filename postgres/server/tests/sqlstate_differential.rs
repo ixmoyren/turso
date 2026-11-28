@@ -19,7 +19,7 @@
 
 mod common;
 
-use common::{pick, pick_owned, pick_seed, Lcg};
+use common::{Lcg, pick, pick_owned, pick_seed};
 use std::collections::BTreeMap;
 
 use turso_pg_client::{BackendEvent, ConnParams, PgConn};

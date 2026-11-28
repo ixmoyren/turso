@@ -1,20 +1,20 @@
 use crate::alloc::TursoIteratorExt;
 use crate::ast;
 use crate::namespace::NamespaceId;
-use crate::schema::ident::{same, IdentRules, SqliteIdentRules};
 use crate::schema::ColDef;
+use crate::schema::ident::{IdentRules, SqliteIdentRules, same};
 use crate::translate::expand::star_column_uses_merged_value;
-use crate::translate::expr::{skip_parens_and_collate, unwrap_parens, WalkControl};
+use crate::translate::expr::{WalkControl, skip_parens_and_collate, unwrap_parens};
 use crate::translate::plan::{
-    left_using_column_sources, unqualified_column_sources, ColumnLookup, JoinInfo, JoinType,
+    ColumnLookup, JoinInfo, JoinType, left_using_column_sources, unqualified_column_sources,
 };
 use crate::util::{
-    extract_column_name_from_expr, normalize_ident, type_from_name, visit_select, AstVisitor,
+    AstVisitor, extract_column_name_from_expr, normalize_ident, type_from_name, visit_select,
 };
 use crate::vdbe::affinity::Affinity;
 use crate::{
-    schema::{Column, Schema, Table},
     LimboError, Result,
+    schema::{Column, Schema, Table},
 };
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 

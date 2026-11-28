@@ -4,7 +4,7 @@
 
 use crate::typing::Oid;
 use turso_core::dialect::SqlFunctionBody;
-use turso_core::{ast, Result};
+use turso_core::{Result, ast};
 use turso_pg_catalog::PgProc;
 
 use crate::error::{not_supported, sql_parse_error};

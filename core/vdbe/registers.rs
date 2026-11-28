@@ -1,7 +1,7 @@
 use std::ops::{Deref, DerefMut};
 use std::slice::SliceIndex;
 
-use super::{decode_serial_type_into_register, Register, ValueIteratorExt};
+use super::{Register, ValueIteratorExt, decode_serial_type_into_register};
 use crate::alloc::{TryClone, TryReserveError};
 use crate::types::{AggContext, ImmutableRecord, NanPolicy, RecordBuf, Text, ValueIterator};
 use crate::{Numeric, Value};

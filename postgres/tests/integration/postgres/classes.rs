@@ -267,9 +267,11 @@ fn the_index_of_a_constraint_is_named_after_the_constraint(db: TempDatabase) {
     assert!(names.contains(&"t_b_c_key".to_string()), "{names:?}");
     assert!(names.contains(&"t_c_key".to_string()), "{names:?}");
     assert!(names.contains(&"my_key".to_string()), "{names:?}");
-    assert!(names
-        .iter()
-        .all(|name| !name.starts_with("sqlite_autoindex")));
+    assert!(
+        names
+            .iter()
+            .all(|name| !name.starts_with("sqlite_autoindex"))
+    );
 }
 
 #[turso_macros::test(mvcc)]
@@ -1481,11 +1483,12 @@ fn user_tables_with_catalog_names_have_attributes(db: TempDatabase) {
 #[turso_macros::test(mvcc)]
 fn pg_class_is_a_read_only_stored_catalog(db: TempDatabase) {
     let pg = db.connect_postgres();
-    assert!(pg
-        .inner()
-        .current_schema()
-        .get_btree_table(turso_core::NamespaceId::ROOT, "pg_class")
-        .is_some());
+    assert!(
+        pg.inner()
+            .current_schema()
+            .get_btree_table(turso_core::NamespaceId::ROOT, "pg_class")
+            .is_some()
+    );
     assert_eq!(
         pg.prepare("SELECT * FROM pg_catalog.pg_class")
             .unwrap()
@@ -2048,9 +2051,10 @@ fn relations_constraints_and_policies_take_their_oids_from_one_counter(db: TempD
         ),
         [0]
     );
-    assert!(conn
-        .execute("SELECT nextval('__turso_internal_oids')")
-        .is_err());
+    assert!(
+        conn.execute("SELECT nextval('__turso_internal_oids')")
+            .is_err()
+    );
 }
 
 #[test]

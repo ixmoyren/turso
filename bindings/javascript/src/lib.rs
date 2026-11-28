@@ -1174,7 +1174,7 @@ fn to_js_value<'a>(
 
 #[cfg(test)]
 mod tests {
-    use super::{apply_experimental_features, Database};
+    use super::{Database, apply_experimental_features};
 
     #[test]
     fn prepare_does_not_keep_handles_of_dropped_statements() {

@@ -75,9 +75,11 @@ fn columns_are_the_same_after_each_reload_and_a_reopen(db: TempDatabase) {
 
     // The reopened database knows which numbers were used.
     conn.execute("ALTER TABLE p ADD COLUMN last int").unwrap();
-    assert!(columns(&conn)
-        .iter()
-        .any(|row| row.starts_with("p|3|last|")));
+    assert!(
+        columns(&conn)
+            .iter()
+            .any(|row| row.starts_with("p|3|last|"))
+    );
 }
 
 /// A table whose column rows are gone is corruption, also when it has an

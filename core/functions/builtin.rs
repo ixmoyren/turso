@@ -9,13 +9,13 @@ use crate::functions::string::{exec_lpad, exec_repeat, exec_rpad};
 use crate::info;
 #[cfg(feature = "json")]
 use crate::json;
-use crate::namespace::{mangle_name, NamespaceId};
+use crate::namespace::{NamespaceId, mangle_name};
 use crate::numeric::Numeric;
 use crate::stats::StatAccum;
 use crate::translate::roles;
 use crate::types::AsValueRef;
-use crate::vdbe::value::{sqlite_bytes_prefix, SqliteUtf8Chars};
-use crate::vdbe::{registers_to_ref_values, Register};
+use crate::vdbe::value::{SqliteUtf8Chars, sqlite_bytes_prefix};
+use crate::vdbe::{Register, registers_to_ref_values};
 use crate::{LimboError, Value, ValueRef};
 use branches::{mark_unlikely, unlikely};
 use std::borrow::Cow;

@@ -7,8 +7,8 @@ use turso_ext::{
     ValueDestructor,
 };
 
-use crate::translate::collate::{CollationSeq, TextCollation};
 use crate::LimboError;
+use crate::translate::collate::{CollationSeq, TextCollation};
 
 pub type ContextCollationFunction = unsafe extern "C" fn(
     context: usize,
@@ -1932,7 +1932,7 @@ impl Func {
             #[cfg(all(feature = "fts", not(target_family = "wasm")))]
             Self::Fts(_) => return true,
             Self::Agg(_) | Self::Window(_) | Self::AlterTable(_) | Self::External(_) => {
-                return true
+                return true;
             }
         };
         arities.contains(&-1) || arities.contains(&(arg_count as i32))

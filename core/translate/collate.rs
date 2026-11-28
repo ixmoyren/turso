@@ -2,10 +2,11 @@ use std::{borrow::Borrow, cmp::Ordering, collections::HashMap, hash::Hasher, str
 
 use crate::ast::{self, Expr, UnaryOperator};
 use crate::dialect::{DialectOrdering, KeyRequirement};
-use icu_collator::{options::CollatorOptions, Collator, CollatorBorrowed};
+use icu_collator::{Collator, CollatorBorrowed, options::CollatorOptions};
 use icu_locale::Locale;
 
 use crate::{
+    LimboError, Numeric, Result,
     function::ExternalCollation,
     sync::{Arc, LazyLock, RwLock, Weak},
     translate::{
@@ -15,7 +16,6 @@ use crate::{
         plan::{Plan, SelectPlan, TableReferences},
     },
     types::ValueRef,
-    LimboError, Numeric, Result,
 };
 
 /// How two values compare.
@@ -1055,7 +1055,7 @@ fn for_each_operand<'a>(expr: &'a Expr, f: &mut impl FnMut(&'a Expr)) {
 mod tests {
     use crate::alloc::vec;
     use crate::namespace::NamespaceRef;
-    use crate::{sync::Arc, MAIN_DB_ID};
+    use crate::{MAIN_DB_ID, sync::Arc};
 
     use crate::ast::{Literal, Name, Operator, TableInternalId, UnaryOperator};
 

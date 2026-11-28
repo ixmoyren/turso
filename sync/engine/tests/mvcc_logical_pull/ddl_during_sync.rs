@@ -4,15 +4,15 @@
 //! newer schema that the app committed meanwhile, a connection opened later would miss the
 //! app's table or column.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use turso_core::{Connection, Value};
 use turso_sync_engine::Result;
 
-use crate::harness::{database_opts, retry_on_busy, step_error, InProcessServer, Remote, Replica};
+use crate::harness::{InProcessServer, Remote, Replica, database_opts, retry_on_busy, step_error};
 
 /// Tables in the remote schema. Each schema publish parses every table, so a large schema
 /// keeps the publish of a pull or checkpoint running long enough for app DDL to land inside it.

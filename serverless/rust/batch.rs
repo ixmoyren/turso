@@ -7,11 +7,11 @@
 //! [`Connection::transactional_batch`](crate::Connection::transactional_batch).
 
 use crate::{
+    Column, Error, Result,
     params::{IntoParams, Params},
-    protocol::{decode_value_owned, Batch, BatchCond, BatchStep, Stmt},
+    protocol::{Batch, BatchCond, BatchStep, Stmt, decode_value_owned},
     rows::Row,
     transaction::TransactionBehavior,
-    Column, Error, Result,
 };
 
 mod sealed {
@@ -450,8 +450,8 @@ pub(crate) fn decode_batch_result(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::{BatchResult as ProtoBatchResult, ProtoError, ProtoValue, StmtResult};
     use crate::Value;
+    use crate::protocol::{BatchResult as ProtoBatchResult, ProtoError, ProtoValue, StmtResult};
     use serde_json::json;
 
     fn user_stmts(n: usize) -> Vec<Stmt> {

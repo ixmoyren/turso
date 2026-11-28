@@ -1,7 +1,7 @@
 use super::{check_distance_operands, hamming_distance, simsimd_or_rust};
 use crate::{
-    vector::vector_types::{Vector, VectorSparse, VectorType},
     Result,
+    vector::vector_types::{Vector, VectorSparse, VectorType},
 };
 
 pub(in crate::vector) fn vector_distance_dot(v1: &Vector, v2: &Vector) -> Result<f64> {

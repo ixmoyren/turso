@@ -14,15 +14,15 @@ use crate::translate::collate::CollationSeq;
 use crate::translate::expr::WalkControl;
 use crate::translate::{
     emitter::Resolver,
-    schema::{self, emit_schema_entry, SchemaEntryType},
+    schema::{self, SchemaEntryType, emit_schema_entry},
 };
 use crate::util::{
-    escape_sql_string_literal, normalize_ident, visit_select, AstVisitor,
-    PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX,
+    AstVisitor, PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, escape_sql_string_literal,
+    normalize_ident, visit_select,
 };
 use crate::vdbe::builder::ProgramBuilder;
 use crate::vdbe::insn::{CmpInsFlags, Cookie, Insn, RegisterOrLiteral};
-use crate::{bail_parse_error, Connection, Result};
+use crate::{Connection, Result, bail_parse_error};
 
 fn validate_materialized(
     connection: &Arc<crate::Connection>,

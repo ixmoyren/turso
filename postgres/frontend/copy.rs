@@ -11,7 +11,7 @@
 
 use crate::error::{not_supported, sqlstate_error, sqlstate_error_with_hint};
 use crate::session::relation_lookup_namespaces;
-use crate::values::{value_text, TextType};
+use crate::values::{TextType, value_text};
 use std::sync::Arc;
 use turso_core::alloc::TursoSliceExt;
 use turso_core::{Connection, LimboError, Result, Row};

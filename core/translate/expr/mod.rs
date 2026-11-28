@@ -2,9 +2,9 @@ use crate::ast::{self, Expr, ResolveType, SubqueryType, TableInternalId, UnaryOp
 use crate::error::{SQLITE_CONSTRAINT_TRIGGER, SQLITE_ERROR};
 use crate::translate::optimizer::constraints::ConstraintOperator;
 use crate::turso_assert;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
-use super::collate::{comparison_collation, first_collation, in_list_collation, CollationSeq};
+use super::collate::{CollationSeq, comparison_collation, first_collation, in_list_collation};
 use super::emitter::Resolver;
 use super::expr_context::{ExprContext, ExprProperties};
 use super::optimizer::Optimizable;
@@ -28,9 +28,9 @@ use crate::util::{
 use crate::vdbe::affinity::Affinity;
 use crate::vdbe::builder::{CursorKey, DmlColumnContext, SelfTableContext};
 use crate::vdbe::{
+    BranchOffset, CursorID,
     builder::ProgramBuilder,
     insn::{CmpInsFlags, ConstraintInfo, InsertFlags, Insn},
-    BranchOffset, CursorID,
 };
 use crate::{LimboError, Numeric, Result, Value};
 
@@ -43,8 +43,8 @@ mod binding;
 pub use binding::AnalyzedExpression;
 pub use binding::SelfReference;
 pub(crate) use binding::{
-    analyze_stored_expression, bind_column_default, bind_self_reference,
-    bind_stored_self_reference, bound_to_table, QueryBindContext,
+    QueryBindContext, analyze_stored_expression, bind_column_default, bind_self_reference,
+    bind_stored_self_reference, bound_to_table,
 };
 pub(crate) use binding::{pure_call_place, validate_function_tail};
 mod columns;
@@ -85,26 +85,26 @@ use vectors::*;
 use walk::*;
 
 pub(crate) use affinity::{
-    comparison_affinity, do_comparison_affinity, expr_data_type, get_expr_affinity,
-    StorageClassMask,
+    StorageClassMask, comparison_affinity, do_comparison_affinity, expr_data_type,
+    get_expr_affinity,
 };
 pub(crate) use binary::row_value_component_expr;
 pub(super) use binding::bind_names_and_subqueries;
-pub use binding::{bind_and_rewrite_expr, BindScope};
+pub use binding::{BindScope, bind_and_rewrite_expr};
 pub(crate) use binding::{
-    bind_domain_check, bind_generated_column, bind_policy_subquery_value,
+    DefaultBind, FinishMode, bind_domain_check, bind_generated_column, bind_policy_subquery_value,
     bind_stored_generated_column, check_column_has_type, check_result_column_reads_no_aggregate,
-    check_typed_sql_function_body, DefaultBind, FinishMode,
+    check_typed_sql_function_body,
 };
 pub(super) use binding::{find_unqualified_column, for_each_outer_read, lookup_unqualified_column};
 pub use columns::{emit_stored_column, emit_table_column};
 pub(in crate::translate) use comparison::KeyUse;
-pub(crate) use comparison::{comparison_of, key_operand, Comparison, HashUse, Rhs};
+pub(crate) use comparison::{Comparison, HashUse, Rhs, comparison_of, key_operand};
 pub use condition::translate_condition_expr;
 pub(crate) use condition::{emit_schema_condition_flag, translate_check_constraint_jumps};
 pub(crate) use dml_index::{emit_dml_expr_index_value, emit_dml_partial_index_where};
 pub use emission::{
-    emit_function_call, emit_literal, process_returning_clause, ReturningBufferCtx,
+    ReturningBufferCtx, emit_function_call, emit_literal, process_returning_clause,
 };
 pub(crate) use emission::{
     emit_returning_results, emit_returning_scan_back, restore_returning_row_image_in_cache,
@@ -112,7 +112,7 @@ pub(crate) use emission::{
 };
 pub use metadata::ConditionMetadata;
 pub use translator::{
-    resolve_expr, translate_expr, translate_expr_no_constant_opt, NoConstantOptReason,
+    NoConstantOptReason, resolve_expr, translate_expr, translate_expr_no_constant_opt,
 };
 pub(crate) use typed::{
     assert_no_untyped_nodes, emit_typed_constraint_values_output, translate_row_count,
@@ -128,9 +128,8 @@ pub(crate) use utils::{
 };
 pub use vectors::expr_vector_size;
 pub use walk::{
-    expr_is_nondeterministic, expr_is_volatile, expr_references_any_subquery,
+    WalkControl, expr_is_nondeterministic, expr_is_volatile, expr_references_any_subquery,
     expr_references_outer_query, expr_references_subquery_id, walk_expr, walk_expr_mut,
-    WalkControl,
 };
 pub(crate) use walk::{expression_can_fail_on_input, typed_node_volatility};
 

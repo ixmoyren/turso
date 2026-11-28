@@ -1883,8 +1883,8 @@ async fn test_check_on_conflict_replace() {
     assert_eq!(ids, vec![1]);
 }
 
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::time::Duration;
 use tempfile::tempdir;
 use tokio::sync::Barrier;
@@ -2568,7 +2568,7 @@ async fn memory_connection() -> turso::Connection {
 
 #[tokio::test]
 async fn test_batch_executes_parameterized_statements_in_order() {
-    use turso::{named_params, BatchStatement};
+    use turso::{BatchStatement, named_params};
 
     let conn = memory_connection().await;
     let results = conn
@@ -2696,7 +2696,7 @@ async fn test_batch_joins_an_open_transaction() {
 
 #[tokio::test]
 async fn test_empty_batch_returns_no_results() {
-    use turso::{transaction::TransactionBehavior, BatchStatement};
+    use turso::{BatchStatement, transaction::TransactionBehavior};
 
     let conn = memory_connection().await;
     let results = conn.batch(Vec::<BatchStatement>::new()).await.unwrap();
@@ -2797,7 +2797,7 @@ async fn test_batch_validates_every_parameter_before_execution() {
 
 #[tokio::test]
 async fn test_transactional_batch_rejects_transaction_control_before_execution() {
-    use turso::{transaction::TransactionBehavior, BatchStatement};
+    use turso::{BatchStatement, transaction::TransactionBehavior};
 
     let conn = memory_connection().await;
     conn.execute("CREATE TABLE t (x INTEGER)", ())

@@ -2,7 +2,7 @@ use super::*;
 use crate::alloc::TursoIteratorExt;
 use crate::schema::BTreeCharacteristics;
 use crate::translate::plan::{
-    result_column_name_from_subquery, whole_row_name, JoinedTable, NonFromClauseSubquery,
+    JoinedTable, NonFromClauseSubquery, result_column_name_from_subquery, whole_row_name,
 };
 use crate::vdbe::builder::CursorType;
 use compact_str::CompactString;

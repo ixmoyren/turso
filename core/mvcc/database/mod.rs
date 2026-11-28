@@ -1,22 +1,30 @@
+use crate::Completion;
+use crate::File;
+use crate::IOExt;
+use crate::LimboError;
+use crate::PageSize;
+use crate::Result;
+#[cfg(feature = "conn_raw_api")]
+use crate::Value;
 use crate::alloc::{
-    ConcurrentAllocator, DynAllocator, DynVec, TryReserveError, TursoAllocator, TursoVecInExt,
-    ALLOC_ERR_MSG,
+    ALLOC_ERR_MSG, ConcurrentAllocator, DynAllocator, DynVec, TryReserveError, TursoAllocator,
+    TursoVecInExt,
 };
 use crate::ast::SortOrder;
 use crate::connection::DeferredFkViolations;
 use crate::dialect::catalog::{StateRows, StoredSchema, StoredSchemaRow};
 use crate::mvcc::clock::LogicalClock;
-use crate::mvcc::cursor::{counted_mvcc_iterator, static_iterator_hack, MvccIterator};
+use crate::mvcc::cursor::{MvccIterator, counted_mvcc_iterator, static_iterator_hack};
 use crate::mvcc::sqlite_schema_row::SqliteSchemaRow;
 #[cfg(any(test, injected_yields))]
 use crate::mvcc::yield_hooks::{ProvidesYieldContext, YieldContext, YieldPointMarker};
 use crate::mvcc::yield_points::{inject_transition_failure, inject_transition_yield};
 use crate::namespace::NamespaceId;
 use crate::schema::{Schema, Sequence, Table};
+use crate::skiplist::SkipMap;
 use crate::skiplist::comparator::BasicComparator;
 use crate::skiplist::equivalent::{Comparable, Equivalent};
 use crate::skiplist::map::Entry;
-use crate::skiplist::SkipMap;
 use crate::state_machine::StateMachine;
 use crate::state_machine::StateTransition;
 use crate::state_machine::TransitionResult;
@@ -26,18 +34,14 @@ use crate::storage::btree::BTreeKey;
 use crate::storage::btree::CursorTrait;
 use crate::storage::btree::CursorValidState;
 use crate::storage::pager::SavepointResult;
-use crate::storage::sqlite3_ondisk::{read_varint, DatabaseHeader};
+use crate::storage::sqlite3_ondisk::{DatabaseHeader, read_varint};
 use crate::storage::wal::{CheckpointMode, CheckpointResult, TursoRwLock};
-use crate::sync::atomic::{fence, AtomicBool, AtomicI64};
-use crate::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use crate::sync::Arc;
+use crate::sync::atomic::{AtomicBool, AtomicI64, fence};
+use crate::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use crate::sync::{Mutex, RwLock};
 use crate::translate::collate::CollationSeq;
 use crate::translate::plan::IterationDirection;
-use crate::types::compare_immutable;
-use crate::types::first_integer;
-use crate::types::try_cmp_in_column;
-use crate::types::validate_utf8;
 use crate::types::IOCompletions;
 use crate::types::IOResult;
 use crate::types::IOResultOr;
@@ -45,18 +49,14 @@ use crate::types::ImmutableRecord;
 use crate::types::ImmutableRecordRef;
 use crate::types::IndexInfo;
 use crate::types::SeekResult;
+use crate::types::compare_immutable;
+use crate::types::first_integer;
+use crate::types::try_cmp_in_column;
+use crate::types::validate_utf8;
 use crate::vdbe::metrics::CursorWorkRef;
-use crate::Completion;
-use crate::File;
-use crate::IOExt;
-use crate::LimboError;
-use crate::PageSize;
-use crate::Result;
-#[cfg(feature = "conn_raw_api")]
-use crate::Value;
+use crate::{Connection, Pager, SyncMode};
 use crate::{io::FileSyncType, io_yield_one, return_if_io};
 use crate::{turso_assert, turso_assert_eq, turso_assert_less_than, turso_assert_reachable};
-use crate::{Connection, Pager, SyncMode};
 use rustc_hash::FxHashMap as HashMap;
 use rustc_hash::FxHashSet as HashSet;
 use std::borrow::Borrow;
@@ -66,31 +66,31 @@ use std::marker::PhantomData;
 use std::ops::Bound;
 #[cfg(any(test, injected_yields))]
 use strum::EnumCount;
-use tracing::instrument;
 use tracing::Level;
+use tracing::instrument;
 use turso_macros::spec;
 
 pub mod checkpoint;
 #[cfg(not(nightly))]
 mod version_chain;
-pub use checkpoint::{sqlite_schema_btree_identity, CheckpointState, CheckpointStateMachine};
+pub use checkpoint::{CheckpointState, CheckpointStateMachine, sqlite_schema_btree_identity};
 
 mod group_commit;
 mod replayed_schema;
 pub(crate) use group_commit::{CommitCoordinator, GroupBatch, GroupWork};
 
+use super::persistent_storage::logical_log::{
+    HeaderReadResult, IndexOpKind, LOG_HDR_SIZE, ParsedOp, StreamingLogicalLogReader,
+    StreamingResult,
+};
 #[cfg(feature = "conn_raw_api")]
 use super::persistent_storage::logical_log::{
-    parse_ops_from_plaintext, LogSerializer, LOG_RECORD_PREFIX_SIZE,
-};
-use super::persistent_storage::logical_log::{
-    HeaderReadResult, IndexOpKind, ParsedOp, StreamingLogicalLogReader, StreamingResult,
-    LOG_HDR_SIZE,
+    LOG_RECORD_PREFIX_SIZE, LogSerializer, parse_ops_from_plaintext,
 };
 #[cfg(feature = "conn_raw_api")]
 use super::portable_logical::{
-    is_portable_logical_name, is_portable_schema_row, is_portable_table_schema_row,
-    PortableLogicalBuilder, PortableObjectMapEntry,
+    PortableLogicalBuilder, PortableObjectMapEntry, is_portable_logical_name,
+    is_portable_schema_row, is_portable_table_schema_row,
 };
 
 #[cfg(test)]
@@ -5636,8 +5636,12 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                     // already on disk, so it propagates as a bootstrap failure.
                     // Rows whose name is not text name no table and are logged
                     // and skipped inside the sync, as WAL mode does.
-                    return_if_io!(bootstrap_conn
-                        .sync_autoincrement_backing_tables_from_sqlite_sequence_nonblock(sync_st));
+                    return_if_io!(
+                        bootstrap_conn
+                            .sync_autoincrement_backing_tables_from_sqlite_sequence_nonblock(
+                                sync_st
+                            )
+                    );
                     *bootstrap_conn.db.schema.lock() = bootstrap_conn.schema.read().clone();
                     *st = BootstrapState::AwaitingGlobalHeader;
                 }
@@ -7019,9 +7023,10 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                 // Read-only transactions cannot leave row versions with stale TxID
                 // references, so they do not need finalized-state caching.
                 if !tx.write_set.lock().is_empty() {
-                    crate::without_allocation_faults!(self
-                        .insert_finalized_tx_state(tx_id, commit_ts)
-                        .expect(ALLOC_ERR_MSG));
+                    crate::without_allocation_faults!(
+                        self.insert_finalized_tx_state(tx_id, commit_ts)
+                            .expect(ALLOC_ERR_MSG)
+                    );
                 }
             }
             let dep_set = std::mem::take(&mut *tx.commit_dep_set.lock());

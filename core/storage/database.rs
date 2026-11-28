@@ -2,17 +2,17 @@ use crate::io::FileSyncType;
 use crate::storage::checksum::ChecksumContext;
 use crate::storage::encryption::EncryptionContext;
 use crate::storage::page_transform::{
-    page_codec_completion_error, page_codec_encryption_context, page_codec_from_encryption,
-    PageCodec, PageCodecContext, PageLocation, PageTransform,
+    PageCodec, PageCodecContext, PageLocation, PageTransform, page_codec_completion_error,
+    page_codec_encryption_context, page_codec_from_encryption,
 };
 use crate::storage::sqlite3_ondisk::PageSize;
 use crate::sync::Arc;
-use crate::{io::Completion, Buffer, CompletionError, LimboError, Result};
+use crate::{Buffer, CompletionError, LimboError, Result, io::Completion};
 use crate::{
     turso_assert, turso_assert_eq, turso_assert_greater_than, turso_assert_greater_than_or_equal,
     turso_assert_less_than_or_equal,
 };
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
 #[derive(Debug, Clone)]
 pub struct IOContext {
@@ -387,11 +387,11 @@ fn checksum_buffer(page_idx: usize, buffer: Arc<Buffer>, ctx: &ChecksumContext) 
 #[cfg(test)]
 mod page_codec_tests {
     use super::*;
-    use crate::storage::page_transform::PageCodecId;
     use crate::File;
-    use crate::{io::IO, MemoryIO};
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use crate::storage::page_transform::PageCodecId;
+    use crate::{MemoryIO, io::IO};
     use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     #[derive(Debug)]
     struct XorPageCodec(u8);
@@ -590,12 +590,14 @@ mod page_codec_tests {
             .unwrap();
         MemoryIO::new().wait_for_completion(wrapped).unwrap();
         assert!(original.succeeded());
-        assert!(original
-            .as_read()
-            .buf()
-            .as_slice()
-            .iter()
-            .all(|byte| *byte == 0xa5));
+        assert!(
+            original
+                .as_read()
+                .buf()
+                .as_slice()
+                .iter()
+                .all(|byte| *byte == 0xa5)
+        );
     }
 
     #[test]
@@ -658,12 +660,14 @@ mod page_codec_tests {
             original.get_error(),
             Some(CompletionError::Aborted)
         ));
-        assert!(original
-            .as_read()
-            .buf()
-            .as_slice()
-            .iter()
-            .all(|byte| *byte == 0));
+        assert!(
+            original
+                .as_read()
+                .buf()
+                .as_slice()
+                .iter()
+                .all(|byte| *byte == 0)
+        );
     }
 
     #[test]
@@ -792,7 +796,7 @@ mod page_codec_tests {
 mod tests {
     use super::*;
     use crate::File;
-    use crate::{io::IO, MemoryIO};
+    use crate::{MemoryIO, io::IO};
 
     struct MockFile {
         read_result: std::result::Result<i32, CompletionError>,

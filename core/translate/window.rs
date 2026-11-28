@@ -1,3 +1,4 @@
+use crate::Result;
 use crate::alloc::TursoSliceExt;
 use crate::ast::Name;
 use crate::ast::{Expr, FrameBound, Literal, Over, SortOrder, TableInternalId};
@@ -6,12 +7,12 @@ use crate::namespace::NamespaceRef;
 use crate::schema::ident::Ident;
 use crate::schema::{BTreeCharacteristics, BTreeTable, Index, IndexColumn, Table};
 use crate::sync::Arc;
-use crate::translate::aggregation::{translate_aggregation_step, AggArgumentSource};
+use crate::translate::aggregation::{AggArgumentSource, translate_aggregation_step};
 use crate::translate::collate::CollationSeq;
 use crate::translate::emitter::{Resolver, TranslateCtx};
 use crate::translate::expr::{
-    expr_is_nondeterministic, translate_expr, translate_expr_no_constant_opt, walk_expr,
-    walk_expr_mut, NoConstantOptReason, WalkControl,
+    NoConstantOptReason, WalkControl, expr_is_nondeterministic, translate_expr,
+    translate_expr_no_constant_opt, walk_expr, walk_expr_mut,
 };
 use crate::translate::expr_context::ExprContext;
 use crate::translate::order_by::EmitOrderBy;
@@ -25,10 +26,9 @@ use crate::types::KeyInfo;
 use crate::util::exprs_are_equivalent;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
 use crate::vdbe::insn::{
-    to_u32, AggStepData, {IdxInsertFlags, InsertFlags, Insn},
+    AggStepData, to_u32, {IdxInsertFlags, InsertFlags, Insn},
 };
 use crate::vdbe::{BranchOffset, CursorID};
-use crate::Result;
 use crate::{turso_assert, turso_assert_eq};
 use compact_str::CompactString;
 use std::mem;

@@ -6,11 +6,11 @@
 //! UPDATE action reads it from the resolved key, so that they all find the
 //! same rows.
 
+use crate::Result;
 use crate::dialect::{DialectTyper, ForeignKeyComparison};
 use crate::schema::{BTreeTable, Column, ForeignKey};
 use crate::translate::collate::CollationSeq;
 use crate::vdbe::affinity::Affinity;
-use crate::Result;
 
 /// One column of a resolved foreign key: a child key column, the parent key
 /// column that it references, and how their values compare.

@@ -11,8 +11,8 @@ use std::sync::LazyLock;
 use turso_core::{LimboError, Result};
 
 use crate::functions::error::{
-    ereport, ERRCODE_DIVISION_BY_ZERO, ERRCODE_INVALID_TEXT_REPRESENTATION,
-    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_DIVISION_BY_ZERO, ERRCODE_INVALID_TEXT_REPRESENTATION,
+    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ereport,
 };
 
 /// One digit of base [NBASE].
@@ -492,11 +492,7 @@ pub(super) fn numericvar_to_int64(var: &NumericVar) -> Option<i64> {
             val = val.checked_sub(i64::from(digits[i as usize]))?;
         }
     }
-    if neg {
-        Some(val)
-    } else {
-        val.checked_neg()
-    }
+    if neg { Some(val) } else { val.checked_neg() }
 }
 
 /// `numericvar_to_uint64`: the value, rounded to an integer, or None when

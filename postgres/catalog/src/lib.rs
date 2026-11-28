@@ -61,9 +61,9 @@ mod stored_row;
 mod text_out;
 
 pub use builtin_catalog::{
-    column_position, BuiltinCatalog, BuiltinRows, CatalogTable, ObjectCatalog, RowObject, RowSink,
+    BuiltinCatalog, BuiltinRows, CatalogTable, ObjectCatalog, RowObject, RowSink, column_position,
 };
-pub use float_out::{float4_text, float8_text, float_numeric_text, printf_g};
+pub use float_out::{float_numeric_text, float4_text, float8_text, printf_g};
 pub use generated::*;
 pub use pinned::PinRule;
 pub use stored_row::{StoredRow, StoredValue};
@@ -411,7 +411,9 @@ mod tests {
         // pg_proc has the unique index on its name and argument types.
         assert_eq!(
             PgProc::INDEX_SQL,
-            ["CREATE UNIQUE INDEX pg_proc_proname_args_nsp_index ON pg_proc(proname, proargtypes, pronamespace)"]
+            [
+                "CREATE UNIQUE INDEX pg_proc_proname_args_nsp_index ON pg_proc(proname, proargtypes, pronamespace)"
+            ]
         );
     }
 
@@ -749,15 +751,19 @@ mod tests {
         // and of the system views.
         assert_eq!(PgClass::by_oid(1259).unwrap().relname, "pg_class");
         assert_eq!(PgClass::by_oid(2615).unwrap().relname, "pg_namespace");
-        assert!(PG_ATTRIBUTE
-            .iter()
-            .any(|column| column.attrelid == 2615 && column.attname == "nspname"));
+        assert!(
+            PG_ATTRIBUTE
+                .iter()
+                .any(|column| column.attrelid == 2615 && column.attname == "nspname")
+        );
         // `initdb` grants the privileges on public and creates
         // information_schema after the bootstrap.
         assert!(PgNamespace::by_oid(2200).unwrap().nspacl.is_some());
-        assert!(PG_NAMESPACE
-            .iter()
-            .any(|schema| schema.nspname == "information_schema"));
+        assert!(
+            PG_NAMESPACE
+                .iter()
+                .any(|schema| schema.nspname == "information_schema")
+        );
         assert_eq!(PG_DATABASE.len(), 3);
     }
 

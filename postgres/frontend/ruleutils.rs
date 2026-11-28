@@ -16,7 +16,7 @@ use turso_core::schema::Table;
 use turso_core::{AnalyzedExpression, Connection, LimboError, NamespaceId, Result, WalkControl};
 use turso_pg_parser::quote_identifier;
 
-use crate::functions::error::{ereport, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_PARAMETER_VALUE};
+use crate::functions::error::{ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_PARAMETER_VALUE, ereport};
 
 /// `PRETTYINDENT_STD`.
 const PRETTYINDENT_STD: i32 = 8;
@@ -1700,22 +1700,43 @@ mod tests {
     #[test]
     fn checks_print_as_postgres_prints_them() {
         let cases = [
-            ("CASE id WHEN 1 THEN true ELSE false END", "\nCASE id\n    WHEN 1 THEN true\n    ELSE false\nEND"),
-            ("CASE WHEN id > 1 THEN true END", "\nCASE\n    WHEN (id > 1) THEN true\n    ELSE NULL::boolean\nEND"),
-            ("substring(s from 2 for 3) <> 'x'", "(SUBSTRING(s FROM 2 FOR 3) <> 'x'::text)"),
+            (
+                "CASE id WHEN 1 THEN true ELSE false END",
+                "\nCASE id\n    WHEN 1 THEN true\n    ELSE false\nEND",
+            ),
+            (
+                "CASE WHEN id > 1 THEN true END",
+                "\nCASE\n    WHEN (id > 1) THEN true\n    ELSE NULL::boolean\nEND",
+            ),
+            (
+                "substring(s from 2 for 3) <> 'x'",
+                "(SUBSTRING(s FROM 2 FOR 3) <> 'x'::text)",
+            ),
             ("trim(s) <> ''", "(TRIM(BOTH FROM s) <> ''::text)"),
-            ("extract(year from ts) > 2000", "(EXTRACT(year FROM ts) > (2000)::numeric)"),
-            ("position('a' in s) > 0", "(POSITION(('a'::text) IN (s)) > 0)"),
+            (
+                "extract(year from ts) > 2000",
+                "(EXTRACT(year FROM ts) > (2000)::numeric)",
+            ),
+            (
+                "position('a' in s) > 0",
+                "(POSITION(('a'::text) IN (s)) > 0)",
+            ),
             ("arr[1] > 0", "(arr[1] > 0)"),
             ("arr[1:2] IS NOT NULL", "(arr[1:2] IS NOT NULL)"),
             ("b IS NOT TRUE", "(b IS NOT TRUE)"),
             ("id IS DISTINCT FROM 2", "(id IS DISTINCT FROM 2)"),
             ("nullif(id, 2) > 0", "(NULLIF(id, 2) > 0)"),
             ("greatest(id, 2) > 0", "(GREATEST(id, 2) > 0)"),
-            ("ts AT TIME ZONE 'UTC' > '2000-01-01'", "((ts AT TIME ZONE 'UTC'::text) > '2000-01-01 00:00:00'::timestamp without time zone)"),
+            (
+                "ts AT TIME ZONE 'UTC' > '2000-01-01'",
+                "((ts AT TIME ZONE 'UTC'::text) > '2000-01-01 00:00:00'::timestamp without time zone)",
+            ),
             ("id::text <> 'x'", "((id)::text <> 'x'::text)"),
             ("s::int > 0", "((s)::integer > 0)"),
-            ("v::varchar(3) <> 'x'", "(((v)::character varying(3))::text <> 'x'::text)"),
+            (
+                "v::varchar(3) <> 'x'",
+                "(((v)::character varying(3))::text <> 'x'::text)",
+            ),
             ("ARRAY[1,2] <> arr", "(ARRAY[1, 2] <> arr)"),
             ("NOT b", "(NOT b)"),
             ("id NOT BETWEEN 1 AND 3", "((id < 1) OR (id > 3))"),
@@ -1724,7 +1745,10 @@ mod tests {
             ("row(id, n) IS NOT NULL", "(ROW(id, n) IS NOT NULL)"),
             ("int4(2.5) > 0", "(int4(2.5) > 0)"),
             ("s COLLATE \"C\" > 'a'", "((s COLLATE \"C\") > 'a'::text)"),
-            ("s IS NULL OR id > 0 AND id < 5", "((s IS NULL) OR ((id > 0) AND (id < 5)))"),
+            (
+                "s IS NULL OR id > 0 AND id < 5",
+                "((s IS NULL) OR ((id > 0) AND (id < 5)))",
+            ),
             ("COALESCE(n, id) > 0", "(COALESCE(n, (id)::bigint) > 0)"),
         ];
         let conn = connection();

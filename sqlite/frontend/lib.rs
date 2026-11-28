@@ -10,10 +10,10 @@ mod trigger_body;
 use std::sync::Arc;
 use turso_core::ast::{self, CreateTableBody, Privilege, QualifiedName, Stmt};
 use turso_core::dialect::{
-    call_builtin_scalar, format_table_sql, parse_table_sql_ast, reject_postgres_table_sql,
-    resolve_builtin_function, table_sql_for_replay, Catalog, ClauseKind, Dependent, DialectFacts,
-    DialectTyper, ExistsQuery, Refusal, ResultAliases, ScalarFuncContext, SqliteCatalog,
-    Visibility, SQLITE_FACTS,
+    Catalog, ClauseKind, Dependent, DialectFacts, DialectTyper, ExistsQuery, Refusal,
+    ResultAliases, SQLITE_FACTS, ScalarFuncContext, SqliteCatalog, Visibility, call_builtin_scalar,
+    format_table_sql, parse_table_sql_ast, reject_postgres_table_sql, resolve_builtin_function,
+    table_sql_for_replay,
 };
 use turso_core::schema::{BTreeTable, ForeignKeyTargetProblem, Index, Schema, Trigger};
 use turso_core::security::{policy::RowPolicy, roles::RoleId};

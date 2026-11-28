@@ -4,11 +4,11 @@
 use std::sync::Arc;
 
 use crate::catalog_session::CatalogSession;
-use crate::functions::error::Report;
 use crate::functions::error::ERRCODE_FEATURE_NOT_SUPPORTED;
+use crate::functions::error::Report;
 use crate::functions::lsyscache::TypeLookup;
 use crate::functions::session::{CatalogLookup, SessionState};
-use crate::functions::{datum, oid_function_call, Session, Site};
+use crate::functions::{Session, Site, datum, oid_function_call};
 use crate::typing::{Environment, Oid, SearchPath, TyperState};
 use turso_core::ast::Datum;
 use turso_core::dialect::StatementClock;

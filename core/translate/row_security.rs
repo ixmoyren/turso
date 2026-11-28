@@ -17,7 +17,7 @@ use std::sync::Arc;
 use crate::ast::{self, TableInternalId};
 
 use crate::{
-    bail_error, bail_parse_error,
+    Connection, Dialect, LimboError, MAIN_DB_ID, Result, bail_error, bail_parse_error,
     dialect::{AccessStatement, CmdContext},
     namespace::{NamespaceId, NamespaceRef},
     schema::{BTreeTable, Column, Schema, Table},
@@ -25,10 +25,10 @@ use crate::{
     security::policy::{Command, Policy, RowPolicy},
     security::roles::RoleId,
     translate::{
-        emitter::{with_columns_in_registers, Resolver},
+        emitter::{Resolver, with_columns_in_registers},
         expr::{
-            bind_policy_subquery_value, bind_self_reference, translate_expr_no_constant_opt,
-            walk_expr, walk_expr_mut, NoConstantOptReason, SelfReference, WalkControl,
+            NoConstantOptReason, SelfReference, WalkControl, bind_policy_subquery_value,
+            bind_self_reference, translate_expr_no_constant_opt, walk_expr, walk_expr_mut,
         },
         expression_index::single_table_column_usage,
         plan::{JoinInfo, JoinOrigin, JoinedTable, TableReferences, WhereTerm, WhereTermOrigin},
@@ -41,7 +41,6 @@ use crate::{
     util::single_value_of,
     vdbe::{builder::ProgramBuilder, insn::Insn},
     vtab::{VirtualTable, VirtualTableType},
-    Connection, Dialect, LimboError, Result, MAIN_DB_ID,
 };
 
 /// Limits the rows of the tables in `table_references` that the statement
@@ -1069,10 +1068,10 @@ mod tests {
     use rustc_hash::FxHashMap;
 
     use super::{
-        conditions_of, policy, using_condition, with_check_condition, Command, Condition, Policy,
+        Command, Condition, Policy, conditions_of, policy, using_condition, with_check_condition,
     };
-    use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::dialect::Dialect;
+    use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::namespace::{NamespaceId, NamespaceRef};
     use crate::schema::Schema;
     use crate::security::policy::RowPolicy;

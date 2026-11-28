@@ -20,6 +20,7 @@ use crate::translate::expr::comparison_affinity;
 use crate::translate::result_row::emit_columns_to_destination;
 use crate::turso_assert;
 use crate::{
+    Connection, Numeric, Result,
     alloc::TursoIteratorExt,
     emit_explain,
     schema::{
@@ -33,28 +34,27 @@ use crate::{
             emit_materialized_build_inputs, emit_program_for_select_with_resolver, emit_query,
         },
         eqp::{
-            eqp_detail_for_rowid_search, eqp_detail_for_table_op, eqp_details_for_right_join,
-            EqpDetail, EqpJoin, EqpSubquery, EqpSubqueryExec,
+            EqpDetail, EqpJoin, EqpSubquery, EqpSubqueryExec, eqp_detail_for_rowid_search,
+            eqp_detail_for_table_op, eqp_details_for_right_join,
         },
         expr::{
-            bind_names_and_subqueries, get_expr_affinity, in_operand_columns, translate_expr,
-            walk_expr, walk_expr_mut, with_case_test, BindScope, QueryBindContext, WalkControl,
+            BindScope, QueryBindContext, WalkControl, bind_names_and_subqueries, get_expr_affinity,
+            in_operand_columns, translate_expr, walk_expr, walk_expr_mut, with_case_test,
         },
         optimizer::optimize_select_plan,
         plan::{
-            plan_has_outer_scope_dependency, plan_is_correlated, ColumnUsedMask, EvalAt, JoinInfo,
-            JoinOrderMember, JoinedTable, NonFromClauseSubquery, Plan, SubqueryEvalPhase,
-            SubqueryOrigin, SubqueryState, TableReferences,
+            ColumnUsedMask, EvalAt, JoinInfo, JoinOrderMember, JoinedTable, NonFromClauseSubquery,
+            Plan, SubqueryEvalPhase, SubqueryOrigin, SubqueryState, TableReferences,
+            plan_has_outer_scope_dependency, plan_is_correlated,
         },
     },
     types::Value,
     util::parse_signed_number,
     vdbe::{
+        CursorID,
         builder::{CursorKey, CursorType, MaterializedCteInfo, ProgramBuilder, Subroutine},
         insn::Insn,
-        CursorID,
     },
-    Connection, Numeric, Result,
 };
 
 struct DirectMaterializedSubquery {

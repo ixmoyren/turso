@@ -1,4 +1,5 @@
 use super::*;
+use crate::AggregateClause;
 use crate::alloc::TursoIteratorExt;
 use crate::function::Deterministic;
 use crate::namespace::NamespaceRef;
@@ -7,20 +8,19 @@ use crate::schema::{
 };
 use crate::translate::bind::BindContext;
 use crate::translate::catalog::CatalogContext;
-use crate::translate::expand::{expand_star, CteScope};
+use crate::translate::expand::{CteScope, expand_star};
 use crate::translate::expr::walk::for_each_child_mut;
 use crate::translate::insert::expr_contains_subquery;
 use crate::translate::plan::{
-    is_schema_table, merge_columns, resolve_unqualified_column_except, unqualified_name_sources,
     ColumnLookup, ColumnUsedMask, JoinInfo, JoinType, NonFromClauseSubquery, OuterQueryReference,
-    ResolvedColumn, SubqueryOrigin,
+    ResolvedColumn, SubqueryOrigin, is_schema_table, merge_columns,
+    resolve_unqualified_column_except, unqualified_name_sources,
 };
 use crate::translate::planner::{add_aggregate, link_window_function};
 use crate::translate::select::aggregate_call_name;
-use crate::translate::typing::{is_typed_node, StatementTypingState};
+use crate::translate::typing::{StatementTypingState, is_typed_node};
 use crate::util::dequote;
 use crate::vtab::VirtualTableType;
-use crate::AggregateClause;
 
 /// What the names of one clause of a SELECT can name besides the tables of the
 /// SELECT: the aliases of its result columns, the CTEs of the WITH clauses
@@ -2735,7 +2735,7 @@ fn bind_node(
         Expr::Subquery(_)
             if matches!(scope.self_reference, Some(SelfReference::RowSecurityPolicy)) =>
         {
-            return Ok(WalkControl::SkipChildren)
+            return Ok(WalkControl::SkipChildren);
         }
         expr if is_subquery_expr(expr) => {
             let Some((binder, connection)) = subquery_context.as_mut() else {
@@ -3032,7 +3032,7 @@ fn bind_qualified(
                     table: Some(tbl.as_str()),
                     column: id.as_str(),
                 },
-            ))
+            ));
         }
         QualifiedNameMatch::NoColumn => {
             let missing_column = crate::dialect::Refusal::MissingColumn {

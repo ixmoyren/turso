@@ -5,25 +5,26 @@ use crate::namespace::NamespaceRef;
 use crate::schema::ident::{IdentRules, SqliteIdentRules};
 use crate::security::permission::{ColumnUse, RecordedPermissions};
 use crate::{
+    MAIN_DB_ID, Result, TEMP_DB_ID, VirtualTable,
     alloc::{self, TursoIteratorExt, TursoTryWithCapacityExt, TursoVecExt},
     function::{AccumulatorFunc, AggFunc},
     schema::{
         BTreeTable, ColDef, Column, FromClauseSubquery, Index, IndexColumn,
-        ParenthesizedJoinColumnVisibility, PseudoCursorType, RecursiveCteInput, RenamedColumn,
-        Table, ROWID_SENTINEL, SCHEMA_TABLE_NAME_ALT, TEMP_SCHEMA_TABLE_NAME_ALT,
+        ParenthesizedJoinColumnVisibility, PseudoCursorType, ROWID_SENTINEL, RecursiveCteInput,
+        RenamedColumn, SCHEMA_TABLE_NAME_ALT, TEMP_SCHEMA_TABLE_NAME_ALT, Table,
     },
     translate::{
-        collate::{expr_text_collation, CollationSeq},
+        collate::{CollationSeq, expr_text_collation},
         emitter::{Resolver, UpdateRowSource},
         expr::{
-            comparison_of, expr_data_type, get_expr_affinity, lookup_unqualified_column,
-            Comparison, HashUse, StorageClassMask,
+            Comparison, HashUse, StorageClassMask, comparison_of, expr_data_type,
+            get_expr_affinity, lookup_unqualified_column,
         },
         expr_context::{ExprContext, TableMetadata},
         expression_index::{index_expression_position, schema_expr_is, single_table_column_usage},
         optimizer::{
-            constraints::{BinaryExprSide, SeekRangeConstraint},
             AvailableIndexes,
+            constraints::{BinaryExprSide, SeekRangeConstraint},
         },
         planner::determine_where_to_eval_term,
     },
@@ -31,12 +32,11 @@ use crate::{
     types::SeekOp,
     util::exprs_are_equivalent,
     vdbe::{
+        BranchOffset, CursorID,
         affinity::{self, Affinity},
         builder::{CursorKey, CursorType, ProgramBuilder, Subroutine},
-        insn::{to_u32, CmpInsFlags, HashDistinctData, IdxInsertFlags, Insn},
-        BranchOffset, CursorID,
+        insn::{CmpInsFlags, HashDistinctData, IdxInsertFlags, Insn, to_u32},
     },
-    Result, VirtualTable, MAIN_DB_ID, TEMP_DB_ID,
 };
 use compact_str::CompactString;
 use rustc_hash::FxHashMap as HashMap;
@@ -5531,8 +5531,8 @@ mod tests {
 
     use super::*;
     use rand_chacha::{
-        rand_core::{Rng, SeedableRng},
         ChaCha8Rng,
+        rand_core::{Rng, SeedableRng},
     };
 
     type TestResult = std::result::Result<(), alloc::TryReserveError>;

@@ -4,8 +4,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use turso_core::LimboError;
-use turso_sync_engine::errors::Error;
 use turso_sync_engine::Result;
+use turso_sync_engine::errors::Error;
 
 /// How long [retry_on_busy] retries an operation.
 const BUSY_LIMIT: Duration = Duration::from_secs(10);

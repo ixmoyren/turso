@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
-use crate::functions::{oid_function_call, FixedSession, Site};
+use crate::functions::{FixedSession, Site, oid_function_call};
 use crate::typing::{
     Builtins, Catalog, Environment, ForeignKeyOperators, SearchPath, StatementTyperState,
     TyperState,
@@ -23,7 +23,7 @@ use turso_ast::{
     FunctionTail, Literal, Name, Operator, OperatorName, Parameter, SortOrder, SortedColumn,
     SubqueryType, TableInternalId, TypeId, TypeMod, Typed, UnaryOperator, Unresolved, ValueType,
 };
-use turso_core::alloc::{TursoFromIterator, ALLOC_ERR_MSG};
+use turso_core::alloc::{ALLOC_ERR_MSG, TursoFromIterator};
 use turso_core::{DialectError, LimboError, Numeric, Value, ValueBlob};
 use turso_pg_catalog::PgProc;
 
@@ -487,7 +487,7 @@ pub(super) fn call_star(name: &str, filter: Option<Expr>) -> Expr {
 fn bind(typer: &mut StatementTyperState, expr: &mut Expr, cx: &Cx) -> Result<(), LimboError> {
     match expr {
         Expr::FunctionCall { .. } | Expr::FunctionCallStar { .. } => {
-            return bind_call(typer, expr, cx)
+            return bind_call(typer, expr, cx);
         }
         Expr::Cast { expr: operand, .. } => bind_cast_operand(typer, operand, cx)?,
         Expr::Unresolved(node) => node.for_each_child_mut(&mut |child| bind(typer, child, cx))?,
@@ -1104,7 +1104,9 @@ impl T {
         let actual = actual.unwrap_or_else(|error| render_error(&error));
         let key = (kind.to_string(), sql.to_string(), sql2.to_string());
         let message = match self.expected.get(&key) {
-            None => format!("{kind} {sql} {sql2}\n  no result of PostgreSQL: run expected/generate.py\n  typer:      {actual}"),
+            None => format!(
+                "{kind} {sql} {sql2}\n  no result of PostgreSQL: run expected/generate.py\n  typer:      {actual}"
+            ),
             Some(expected) if *expected != actual => {
                 format!("{kind} {sql} {sql2}\n  PostgreSQL: {expected}\n  typer:      {actual}")
             }

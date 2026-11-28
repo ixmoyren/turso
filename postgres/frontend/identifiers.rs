@@ -1,6 +1,6 @@
 use std::borrow::Cow;
-use turso_core::schema::ident::IdentRules;
 use turso_core::CollationSeq;
+use turso_core::schema::ident::IdentRules;
 
 /// PostgreSQL's rules: two names are the same name only when they are equal.
 /// The parser has already put an unquoted name in lower case.

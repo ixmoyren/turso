@@ -1,6 +1,6 @@
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
-use syn::{parse_macro_input, DeriveInput, Ident, ItemFn};
+use syn::{DeriveInput, Ident, ItemFn, parse_macro_input};
 
 use super::ScalarInfo;
 
@@ -50,7 +50,7 @@ pub fn scalar(attr: TokenStream, input: TokenStream) -> TokenStream {
     };
 
     let expanded = quote! {
-        #[no_mangle]
+        #[unsafe(no_mangle)]
         pub unsafe extern "C" fn #register_fn_name(
             api: *const ::turso_ext::ExtensionApi
         ) -> ::turso_ext::ResultCode {
@@ -75,7 +75,7 @@ pub fn scalar(attr: TokenStream, input: TokenStream) -> TokenStream {
             ::turso_ext::ResultCode::OK
         }
 
-        #[no_mangle]
+        #[unsafe(no_mangle)]
         pub unsafe extern "C" fn #fn_name(
             _context: usize,
             argc: i32,
@@ -115,7 +115,7 @@ pub fn derive_scalar(input: TokenStream) -> TokenStream {
     let register_fn_name = format_ident!("register_{}", struct_name);
 
     let expanded = quote! {
-        #[no_mangle]
+        #[unsafe(no_mangle)]
         pub unsafe extern "C" fn #call_fn_name(
             context: usize,
             argc: i32,
@@ -134,7 +134,7 @@ pub fn derive_scalar(input: TokenStream) -> TokenStream {
             <#struct_name as ::turso_ext::ScalarFunc>::call(state, args)
         }
 
-        #[no_mangle]
+        #[unsafe(no_mangle)]
         pub unsafe extern "C" fn #drop_fn_name(context: usize) {
             if context != 0 {
                 drop(unsafe {
@@ -145,7 +145,7 @@ pub fn derive_scalar(input: TokenStream) -> TokenStream {
             }
         }
 
-        #[no_mangle]
+        #[unsafe(no_mangle)]
         pub unsafe extern "C" fn #register_fn_name(
             api: *const ::turso_ext::ExtensionApi
         ) -> ::turso_ext::ResultCode {

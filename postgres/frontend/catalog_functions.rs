@@ -84,7 +84,7 @@ pub(crate) fn parse_regclass(text: &str) -> Result<RegClassInput> {
                 ERRCODE_INVALID_NAME,
                 "invalid name syntax",
                 None,
-            ))
+            ));
         }
     };
     match parts.len() {

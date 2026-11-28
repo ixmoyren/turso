@@ -13,14 +13,14 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use std::ffi::{c_char, c_int, CStr};
+use std::ffi::{CStr, c_char, c_int};
 use std::ptr;
 
 use turso_sqlite3::{
-    sqlite3, sqlite3_close, sqlite3_column_count, sqlite3_column_decltype, sqlite3_column_name,
-    sqlite3_column_table_name, sqlite3_column_text, sqlite3_exec, sqlite3_finalize, sqlite3_open,
-    sqlite3_prepare_v2, sqlite3_step, sqlite3_stmt, sqlite3_stmt_status, SQLITE_OK, SQLITE_ROW,
-    SQLITE_STMTSTATUS_REPREPARE,
+    SQLITE_OK, SQLITE_ROW, SQLITE_STMTSTATUS_REPREPARE, sqlite3, sqlite3_close,
+    sqlite3_column_count, sqlite3_column_decltype, sqlite3_column_name, sqlite3_column_table_name,
+    sqlite3_column_text, sqlite3_exec, sqlite3_finalize, sqlite3_open, sqlite3_prepare_v2,
+    sqlite3_step, sqlite3_stmt, sqlite3_stmt_status,
 };
 
 thread_local! {

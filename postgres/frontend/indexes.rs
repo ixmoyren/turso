@@ -28,7 +28,7 @@ use turso_pg_catalog::{CatalogTable, PgIndex};
 
 use crate::attributes::AttrNumber;
 use crate::catalog_table::catalog;
-use crate::catalog_writer::{emit_oid_reference, CatalogWriter};
+use crate::catalog_writer::{CatalogWriter, emit_oid_reference};
 
 const INDEXRELID_COLUMN: usize = 0;
 const INDRELID_COLUMN: usize = 1;
@@ -147,8 +147,12 @@ pub(crate) fn schema_state_query(schema: &Schema) -> Option<String> {
 /// invalid row is corruption.
 pub(crate) fn index_table_and_key(row: &[Value]) -> Result<(i64, i64, IndexKey)> {
     let corrupt = || LimboError::Corrupt(format!("{} has an invalid row: {row:?}", PgIndex::NAME));
-    let [Value::Numeric(Numeric::Integer(index)), Value::Numeric(Numeric::Integer(table)), Value::Numeric(Numeric::Integer(primary @ (0 | 1))), Value::Text(indkey)] =
-        row
+    let [
+        Value::Numeric(Numeric::Integer(index)),
+        Value::Numeric(Numeric::Integer(table)),
+        Value::Numeric(Numeric::Integer(primary @ (0 | 1))),
+        Value::Text(indkey),
+    ] = row
     else {
         return Err(corrupt());
     };

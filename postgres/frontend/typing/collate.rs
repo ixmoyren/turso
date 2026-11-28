@@ -8,9 +8,9 @@
 use turso_ast::{CoercionForm, CollationId, Expr, Operator, Typed, UnaryOperator};
 use turso_pg_parser::errcodes;
 
+use crate::functions::INVALID_OID;
 use crate::functions::error::Report;
 use crate::functions::pg_locale::DEFAULT_COLLATION_OID;
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::Oid;
 use crate::typing::namespace::get_collation_name;
 use crate::typing::nodes::{self, apply_relabel_type, as_typed, sublink_column};

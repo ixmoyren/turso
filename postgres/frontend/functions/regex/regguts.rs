@@ -4,8 +4,8 @@
 //! C links states, arcs and tree nodes with pointers. Here each lives in a
 //! vector, and a link is an index. [NIL] is the null pointer.
 
-use super::locale::RegexLocale;
 use super::Chr;
+use super::locale::RegexLocale;
 
 /// A failure of the engine: one of the `REG_` error codes.
 pub(super) type RegResult<T> = Result<T, i32>;

@@ -13,7 +13,7 @@ pub mod sync {
 pub mod sync {
     pub use super::async_barrier::AsyncBarrier;
     pub use super::async_mutex::{AsyncMutex, AsyncMutexGuard};
-    pub use std::sync::{atomic, Arc, Mutex, Mutex as StdMutex, Weak};
+    pub use std::sync::{Arc, Mutex, Mutex as StdMutex, Weak, atomic};
 }
 
 #[cfg(shuttle)]
@@ -110,8 +110,8 @@ mod async_barrier {
 pub mod thread {
     pub use shuttle::hint::spin_loop;
     pub use shuttle::thread::{
-        current, panicking, park, scope, sleep, spawn, yield_now, Builder, JoinHandle, Scope,
-        ScopedJoinHandle, Thread, ThreadId,
+        Builder, JoinHandle, Scope, ScopedJoinHandle, Thread, ThreadId, current, panicking, park,
+        scope, sleep, spawn, yield_now,
     };
     pub use shuttle::thread_local;
 }
@@ -120,8 +120,8 @@ pub mod thread {
 pub mod thread {
     pub use std::hint::spin_loop;
     pub use std::thread::{
-        current, panicking, park, scope, spawn, Builder, JoinHandle, Scope, ScopedJoinHandle,
-        Thread, ThreadId,
+        Builder, JoinHandle, Scope, ScopedJoinHandle, Thread, ThreadId, current, panicking, park,
+        scope, spawn,
     };
     pub use std::thread_local;
     pub use tokio::task::yield_now;
@@ -130,7 +130,7 @@ pub mod thread {
 
 #[cfg(shuttle)]
 pub mod future {
-    pub use shuttle::future::{spawn_local as spawn, JoinHandle};
+    pub use shuttle::future::{JoinHandle, spawn_local as spawn};
 }
 
 #[cfg(not(shuttle))]

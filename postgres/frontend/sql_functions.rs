@@ -21,8 +21,8 @@ use turso_core::ast;
 use turso_core::namespace::{NamespaceId, NamespaceRef, Qualifier};
 use turso_core::schema::{RelationKind, Schema};
 use turso_core::security::roles::RoleId;
-use turso_core::{walk_expr_mut, Connection, LimboError, WalkControl, MAIN_DB_ID};
-use turso_pg_catalog::{CatalogTable as _, PgProc, PG_CATALOG_NAMESPACE};
+use turso_core::{Connection, LimboError, MAIN_DB_ID, WalkControl, walk_expr_mut};
+use turso_pg_catalog::{CatalogTable as _, PG_CATALOG_NAMESPACE, PgProc};
 use turso_pg_parser::errcodes::{
     ERRCODE_AMBIGUOUS_FUNCTION, ERRCODE_DEPENDENT_OBJECTS_STILL_EXIST, ERRCODE_DUPLICATE_FUNCTION,
     ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INSUFFICIENT_PRIVILEGE,
@@ -30,8 +30,8 @@ use turso_pg_parser::errcodes::{
     ERRCODE_UNDEFINED_FUNCTION, ERRCODE_UNDEFINED_PARAMETER,
 };
 use turso_pg_parser::translator::{
-    parse_sql_function_definition, FunctionPlannerHints, FunctionVolatility, PgCreateFunctionStmt,
-    PgDropFunctionStmt, PgFunctionTarget, SqlFunctionDefinition, SqlFunctionParameter,
+    FunctionPlannerHints, FunctionVolatility, PgCreateFunctionStmt, PgDropFunctionStmt,
+    PgFunctionTarget, SqlFunctionDefinition, SqlFunctionParameter, parse_sql_function_definition,
 };
 
 use crate::depends::{self, Address};

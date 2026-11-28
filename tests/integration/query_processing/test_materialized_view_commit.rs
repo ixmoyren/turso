@@ -1,4 +1,4 @@
-use crate::common::{limbo_exec_rows, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, limbo_exec_rows};
 
 /// A COMMIT whose commit-time materialized-view delta merge needs I/O must not
 /// destroy the transaction it is committing.
@@ -851,7 +851,9 @@ fn failed_write_cases() -> Vec<FailedWriteCase> {
         },
         FailedWriteCase {
             name: "insert or fail keeps earlier rows in autocommit",
-            steps: vec![fails("INSERT OR FAIL INTO t VALUES (2, 'y', 2), (3, 'x', 3)")],
+            steps: vec![fails(
+                "INSERT OR FAIL INTO t VALUES (2, 'y', 2), (3, 'x', 3)",
+            )],
             expected_t: &[(1, "x", 1), (2, "y", 2)],
         },
         FailedWriteCase {
@@ -964,7 +966,9 @@ fn failed_write_cases() -> Vec<FailedWriteCase> {
         FailedWriteCase {
             name: "trigger raise abort on the second row",
             steps: vec![
-                ok("CREATE TRIGGER tr AFTER INSERT ON t WHEN new.b = 99 BEGIN SELECT RAISE(ABORT, 'no'); END"),
+                ok(
+                    "CREATE TRIGGER tr AFTER INSERT ON t WHEN new.b = 99 BEGIN SELECT RAISE(ABORT, 'no'); END",
+                ),
                 ok("BEGIN"),
                 fails("INSERT INTO t VALUES (2, 'y', 2), (3, 'z', 99)"),
                 ok("COMMIT"),
@@ -974,7 +978,9 @@ fn failed_write_cases() -> Vec<FailedWriteCase> {
         FailedWriteCase {
             name: "trigger raise rollback ends the transaction",
             steps: vec![
-                ok("CREATE TRIGGER tr AFTER INSERT ON t WHEN new.b = 99 BEGIN SELECT RAISE(ROLLBACK, 'no'); END"),
+                ok(
+                    "CREATE TRIGGER tr AFTER INSERT ON t WHEN new.b = 99 BEGIN SELECT RAISE(ROLLBACK, 'no'); END",
+                ),
                 ok("BEGIN"),
                 ok("INSERT INTO t VALUES (2, 'y', 2)"),
                 fails("INSERT INTO t VALUES (3, 'z', 99)"),
@@ -985,7 +991,9 @@ fn failed_write_cases() -> Vec<FailedWriteCase> {
         FailedWriteCase {
             name: "trigger raise fail keeps earlier rows",
             steps: vec![
-                ok("CREATE TRIGGER tr AFTER INSERT ON t WHEN new.b = 99 BEGIN SELECT RAISE(FAIL, 'no'); END"),
+                ok(
+                    "CREATE TRIGGER tr AFTER INSERT ON t WHEN new.b = 99 BEGIN SELECT RAISE(FAIL, 'no'); END",
+                ),
                 fails("INSERT INTO t VALUES (2, 'y', 2), (3, 'z', 99)"),
             ],
             expected_t: &[(1, "x", 1), (2, "y", 2), (3, "z", 99)],
@@ -994,7 +1002,9 @@ fn failed_write_cases() -> Vec<FailedWriteCase> {
             name: "delete fails on its second row",
             steps: vec![
                 ok("INSERT INTO t VALUES (2, 'y', 2), (3, 'z', 3)"),
-                ok("CREATE TRIGGER tr BEFORE DELETE ON t WHEN old.id = 3 BEGIN SELECT RAISE(ABORT, 'no'); END"),
+                ok(
+                    "CREATE TRIGGER tr BEFORE DELETE ON t WHEN old.id = 3 BEGIN SELECT RAISE(ABORT, 'no'); END",
+                ),
                 ok("BEGIN"),
                 fails("DELETE FROM t WHERE id IN (2, 3)"),
                 ok("COMMIT"),
@@ -1006,7 +1016,9 @@ fn failed_write_cases() -> Vec<FailedWriteCase> {
             steps: vec![
                 ok("CREATE TABLE w(k INTEGER PRIMARY KEY, n INT NOT NULL)"),
                 ok("CREATE MATERIALIZED VIEW v_w AS SELECT k, n FROM w"),
-                ok("CREATE TRIGGER tr AFTER INSERT ON t BEGIN INSERT INTO w VALUES (new.id, new.b); END"),
+                ok(
+                    "CREATE TRIGGER tr AFTER INSERT ON t BEGIN INSERT INTO w VALUES (new.id, new.b); END",
+                ),
                 ok("BEGIN"),
                 fails("INSERT INTO t VALUES (2, 'y', 2), (3, 'z', NULL)"),
                 ok("COMMIT"),
@@ -1080,7 +1092,9 @@ fn failed_write_cases() -> Vec<FailedWriteCase> {
             name: "deferred foreign key failure at commit",
             steps: vec![
                 ok("PRAGMA foreign_keys = ON"),
-                ok("CREATE TABLE c(id INTEGER PRIMARY KEY, pid INT REFERENCES t(id) DEFERRABLE INITIALLY DEFERRED)"),
+                ok(
+                    "CREATE TABLE c(id INTEGER PRIMARY KEY, pid INT REFERENCES t(id) DEFERRABLE INITIALLY DEFERRED)",
+                ),
                 ok("CREATE MATERIALIZED VIEW v_c AS SELECT id, pid FROM c"),
                 ok("BEGIN"),
                 ok("INSERT INTO c VALUES (1, 42)"),
@@ -1102,8 +1116,10 @@ fn assert_views_equal_their_queries(conn: &std::sync::Arc<turso_core::Connection
     );
     assert!(!views.is_empty(), "{context}: no materialized views found");
     for view in views {
-        let [rusqlite::types::Value::Text(name), rusqlite::types::Value::Text(sql)] =
-            view.as_slice()
+        let [
+            rusqlite::types::Value::Text(name),
+            rusqlite::types::Value::Text(sql),
+        ] = view.as_slice()
         else {
             panic!("{context}: unexpected sqlite_schema row {view:?}");
         };

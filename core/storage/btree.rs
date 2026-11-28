@@ -4,18 +4,19 @@ use rustc_hash::FxHashMap as HashMap;
 #[cfg(debug_assertions)]
 use rustc_hash::FxHashSet as HashSet;
 use smallvec::SmallVec;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 use turso_macros::spec;
 
 use super::{
     pager::{IndexCells, PageRef},
-    sqlite3_ondisk::{IndexInteriorCell, OverflowCell, MINIMUM_CELL_SIZE},
+    sqlite3_ondisk::{IndexInteriorCell, MINIMUM_CELL_SIZE, OverflowCell},
 };
 use crate::alloc::{TursoFromIterator, TursoSliceExt, TursoVecExt};
 #[cfg(any(test, injected_yields))]
 use crate::mvcc::yield_hooks::{ProvidesYieldContext, YieldContext, YieldPointMarker};
 use crate::mvcc::yield_points::inject_io_yield;
 use crate::{
+    Completion, MvStore,
     ast::SortOrder,
     io::CompletionGroup,
     io_yield_one,
@@ -23,12 +24,12 @@ use crate::{
     storage::{
         pager::{BtreeFreeSpaceFields, BtreePageAllocMode, Pager},
         sqlite3_ondisk::{
-            payload_overflows, read_u32, read_varint, varint_len, write_varint, BTreeCell,
-            DatabaseHeader, PageContent, PageSize, PageType, TableInteriorCell,
-            CELL_PTR_SIZE_BYTES, FREELIST_LEAF_PTR_SIZE, FREELIST_TRUNK_HEADER_SIZE,
-            FREELIST_TRUNK_OFFSET_FIRST_LEAF_PTR, FREELIST_TRUNK_OFFSET_LEAF_COUNT,
-            FREELIST_TRUNK_OFFSET_NEXT_TRUNK_PTR, INTERIOR_PAGE_HEADER_SIZE_BYTES,
-            LEAF_PAGE_HEADER_SIZE_BYTES, LEFT_CHILD_PTR_SIZE_BYTES,
+            BTreeCell, CELL_PTR_SIZE_BYTES, DatabaseHeader, FREELIST_LEAF_PTR_SIZE,
+            FREELIST_TRUNK_HEADER_SIZE, FREELIST_TRUNK_OFFSET_FIRST_LEAF_PTR,
+            FREELIST_TRUNK_OFFSET_LEAF_COUNT, FREELIST_TRUNK_OFFSET_NEXT_TRUNK_PTR,
+            INTERIOR_PAGE_HEADER_SIZE_BYTES, LEAF_PAGE_HEADER_SIZE_BYTES,
+            LEFT_CHILD_PTR_SIZE_BYTES, PageContent, PageSize, PageType, TableInteriorCell,
+            payload_overflows, read_u32, read_varint, varint_len, write_varint,
         },
         state_machines::{
             AdvanceState, CountState, EmptyTableState, MoveToRightState, MoveToState, RewindState,
@@ -38,21 +39,20 @@ use crate::{
     translate::plan::IterationDirection,
     turso_assert,
     types::{
-        compare_first_text_binary, find_compare, get_tie_breaker_from_seek_op, is_after_seek,
-        IOCompletions, IndexInfo, RecordCompare, SeekResult,
+        IOCompletions, IndexInfo, RecordCompare, SeekResult, compare_first_text_binary,
+        find_compare, get_tie_breaker_from_seek_op, is_after_seek,
     },
     util::IOExt,
     vdbe::Register,
-    Completion, MvStore,
 };
 use crate::{
+    LimboError, Result,
     numeric::Numeric,
     return_corrupt, return_if_io,
     types::{
-        compare_immutable_iter, first_integer, index_rowid, integer_at_end, AsValueRef, IOResult,
-        ImmutableRecord, ImmutableRecordRef, InlineValues, SeekKey, SeekOp, Value, ValueRef,
+        AsValueRef, IOResult, ImmutableRecord, ImmutableRecordRef, InlineValues, SeekKey, SeekOp,
+        Value, ValueRef, compare_immutable_iter, first_integer, index_rowid, integer_at_end,
     },
-    LimboError, Result,
 };
 use crate::{
     turso_assert_eq, turso_assert_greater_than, turso_assert_greater_than_or_equal,
@@ -1978,8 +1978,8 @@ impl BTreeCursor {
                 let should_skip_advance = is_index
                 && self.going_upwards // we are going upwards, this means we still need to visit divider cell in an index
                 && self.stack.current_cell_index() >= 0 && self.stack.current_cell_index() < cell_count as i32; // if we weren't on a
-                                                                                                                // valid cell then it means we will have to move upwards again or move to right page,
-                                                                                                                // anyways, we won't visit this invalid cell index
+                // valid cell then it means we will have to move upwards again or move to right page,
+                // anyways, we won't visit this invalid cell index
                 if should_skip_advance {
                     tracing::debug!(
                         going_upwards = self.going_upwards,
@@ -2919,7 +2919,9 @@ impl BTreeCursor {
                         match cell {
                             BTreeCell::TableLeafCell(tbl_leaf) => {
                                 if tbl_leaf.rowid == bkey.to_rowid() {
-                                    tracing::debug!("TableLeafCell: found exact match with cell_idx={cell_idx}, overwriting");
+                                    tracing::debug!(
+                                        "TableLeafCell: found exact match with cell_idx={cell_idx}, overwriting"
+                                    );
                                     self.has_record = true;
                                     *write_state = WriteState::Overwrite {
                                         page,
@@ -2933,14 +2935,13 @@ impl BTreeCursor {
                                 return_if_io!(self.record());
                                 let cmp = compare_immutable_iter(
                                     record.iter()?,
-                                    self.get_immutable_record()
-                                        .as_ref()
-                                        .unwrap()
-                                        .iter()?,
-                                        &self.index_info.as_ref().unwrap().key_info,
+                                    self.get_immutable_record().as_ref().unwrap().iter()?,
+                                    &self.index_info.as_ref().unwrap().key_info,
                                 )?;
                                 if cmp == Ordering::Equal {
-                                    tracing::debug!("IndexLeafCell: found exact match with cell_idx={cell_idx}, overwriting");
+                                    tracing::debug!(
+                                        "IndexLeafCell: found exact match with cell_idx={cell_idx}, overwriting"
+                                    );
                                     self.set_has_record(true);
                                     let CursorState::Write(write_state) = &mut self.state else {
                                         panic!("expected write state");
@@ -2962,7 +2963,9 @@ impl BTreeCursor {
                                     continue;
                                 }
                             }
-                            other => panic!("unexpected cell type, expected TableLeaf or IndexLeaf, found: {other:?}"),
+                            other => panic!(
+                                "unexpected cell type, expected TableLeaf or IndexLeaf, found: {other:?}"
+                            ),
                         }
                     }
                     turso_assert!(
@@ -3488,7 +3491,10 @@ impl BTreeCursor {
                         // The ONLY way we can have an overflow cell in the parent is if we replaced an interior cell from a cell in the child, and that replacement did not fit.
                         // This can only happen on index btrees.
                         if matches!(page_type, PageType::IndexInterior) {
-                            turso_assert!(parent_contents.overflow_cells.len() == 1, "index interior page must have no more than 1 overflow cell, as a result of InteriorNodeReplacement");
+                            turso_assert!(
+                                parent_contents.overflow_cells.len() == 1,
+                                "index interior page must have no more than 1 overflow cell, as a result of InteriorNodeReplacement"
+                            );
                         } else {
                             turso_assert!(false, "page type must have no overflow cells", {
                                 "page_type": page_type
@@ -4867,20 +4873,22 @@ impl BTreeCursor {
                 BTreeCell::TableInteriorCell(table_interior_cell) => {
                     let left_child_page = table_interior_cell.left_child_page;
                     if left_child_page == parent_page.get().id() as u32 {
-                        tracing::error!("balance_non_root(parent_divider_points_to_same_page, page_id={}, cell_left_child_page={})",
-                                parent_page.get().id(),
-                                left_child_page,
-                            );
+                        tracing::error!(
+                            "balance_non_root(parent_divider_points_to_same_page, page_id={}, cell_left_child_page={})",
+                            parent_page.get().id(),
+                            left_child_page,
+                        );
                         valid = false;
                     }
                 }
                 BTreeCell::IndexInteriorCell(index_interior_cell) => {
                     let left_child_page = index_interior_cell.left_child_page;
                     if left_child_page == parent_page.get().id() as u32 {
-                        tracing::error!("balance_non_root(parent_divider_points_to_same_page, page_id={}, cell_left_child_page={})",
-                                parent_page.get().id(),
-                                left_child_page,
-                            );
+                        tracing::error!(
+                            "balance_non_root(parent_divider_points_to_same_page, page_id={}, cell_left_child_page={})",
+                            parent_page.get().id(),
+                            left_child_page,
+                        );
                         valid = false;
                     }
                 }
@@ -4905,7 +4913,8 @@ impl BTreeCursor {
                 let cell_buf = to_static_buf(&mut buf[cell_start..cell_start + cell_len]);
                 let cell_buf_in_array = &cells_debug[current_index_cell];
                 if cell_buf != cell_buf_in_array {
-                    tracing::error!("balance_non_root(cell_not_found_debug, page_id={}, cell_in_cell_array_idx={})",
+                    tracing::error!(
+                        "balance_non_root(cell_not_found_debug, page_id={}, cell_in_cell_array_idx={})",
                         page.get().id(),
                         current_index_cell,
                     );
@@ -4923,7 +4932,8 @@ impl BTreeCursor {
                     BTreeCell::TableInteriorCell(table_interior_cell) => {
                         let left_child_page = table_interior_cell.left_child_page;
                         if left_child_page == page.get().id() as u32 {
-                            tracing::error!("balance_non_root(child_page_points_same_page, page_id={}, cell_left_child_page={}, page_idx={})",
+                            tracing::error!(
+                                "balance_non_root(child_page_points_same_page, page_id={}, cell_left_child_page={}, page_idx={})",
                                 page.get().id(),
                                 left_child_page,
                                 page_idx
@@ -4931,7 +4941,8 @@ impl BTreeCursor {
                             valid = false;
                         }
                         if left_child_page == parent_page.get().id() as u32 {
-                            tracing::error!("balance_non_root(child_page_points_parent_of_child, page_id={}, cell_left_child_page={}, page_idx={})",
+                            tracing::error!(
+                                "balance_non_root(child_page_points_parent_of_child, page_id={}, cell_left_child_page={}, page_idx={})",
                                 page.get().id(),
                                 left_child_page,
                                 page_idx
@@ -4942,7 +4953,8 @@ impl BTreeCursor {
                     BTreeCell::IndexInteriorCell(index_interior_cell) => {
                         let left_child_page = index_interior_cell.left_child_page;
                         if left_child_page == page.get().id() as u32 {
-                            tracing::error!("balance_non_root(child_page_points_same_page, page_id={}, cell_left_child_page={}, page_idx={})",
+                            tracing::error!(
+                                "balance_non_root(child_page_points_same_page, page_id={}, cell_left_child_page={}, page_idx={})",
                                 page.get().id(),
                                 left_child_page,
                                 page_idx
@@ -4950,7 +4962,8 @@ impl BTreeCursor {
                             valid = false;
                         }
                         if left_child_page == parent_page.get().id() as u32 {
-                            tracing::error!("balance_non_root(child_page_points_parent_of_child, page_id={}, cell_left_child_page={}, page_idx={})",
+                            tracing::error!(
+                                "balance_non_root(child_page_points_parent_of_child, page_id={}, cell_left_child_page={}, page_idx={})",
                                 page.get().id(),
                                 left_child_page,
                                 page_idx
@@ -4997,7 +5010,8 @@ impl BTreeCursor {
                     || cells_debug.len() != contents.cell_count()
                     || contents.cell_count() != parent_contents.cell_count()
                 {
-                    tracing::error!("balance_non_root(balance_shallower_incorrect_cell_count, current_index_cell={}, cells_debug={}, cell_count={}, parent_cell_count={})",
+                    tracing::error!(
+                        "balance_non_root(balance_shallower_incorrect_cell_count, current_index_cell={}, cells_debug={}, cell_count={}, parent_cell_count={})",
                         current_index_cell,
                         cells_debug.len(),
                         contents.cell_count(),
@@ -5009,7 +5023,8 @@ impl BTreeCursor {
                 if right_page_id == page.get().id() as u32
                     || right_page_id == parent_page.get().id() as u32
                 {
-                    tracing::error!("balance_non_root(balance_shallower_rightmost_pointer, page_id={}, parent_page_id={}, rightmost={})",
+                    tracing::error!(
+                        "balance_non_root(balance_shallower_rightmost_pointer, page_id={}, parent_page_id={}, rightmost={})",
                         page.get().id(),
                         parent_page.get().id(),
                         right_page_id,
@@ -5019,7 +5034,8 @@ impl BTreeCursor {
 
                 if let Some(rm) = contents.rightmost_pointer().ok().flatten() {
                     if rm != right_page_id {
-                        tracing::error!("balance_non_root(balance_shallower_rightmost_pointer, page_rightmost={}, rightmost={})",
+                        tracing::error!(
+                            "balance_non_root(balance_shallower_rightmost_pointer, page_rightmost={}, rightmost={})",
                             rm,
                             right_page_id,
                         );
@@ -5029,7 +5045,8 @@ impl BTreeCursor {
 
                 if let Some(rm) = parent_contents.rightmost_pointer().ok().flatten() {
                     if rm != right_page_id {
-                        tracing::error!("balance_non_root(balance_shallower_rightmost_pointer, parent_rightmost={}, rightmost={})",
+                        tracing::error!(
+                            "balance_non_root(balance_shallower_rightmost_pointer, parent_rightmost={}, rightmost={})",
                             rm,
                             right_page_id,
                         );
@@ -5038,7 +5055,8 @@ impl BTreeCursor {
                 }
 
                 if parent_contents.page_type().ok() != Some(page_type) {
-                    tracing::error!("balance_non_root(balance_shallower_parent_page_type, page_type={:?}, parent_page_type={:?})",
+                    tracing::error!(
+                        "balance_non_root(balance_shallower_parent_page_type, page_type={:?}, parent_page_type={:?})",
                         page_type,
                         parent_contents.page_type().ok()
                     );
@@ -5063,7 +5081,8 @@ impl BTreeCursor {
                     );
 
                     if cell_buf != cell_buf_in_array || cell_buf != parent_cell_buf {
-                        tracing::error!("balance_non_root(balance_shallower_cell_not_found_debug, page_id={}, cell_in_cell_array_idx={})",
+                        tracing::error!(
+                            "balance_non_root(balance_shallower_cell_not_found_debug, page_id={}, cell_in_cell_array_idx={})",
                             page.get().id(),
                             parent_cell_idx,
                         );
@@ -5077,7 +5096,8 @@ impl BTreeCursor {
                 if cell_divider_idx == parent_contents.cell_count()
                     && right_page_id != page.get().id() as u32
                 {
-                    tracing::error!("balance_non_root(cell_divider_right_pointer, should point to {}, but points to {})",
+                    tracing::error!(
+                        "balance_non_root(cell_divider_right_pointer, should point to {}, but points to {})",
                         page.get().id(),
                         right_page_id
                     );
@@ -5090,12 +5110,13 @@ impl BTreeCursor {
                     if overflow_cell.index == cell_divider_idx {
                         let left_pointer = read_u32(&overflow_cell.payload, 0);
                         if left_pointer != page.get().id() as u32 {
-                            tracing::error!("balance_non_root(cell_divider_left_pointer_overflow, should point to page_id={}, but points to {}, divider_cell={}, overflow_cells_parent={})",
-                        page.get().id(),
-                        left_pointer,
-                        page_idx,
-                        parent_contents.overflow_cells.len()
-                    );
+                            tracing::error!(
+                                "balance_non_root(cell_divider_left_pointer_overflow, should point to page_id={}, but points to {}, divider_cell={}, overflow_cells_parent={})",
+                                page.get().id(),
+                                left_pointer,
+                                page_idx,
+                                parent_contents.overflow_cells.len()
+                            );
                             valid = false;
                         }
                         was_overflow = true;
@@ -5116,7 +5137,8 @@ impl BTreeCursor {
                     .unwrap();
                 let cell_left_pointer = read_u32(&parent_buf[cell_start..cell_start + cell_len], 0);
                 if cell_left_pointer != page.get().id() as u32 {
-                    tracing::error!("balance_non_root(cell_divider_left_pointer, should point to page_id={}, but points to {}, divider_cell={}, overflow_cells_parent={})",
+                    tracing::error!(
+                        "balance_non_root(cell_divider_left_pointer, should point to page_id={}, but points to {}, divider_cell={}, overflow_cells_parent={})",
                         page.get().id(),
                         cell_left_pointer,
                         page_idx,
@@ -5155,7 +5177,8 @@ impl BTreeCursor {
                         _ => unreachable!(),
                     };
                     if rowid_parent != rowid {
-                        tracing::error!("balance_non_root(cell_divider_rowid, page_id={}, cell_divider_idx={}, rowid_parent={}, rowid={})",
+                        tracing::error!(
+                            "balance_non_root(cell_divider_rowid, page_id={}, cell_divider_idx={}, rowid_parent={}, rowid={})",
                             page.get().id(),
                             cell_divider_idx,
                             rowid_parent,
@@ -5170,7 +5193,8 @@ impl BTreeCursor {
                         if overflow_cell.index == cell_divider_idx {
                             let left_pointer = read_u32(&overflow_cell.payload, 0);
                             if left_pointer != page.get().id() as u32 {
-                                tracing::error!("balance_non_root(cell_divider_divider_cell_overflow should point to page_id={}, but points to {}, divider_cell={}, overflow_cells_parent={})",
+                                tracing::error!(
+                                    "balance_non_root(cell_divider_divider_cell_overflow should point to page_id={}, but points to {}, divider_cell={}, overflow_cells_parent={})",
                                     page.get().id(),
                                     left_pointer,
                                     page_idx,
@@ -5198,12 +5222,13 @@ impl BTreeCursor {
                         0,
                     );
                     if left_pointer != page.get().id() as u32 {
-                        tracing::error!("balance_non_root(divider_cell_left_pointer_interior should point to page_id={}, but points to {}, divider_cell={}, overflow_cells_parent={})",
-                                    page.get().id(),
-                                    left_pointer,
-                                    page_idx,
-                                    parent_contents.overflow_cells.len()
-                                );
+                        tracing::error!(
+                            "balance_non_root(divider_cell_left_pointer_interior should point to page_id={}, but points to {}, divider_cell={}, overflow_cells_parent={})",
+                            page.get().id(),
+                            left_pointer,
+                            page_idx,
+                            parent_contents.overflow_cells.len()
+                        );
                         valid = false;
                     }
                     match page_type {
@@ -5211,7 +5236,8 @@ impl BTreeCursor {
                             let parent_cell_buf =
                                 &parent_buf[parent_cell_start..parent_cell_start + parent_cell_len];
                             if parent_cell_buf[4..] != cell_buf_in_array[4..] {
-                                tracing::error!("balance_non_root(cell_divider_cell, page_id={}, cell_divider_idx={})",
+                                tracing::error!(
+                                    "balance_non_root(cell_divider_cell, page_id={}, cell_divider_idx={})",
                                     page.get().id(),
                                     cell_divider_idx,
                                 );
@@ -5230,7 +5256,8 @@ impl BTreeCursor {
                                 && cell_buf_in_array[..parent_payload.len()] == *parent_payload
                                 && (cell_buf_in_array.len() == parent_payload.len() || padded);
                             if !matches {
-                                tracing::error!("balance_non_root(cell_divider_cell_index_leaf, page_id={}, cell_divider_idx={})",
+                                tracing::error!(
+                                    "balance_non_root(cell_divider_cell_index_leaf, page_id={}, cell_divider_idx={})",
                                     page.get().id(),
                                     cell_divider_idx,
                                 );
@@ -5983,7 +6010,7 @@ impl BTreeCursor {
                         return Err(LimboError::Corrupt(
                             "record needs overflow pages but has none".to_string(),
                         )
-                        .into())
+                        .into());
                     }
                 }
             };
@@ -8187,7 +8214,9 @@ impl BTreeCursor {
 
 #[derive(Debug, thiserror::Error)]
 pub enum IntegrityCheckError {
-    #[error("Cell {cell_idx} in page {page_id} is out of range. cell_range={cell_start}..{cell_end}, content_area={content_area}, usable_space={usable_space}")]
+    #[error(
+        "Cell {cell_idx} in page {page_id} is out of range. cell_range={cell_start}..{cell_end}, content_area={content_area}, usable_space={usable_space}"
+    )]
     CellOutOfRange {
         cell_idx: usize,
         page_id: i64,
@@ -8196,7 +8225,9 @@ pub enum IntegrityCheckError {
         content_area: usize,
         usable_space: usize,
     },
-    #[error("Cell {cell_idx} in page {page_id} extends out of page. cell_range={cell_start}..{cell_end}, content_area={content_area}, usable_space={usable_space}")]
+    #[error(
+        "Cell {cell_idx} in page {page_id} extends out of page. cell_range={cell_start}..{cell_end}, content_area={content_area}, usable_space={usable_space}"
+    )]
     CellOverflowsPage {
         cell_idx: usize,
         page_id: i64,
@@ -8205,7 +8236,9 @@ pub enum IntegrityCheckError {
         content_area: usize,
         usable_space: usize,
     },
-    #[error("Page {page_id} ({page_category:?}) cell {cell_idx} has rowid={rowid} in wrong order. Parent cell has parent_rowid={max_intkey} and next_rowid={next_rowid}")]
+    #[error(
+        "Page {page_id} ({page_category:?}) cell {cell_idx} has rowid={rowid} in wrong order. Parent cell has parent_rowid={max_intkey} and next_rowid={next_rowid}"
+    )]
     CellRowidOutOfRange {
         page_id: i64,
         page_category: PageCategory,
@@ -8214,7 +8247,9 @@ pub enum IntegrityCheckError {
         max_intkey: i64,
         next_rowid: i64,
     },
-    #[error("Page {page_id} is at different depth from another leaf page this_page_depth={this_page_depth}, other_page_depth={other_page_depth} ")]
+    #[error(
+        "Page {page_id} is at different depth from another leaf page this_page_depth={this_page_depth}, other_page_depth={other_page_depth} "
+    )]
     LeafDepthMismatch {
         page_id: i64,
         this_page_depth: usize,
@@ -8235,7 +8270,9 @@ pub enum IntegrityCheckError {
         size: usize,
         next: usize,
     },
-    #[error("Page {page_id} cell overlap detected at position={start} with previous_end={prev_end}. content_area={content_area}, is_free_block={is_free_block}")]
+    #[error(
+        "Page {page_id} cell overlap detected at position={start} with previous_end={prev_end}. content_area={content_area}, is_free_block={is_free_block}"
+    )]
     CellOverlap {
         page_id: i64,
         start: usize,
@@ -8249,7 +8286,9 @@ pub enum IntegrityCheckError {
         got: usize,
         expected: usize,
     },
-    #[error("Page {page_id} referenced multiple times (references={references:?}, page_category={page_category:?})")]
+    #[error(
+        "Page {page_id} referenced multiple times (references={references:?}, page_category={page_category:?})"
+    )]
     PageReferencedMultipleTimes {
         page_id: i64,
         references: crate::alloc::Vec<i64>,
@@ -10081,19 +10120,25 @@ fn free_cell_range(
         return_corrupt!("free_cell_range: minimum cell size is {CELL_SIZE_MIN}");
     }
     if unlikely(offset > usable_space.saturating_sub(CELL_SIZE_MIN)) {
-        return_corrupt!("free_cell_range: start offset beyond usable space: offset={offset} usable_space={usable_space}");
+        return_corrupt!(
+            "free_cell_range: start offset beyond usable space: offset={offset} usable_space={usable_space}"
+        );
     }
 
     let mut size = len;
     let mut end = offset + len;
     if unlikely(end > usable_space) {
-        return_corrupt!("free_cell_range: freed range extends beyond usable space: offset={offset} len={len} end={end} usable_space={usable_space}");
+        return_corrupt!(
+            "free_cell_range: freed range extends beyond usable space: offset={offset} len={len} end={end} usable_space={usable_space}"
+        );
     }
     let cur_content_area = page.cell_content_area() as usize;
     let first_block = page.first_freeblock() as usize;
     if first_block == 0 {
         if unlikely(offset < cur_content_area) {
-            return_corrupt!("free_cell_range: free block before content area: offset={offset} cell_content_area={cur_content_area}");
+            return_corrupt!(
+                "free_cell_range: free block before content area: offset={offset} cell_content_area={cur_content_area}"
+            );
         }
         if offset == cur_content_area {
             // if the freeblock list is empty and the freed range is exactly at the beginning of the content area,
@@ -10120,7 +10165,9 @@ fn free_cell_range(
 
     while let Some(next) = next_block {
         if unlikely(prev_block.is_some_and(|prev| next <= prev)) {
-            return_corrupt!("free_cell_range: freeblocks not in ascending order: next_block={next} prev_block={prev_block:?}");
+            return_corrupt!(
+                "free_cell_range: freeblocks not in ascending order: next_block={next} prev_block={prev_block:?}"
+            );
         }
         if next >= offset {
             break;
@@ -10135,7 +10182,9 @@ fn free_cell_range(
 
     if let Some(next) = next_block {
         if unlikely(next + CELL_SIZE_MIN > usable_space) {
-            return_corrupt!("free_cell_range: free block beyond usable space: next_block={next} usable_space={usable_space}");
+            return_corrupt!(
+                "free_cell_range: free block beyond usable space: next_block={next} usable_space={usable_space}"
+            );
         }
     }
     let mut removed_fragmentation = 0;
@@ -10147,13 +10196,17 @@ fn free_cell_range(
     if let Some(next) = next_block {
         if end + SINGLE_FRAGMENT_SIZE_MAX >= next {
             if unlikely(end > next) {
-                return_corrupt!("free_cell_range: freed range overlaps next freeblock: end={end} next_block={next}");
+                return_corrupt!(
+                    "free_cell_range: freed range overlaps next freeblock: end={end} next_block={next}"
+                );
             }
             removed_fragmentation = (next - end) as u8;
             let next_size = page.read_u16_no_offset(next + 2) as usize;
             end = next + next_size;
             if unlikely(end > usable_space) {
-                return_corrupt!("free_cell_range: coalesced block extends beyond page: offset={offset} len={len} end={end} usable_space={usable_space}");
+                return_corrupt!(
+                    "free_cell_range: coalesced block extends beyond page: offset={offset} len={len} end={end} usable_space={usable_space}"
+                );
             }
             size = end - offset;
             // Since we merged the two freeblocks, we need to update the next_block to the next freeblock in the list.
@@ -10184,20 +10237,26 @@ fn free_cell_range(
 
     let cur_frag_free_bytes = page.num_frag_free_bytes();
     if unlikely(removed_fragmentation > cur_frag_free_bytes) {
-        return_corrupt!("free_cell_range: invalid fragmentation count: removed_fragmentation={removed_fragmentation} num_frag_free_bytes={cur_frag_free_bytes}");
+        return_corrupt!(
+            "free_cell_range: invalid fragmentation count: removed_fragmentation={removed_fragmentation} num_frag_free_bytes={cur_frag_free_bytes}"
+        );
     }
     let frag = cur_frag_free_bytes - removed_fragmentation;
     page.write_fragmented_bytes_count(frag);
 
     if unlikely(offset < cur_content_area) {
-        return_corrupt!("free_cell_range: free block before content area: offset={offset} cell_content_area={cur_content_area}");
+        return_corrupt!(
+            "free_cell_range: free block before content area: offset={offset} cell_content_area={cur_content_area}"
+        );
     }
 
     // As above, if the freed range is exactly at the beginning of the content area, we are not creating a freeblock;
     // instead we are just extending the unallocated region.
     if offset == cur_content_area {
         if unlikely(prev_block.is_some_and(|prev| prev != first_block)) {
-            return_corrupt!("free_cell_range: invalid content area merge - freed range should have been merged with previous freeblock: prev={prev_block:?} first_block={first_block}");
+            return_corrupt!(
+                "free_cell_range: invalid content area merge - freed range should have been merged with previous freeblock: prev={prev_block:?} first_block={first_block}"
+            );
         }
         // If we get here, we are freeing data from the left end of the content area,
         // so we are extending the unallocated region instead of creating a freeblock.
@@ -10206,7 +10265,9 @@ fn free_cell_range(
         match next_block {
             Some(next) => {
                 if unlikely(next <= end) {
-                    return_corrupt!("free_cell_range: invalid content area merge - first freeblock should either be 0 or greater than the content area start: next_block={next} end={end}");
+                    return_corrupt!(
+                        "free_cell_range: invalid content area merge - first freeblock should either be 0 or greater than the content area start: next_block={next} end={end}"
+                    );
                 }
                 let next_u16: u16 = next
                     .try_into()
@@ -11423,36 +11484,36 @@ fn shift_pointers_left(page: &mut PageContent, cell_idx: usize) {
 
 #[cfg(test)]
 mod tests {
-    use rand::{rng, Rng, RngExt};
-    use rand_chacha::{rand_core::SeedableRng, ChaCha8Rng};
+    use rand::{Rng, RngExt, rng};
+    use rand_chacha::{ChaCha8Rng, rand_core::SeedableRng};
     use sorted_vec::SortedVec;
     use test_log::test;
 
     use super::*;
     use crate::schema::ident::Ident;
     use crate::{
-        io::{Buffer, MemoryIO, OpenFlags, IO},
+        BufferPool, CheckpointMode, Completion, IOContext, SyncMode, Wal, WalAutoActions, WalFile,
+        WalFileShared,
+        io::{Buffer, IO, MemoryIO, OpenFlags},
         schema::IndexColumn,
         storage::{
             database::DatabaseFile,
             page_cache::PageCache,
-            pager::{default_page1, SharedPagerState},
+            pager::{SharedPagerState, default_page1},
             sqlite3_ondisk::PageSize,
         },
         types::Text,
         vdbe::Register,
-        BufferPool, CheckpointMode, Completion, IOContext, SyncMode, Wal, WalAutoActions, WalFile,
-        WalFileShared,
     };
     use std::{mem::transmute, ops::Deref, sync::Arc};
 
     use crate::{
+        Page, Pager,
         storage::{
             btree::{compute_free_space, fill_cell_payload, payload_overflow_threshold_max},
             sqlite3_ondisk::{BTreeCell, PageContent, PageType, TableLeafCell},
         },
         types::Value,
-        Page, Pager,
     };
 
     use super::{btree_init_page, defragment_page, drop_cell, insert_into_cell};
@@ -11490,8 +11551,8 @@ mod tests {
     mod allocation_fault_repro {
         use super::*;
         use crate::alloc::{
-            current_allocation_site, AllocError, AllocationSite, ApiAllocator, BTreeAllocationSite,
-            Global, Layout, TursoAllocBackend,
+            AllocError, AllocationSite, ApiAllocator, BTreeAllocationSite, Global, Layout,
+            TursoAllocBackend, current_allocation_site,
         };
         use std::cell::Cell as StdCell;
         use std::ptr::NonNull;
@@ -12296,7 +12357,10 @@ mod tests {
             .io
             .block(|| pager.with_header(|header| header.freelist_pages.get()))
             .unwrap();
-        assert_eq!(freelist_after_overwrite, EXPECTED_OVERFLOW_PAGES, "Freelist count should be {EXPECTED_OVERFLOW_PAGES} after overwrite, was {freelist_after_overwrite}");
+        assert_eq!(
+            freelist_after_overwrite, EXPECTED_OVERFLOW_PAGES,
+            "Freelist count should be {EXPECTED_OVERFLOW_PAGES} after overwrite, was {freelist_after_overwrite}"
+        );
 
         // Verify the record was actually overwritten by reading it back
         run_until_done(
@@ -16764,13 +16828,13 @@ mod tests {
     mod property_tests {
         use std::collections::HashSet;
 
-        use quickcheck::{quickcheck, TestResult};
+        use quickcheck::{TestResult, quickcheck};
 
+        use crate::PageRef;
         use crate::storage::btree::{
             compute_free_space, defragment_page, drop_cell, insert_into_cell,
         };
-        use crate::storage::sqlite3_ondisk::{write_varint, PageContent, CELL_PTR_SIZE_BYTES};
-        use crate::PageRef;
+        use crate::storage::sqlite3_ondisk::{CELL_PTR_SIZE_BYTES, PageContent, write_varint};
 
         use super::get_page;
 

@@ -17,8 +17,8 @@ use turso_core::dialect::{BoundExpressions, SchemaStateRow};
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::Schema;
 use turso_core::{
-    CatalogApply, Insn, LimboError, LoadQuery, LoadStep, ProgramBuilder, Row, SchemaLoad, Value,
-    MAIN_DB_ID,
+    CatalogApply, Insn, LimboError, LoadQuery, LoadStep, MAIN_DB_ID, ProgramBuilder, Row,
+    SchemaLoad, Value,
 };
 use turso_pg_catalog::{CatalogTable, PgConstraint, PgEnum, PgNamespace, PgType};
 

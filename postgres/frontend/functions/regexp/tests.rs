@@ -8,9 +8,9 @@ use std::cell::Cell;
 use turso_core::LimboError;
 
 use super::*;
-use crate::functions::arrayfuncs::tests::out;
 use crate::functions::arrayfuncs::ArrayType;
-use crate::functions::call::{oid_function_call, Site};
+use crate::functions::arrayfuncs::tests::out;
+use crate::functions::call::{Site, oid_function_call};
 use crate::functions::pg_locale::tests::{PG_C_UTF8, PG_UNICODE_FAST};
 use crate::functions::pg_locale::{C_COLLATION_OID, DEFAULT_COLLATION_OID};
 use crate::functions::session::FixedSession;

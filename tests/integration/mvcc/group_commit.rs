@@ -1,4 +1,4 @@
-use super::checkpoint::{get_rows, FixedYieldInjector};
+use super::checkpoint::{FixedYieldInjector, get_rows};
 use super::test_db::MvccTestDbNoConn;
 use crate::mvcc::SqliteDialect;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -9,8 +9,8 @@ use turso_core::mvcc::database::CommitYieldPoint;
 use turso_core::mvcc::yield_hooks::YieldPointMarker;
 use turso_core::security::roles::SessionRole;
 use turso_core::{
-    Buffer, Clock, Completion, ConnectOpts, Connection, Database, File, LimboError, MemoryIO,
-    OpenFlags, Result, Statement, StepResult, SyncMode, Value, IO,
+    Buffer, Clock, Completion, ConnectOpts, Connection, Database, File, IO, LimboError, MemoryIO,
+    OpenFlags, Result, Statement, StepResult, SyncMode, Value,
 };
 
 fn pragma_int(conn: &Arc<Connection>, query: &str) -> i64 {
@@ -646,7 +646,7 @@ fn step_until_done(stmt: &mut Statement) {
 fn failed_log_tx_for_dropped_waiter_does_not_stall_later_commits() {
     use std::sync::Mutex;
     use turso_core::mvcc::persistent_storage::DurableStorage;
-    use turso_core::{DatabaseOpts, OpenFlags, OpenOptions, IO};
+    use turso_core::{DatabaseOpts, IO, OpenFlags, OpenOptions};
 
     use super::busy_log_storage::BusyOnLogTxStorage;
 

@@ -84,7 +84,7 @@ pub fn generate(errcodes: &str, raised: &str) -> Result<String, String> {
             _ => {
                 return Err(format!(
                     "errcodes.txt line {number}: not an error code: {line}"
-                ))
+                ));
             }
         };
         let is_sqlstate = sqlstate.len() == 5
@@ -171,8 +171,11 @@ mod tests {
         .unwrap();
         assert!(code.contains("// Class 22 - Data Exception\n"));
         assert!(code.contains("pub const ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE: &str = \"22003\";\n"));
-        assert!(code
-            .contains("pub const ERRCODE_SEQUENCE_GENERATOR_LIMIT_EXCEEDED: &str = \"2200H\";\n"));
+        assert!(
+            code.contains(
+                "pub const ERRCODE_SEQUENCE_GENERATOR_LIMIT_EXCEEDED: &str = \"2200H\";\n"
+            )
+        );
     }
 
     #[test]

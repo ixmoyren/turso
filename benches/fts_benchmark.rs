@@ -11,13 +11,13 @@
 //! Run with: cargo bench --bench fts_benchmark --features fts
 
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
+use criterion::{BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main};
 use turso_core::NamespaceId;
 use turso_sqlite::SqliteDialect;
 
 #[cfg(feature = "codspeed")]
 use codspeed_criterion_compat::{
-    criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion,
+    BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main,
 };
 
 use std::sync::Arc;
@@ -32,7 +32,7 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 #[cfg(not(feature = "codspeed"))]
 macro_rules! iter_custom_or_iter {
-    ($b:expr, |$iters:ident| $body:block) => {
+    ($b:expr_2021, |$iters:ident| $body:block) => {
         $b.iter_custom(|$iters| $body)
     };
 }
@@ -756,10 +756,10 @@ fn setup_fts_fragmented_db(
 #[cfg(feature = "test_helper")]
 #[turso_macros::codspeed_criterion_benchmark]
 fn bench_fts_searcher_cache(criterion: &mut Criterion) {
-    use turso_core::index_method::{
-        fts::set_fts_retained_cache_bytes_for_test, IndexMethodContext,
-    };
     use turso_core::IOResult;
+    use turso_core::index_method::{
+        IndexMethodContext, fts::set_fts_retained_cache_bytes_for_test,
+    };
 
     let mut group = criterion.benchmark_group("FTS Searcher Cache");
     for budget in [1, 192 * 1024 * 1024] {
@@ -845,7 +845,10 @@ fn bench_fts_searcher_cache(criterion: &mut Criterion) {
             assert_eq!(loads, 0);
             assert!(after.cached_bytes.unwrap() < budget);
         }
-        eprintln!("budget={budget} rows=3000 segments=3 retained_bytes={} queries=10 segment_loads={loads} searcher_hits={hits}", after.cached_bytes.unwrap());
+        eprintln!(
+            "budget={budget} rows=3000 segments=3 retained_bytes={} queries=10 segment_loads={loads} searcher_hits={hits}",
+            after.cached_bytes.unwrap()
+        );
         group.bench_function(BenchmarkId::new("3000_rows_3_segments", budget), |b| {
             b.iter(|| check_fts_searcher_cache_query(&conn, &db));
         });

@@ -19,7 +19,7 @@
 
 use turso_core::{LimboError, Result};
 
-use crate::functions::stack_depth::{check_stack_depth, StackDepthGuard};
+use crate::functions::stack_depth::{StackDepthGuard, check_stack_depth};
 
 /// `JsonTokenType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

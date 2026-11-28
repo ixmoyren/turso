@@ -6,8 +6,9 @@ use crate::ast::{self, Grantee, Privilege, RoleSpec};
 use crate::dialect::{Dialect, SchemaStateRow};
 use crate::schema::{StoredBindFailure, UnbuiltViewsAndIndexes};
 use crate::{
+    Connection, LimboError, MAIN_DB_ID, Result, SymbolTable, Value,
     namespace::{NamespaceId, NamespaceRef},
-    schema::{load::LoadStep, BTreeTable, Index, Schema, UniqueSet},
+    schema::{BTreeTable, Index, Schema, UniqueSet, load::LoadStep},
     translate::{
         emitter::Resolver,
         schema::{
@@ -19,7 +20,6 @@ use crate::{
     util::renamed_automatic_index_name,
     vdbe::{builder::ProgramBuilder, insn::Insn},
     vtab::VirtualTable,
-    Connection, LimboError, Result, SymbolTable, Value, MAIN_DB_ID,
 };
 use std::{cell::Cell, sync::Arc};
 
@@ -227,7 +227,7 @@ impl<'a> CmdContext<'a> {
         mut default: ast::Expr,
         column: &crate::schema::Column,
     ) -> Result<()> {
-        use crate::translate::expr::{bind_column_default, DefaultBind};
+        use crate::translate::expr::{DefaultBind, bind_column_default};
         bind_column_default(&mut default, DefaultBind::Definition, column, self.resolver)
     }
 
@@ -856,11 +856,7 @@ impl AccessStatement<'_> {
 }
 
 fn grant_or_revoke(revoke: bool) -> &'static str {
-    if revoke {
-        "REVOKE"
-    } else {
-        "GRANT"
-    }
+    if revoke { "REVOKE" } else { "GRANT" }
 }
 
 /// A relation of the main database.

@@ -23,7 +23,7 @@ use crate::alloc::{TryReserveError, TursoFromIterator};
 use crate::translate::plan::BitSet;
 use crate::types::IOResultOr;
 use crate::types::{Extendable, NanPolicy, Text, ValueBlob};
-use crate::{turso_assert, turso_assert_ne, turso_debug_assert, Double};
+use crate::{Double, turso_assert, turso_assert_ne, turso_debug_assert};
 pub(crate) mod affinity;
 pub mod bloom_filter;
 pub mod builder;
@@ -40,10 +40,11 @@ pub mod value;
 #[allow(unused_imports)] // for benchmarks
 pub use crate::translate::collate::CollationSeq;
 use crate::{
+    ValueRef, WalAutoActions,
     alloc::{DynAllocator, TryClone},
     error::{ErrorAction, LimboError},
     function::FuncCtx,
-    mvcc::{database::CommitStateMachine, MvccClock},
+    mvcc::{MvccClock, database::CommitStateMachine},
     numeric::Numeric,
     return_if_io,
     schema::Trigger,
@@ -59,10 +60,9 @@ use crate::{
             VacuumIntoOpContext,
         },
         hash_table::HashTable,
-        metrics::{cursor_work, new_cursor_work_handle, CursorWorkHandle, StatementMetrics},
+        metrics::{CursorWorkHandle, StatementMetrics, cursor_work, new_cursor_work_handle},
         vacuum::VacuumInPlaceOpContext,
     },
-    ValueRef, WalAutoActions,
 };
 use smallvec::SmallVec;
 
@@ -71,6 +71,9 @@ use crate::ast::EqpFormat;
 use crate::json::JsonCacheCell;
 use crate::sync::RwLock;
 use crate::{
+    AtomicBool, CaptureDataChangesInfo, Connection, MvStore, Result, Statement, TransactionState,
+};
+use crate::{
     storage::pager::Pager,
     translate::plan::ResultSetColumn,
     types::{AggContext, Cursor, ImmutableRecord, RecordBuf, Value},
@@ -78,9 +81,6 @@ use crate::{
         builder::CursorType,
         insn::{ConstraintInfo, FkCount, Insn},
     },
-};
-use crate::{
-    AtomicBool, CaptureDataChangesInfo, Connection, MvStore, Result, Statement, TransactionState,
 };
 use branches::{mark_unlikely, unlikely};
 use builder::{CursorKey, QueryMode};
@@ -94,8 +94,8 @@ use crate::storage::sqlite3_ondisk::split_varint;
 use crate::vdbe::bloom_filter::BloomFilter;
 use crate::vdbe::rowset::RowSet;
 use explain::{
-    insn_to_row_with_comment, ExplainInfo, EXPLAIN_COLUMNS, EXPLAIN_QUERY_PLAN_COLUMNS,
-    EXPLAIN_QUERY_PLAN_JSON_COLUMNS,
+    EXPLAIN_COLUMNS, EXPLAIN_QUERY_PLAN_COLUMNS, EXPLAIN_QUERY_PLAN_JSON_COLUMNS, ExplainInfo,
+    insn_to_row_with_comment,
 };
 // The maps of ProgramState have keys that are register, cursor or instruction
 // numbers, and some opcodes read them for each row. SipHash, the hash of the
@@ -105,12 +105,12 @@ use std::{
     num::NonZero,
     ops::Deref,
     sync::{
-        atomic::{AtomicI64, Ordering},
         Arc,
+        atomic::{AtomicI64, Ordering},
     },
     task::Waker,
 };
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
 const MAX_CHECK_INTERVAL: u64 = 256;
 
@@ -5259,7 +5259,7 @@ fn decode_serial_type_into_register(
 mod tests {
     use super::*;
 
-    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::panic::{AssertUnwindSafe, catch_unwind};
 
     #[test]
     fn change_count_increment_matches_atomic_wraparound() {

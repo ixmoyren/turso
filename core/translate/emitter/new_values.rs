@@ -3,7 +3,7 @@ use std::num::NonZeroUsize;
 use crate::schema::{BTreeTable, ColumnLayout};
 use crate::vdbe::affinity::Affinity;
 use crate::vdbe::insn::Insn;
-use crate::{turso_assert, Arc, Result};
+use crate::{Arc, Result, turso_assert};
 
 use super::{ProgramBuilder, Resolver};
 

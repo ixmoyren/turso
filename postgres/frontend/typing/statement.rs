@@ -12,13 +12,13 @@ use turso_ast::{
 };
 use turso_pg_parser::errcodes;
 
+use crate::functions::INVALID_OID;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    format_type_be, get_typtype, type_is_rowtype, BOOLOID, INT8OID, TEXTOID, TYPTYPE_BASE,
-    TYPTYPE_DOMAIN, TYPTYPE_ENUM, TYPTYPE_MULTIRANGE, TYPTYPE_RANGE, UNKNOWNOID,
+    BOOLOID, INT8OID, TEXTOID, TYPTYPE_BASE, TYPTYPE_DOMAIN, TYPTYPE_ENUM, TYPTYPE_MULTIRANGE,
+    TYPTYPE_RANGE, UNKNOWNOID, format_type_be, get_typtype, type_is_rowtype,
 };
 use crate::functions::pg_locale::DEFAULT_COLLATION_OID;
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::Oid;
 use crate::typing::coerce::CoercionContext;
 use crate::typing::collate::CollationState;

@@ -8,20 +8,20 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
-use crate::functions::lsyscache::format_type_be;
 use crate::functions::EnumType;
+use crate::functions::lsyscache::format_type_be;
 use crate::typing::{Builtins, Catalog as _, Oid, TyperState};
 use turso_core::dialect::SchemaStateRow;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::{RelationKind, Schema, Table};
 use turso_core::security::roles::RoleId;
 use turso_core::{
-    ast, CatalogApply, CmdContext, Connection, Insn, LimboError, Numeric, ProgramBuilder, Value,
-    MAIN_DB_ID,
+    CatalogApply, CmdContext, Connection, Insn, LimboError, MAIN_DB_ID, Numeric, ProgramBuilder,
+    Value, ast,
 };
 use turso_pg_catalog::{
-    column_position, CatalogTable, PgConstraint, PgEnum, PgType, StoredRow, StoredValue,
-    PG_CATALOG_NAMESPACE, PG_PROC,
+    CatalogTable, PG_CATALOG_NAMESPACE, PG_PROC, PgConstraint, PgEnum, PgType, StoredRow,
+    StoredValue, column_position,
 };
 use turso_pg_parser::errcodes::{
     ERRCODE_DATATYPE_MISMATCH, ERRCODE_DEPENDENT_OBJECTS_STILL_EXIST, ERRCODE_DUPLICATE_OBJECT,
@@ -30,19 +30,19 @@ use turso_pg_parser::errcodes::{
     ERRCODE_READ_ONLY_SQL_TRANSACTION, ERRCODE_SYNTAX_ERROR, ERRCODE_UNDEFINED_OBJECT,
     ERRCODE_WRONG_OBJECT_TYPE,
 };
-use turso_pg_parser::type_stmt::{parse_type_statement, PgDomainElement, PgTypeName, PgTypeStmt};
+use turso_pg_parser::type_stmt::{PgDomainElement, PgTypeName, PgTypeStmt, parse_type_statement};
 
 use crate::attributes::ColumnNumbers;
 use crate::catalog_columns::PrintedRow;
 use crate::catalog_table::catalog;
-use crate::catalog_writer::{emit_stored_value, CatalogWriter, RowRegs};
+use crate::catalog_writer::{CatalogWriter, RowRegs, emit_stored_value};
 use crate::classes::{ClassCatalog, FIRST_NORMAL_OBJECT_ID};
 use crate::depends::{self, Address, Dependency, DependencyKind, ObjectAddress, Oid as DependOid};
 use crate::error::{dialect_error, sql_parse_error, sqlstate_error};
 use crate::namespace::acl::lookup_explicit_namespace;
 use crate::namespace::namespace_oid;
 use crate::oids::emit_allocate_oid;
-use crate::schema_state::{change_schema_state, emit_catalog_apply, schema_state, SchemaState};
+use crate::schema_state::{SchemaState, change_schema_state, emit_catalog_apply, schema_state};
 
 /// `NAMEDATALEN - 1`: the maximum bytes in a name or an enum label.
 const MAX_NAME_BYTES: usize = 63;
@@ -389,8 +389,12 @@ fn domain_constraint_from_row(
 
 fn label_from_row(row: &[Value]) -> turso_core::Result<(Oid, EnumLabel)> {
     let corrupt = || LimboError::Corrupt(format!("{} has an invalid row: {row:?}", PgEnum::NAME));
-    let [Value::Numeric(Numeric::Integer(oid)), Value::Numeric(Numeric::Integer(type_oid)), Value::Numeric(sort_order), Value::Text(label)] =
-        row
+    let [
+        Value::Numeric(Numeric::Integer(oid)),
+        Value::Numeric(Numeric::Integer(type_oid)),
+        Value::Numeric(sort_order),
+        Value::Text(label),
+    ] = row
     else {
         return Err(corrupt());
     };
@@ -1243,7 +1247,7 @@ fn emit_create_domain(
                 ERRCODE_DATATYPE_MISMATCH,
                 format!("\"{base_text}\" is not a valid base type for a domain"),
                 None,
-            ))
+            ));
         }
     }
     // FIXME(pg-domains): PostgreSQL accepts a domain over a domain, an array, a
@@ -1296,7 +1300,7 @@ fn emit_create_domain(
                     ERRCODE_SYNTAX_ERROR,
                     "multiple default expressions",
                     None,
-                ))
+                ));
             }
             PgDomainElement::Default { expression } => {
                 default_uses = Some(set_domain_default(ctx, namespace, &mut domain, expression)?)
@@ -1334,11 +1338,11 @@ fn emit_create_domain(
                     ERRCODE_INVALID_OBJECT_DEFINITION,
                     "check constraints for domains cannot be marked NO INHERIT",
                     None,
-                ))
+                ));
             }
             PgDomainElement::Check { .. } => {}
             PgDomainElement::Refused { sqlstate, message } => {
-                return Err(sqlstate_error(sqlstate, *message, None))
+                return Err(sqlstate_error(sqlstate, *message, None));
             }
         }
     }
@@ -1725,7 +1729,7 @@ fn emit_drop_types(
                         format_type(ctx.connection, state, oid)?
                     ),
                     None,
-                ))
+                ));
             }
         };
         check_owner(ctx.connection, ctx.schema, state, stored)?;

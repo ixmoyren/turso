@@ -2,7 +2,7 @@ use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
-use turso_core::{Clock, Completion, File, MonotonicInstant, WallClockInstant, IO};
+use turso_core::{Clock, Completion, File, IO, MonotonicInstant, WallClockInstant};
 
 pub struct NoopTask;
 
@@ -104,7 +104,7 @@ impl Default for Opfs {
 }
 
 #[link(wasm_import_module = "env")]
-extern "C" {
+unsafe extern "C" {
     fn lookup_file(path: *const u8, path_len: usize) -> i32;
     fn read(handle: i32, buffer: *mut u8, buffer_len: usize, offset: i32) -> i32;
     fn write(handle: i32, buffer: *const u8, buffer_len: usize, offset: i32) -> i32;

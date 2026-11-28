@@ -7,15 +7,15 @@
 use std::sync::Arc;
 
 use crate::functions::lsyscache::{
+    BYTEAOID, FLOAT8OID, INT2OID, INT4OID, INT8OID, TEXTOID, TYPTYPE_BASE, TYPTYPE_COMPOSITE,
+    TYPTYPE_DOMAIN, TYPTYPE_ENUM, TYPTYPE_MULTIRANGE, TYPTYPE_PSEUDO, TYPTYPE_RANGE,
     get_base_type_and_typmod, get_element_type, get_multirange_range, get_range_subtype,
-    get_type_io_param, get_typlen, lookup_rowtype_tupdesc, BYTEAOID, FLOAT8OID, INT2OID, INT4OID,
-    INT8OID, TEXTOID, TYPTYPE_BASE, TYPTYPE_COMPOSITE, TYPTYPE_DOMAIN, TYPTYPE_ENUM,
-    TYPTYPE_MULTIRANGE, TYPTYPE_PSEUDO, TYPTYPE_RANGE,
+    get_type_io_param, get_typlen, lookup_rowtype_tupdesc,
 };
 use crate::functions::session::Session;
-use crate::functions::{datum, oid_function_call, Site, INVALID_OID};
+use crate::functions::{INVALID_OID, Site, datum, oid_function_call};
 use crate::typing::{Builtins, Catalog as _, Oid};
-use turso_core::{ast, Connection, Result, Value};
+use turso_core::{Connection, Result, Value, ast};
 use turso_pg_catalog::PgProc;
 
 use crate::environment::{input_function_call, unsupported};

@@ -47,8 +47,8 @@
 
 use turso_core::schema::{Column, Schema};
 use turso_core::{
-    ast, CmpInsFlags, CollationSeq, Insn, LimboError, Numeric, ProgramBuilder, Result, Value,
-    WalkControl,
+    CmpInsFlags, CollationSeq, Insn, LimboError, Numeric, ProgramBuilder, Result, Value,
+    WalkControl, ast,
 };
 use turso_pg_catalog::{
     CatalogTable, PgAttrdef, PgClass, PgConstraint, PgDepend, PgNamespace, PgOperator, PgPolicy,
@@ -59,18 +59,18 @@ use std::sync::Arc;
 
 use turso_core::CatalogApply;
 
-use turso_core::schema::RelationKind;
 use turso_core::Connection;
+use turso_core::schema::RelationKind;
 use turso_pg_parser::errcodes::ERRCODE_DEPENDENT_OBJECTS_STILL_EXIST;
 
 use crate::attributes::{AttrNumber, ColumnNumbers};
 use crate::catalog_table::catalog;
-use crate::catalog_writer::{emit_int_new_reg, emit_skip_row_unless_equal, CatalogWriter};
+use crate::catalog_writer::{CatalogWriter, emit_int_new_reg, emit_skip_row_unless_equal};
 use crate::classes::RelationClass;
 use crate::error::dialect_error;
+use crate::functions::CatalogLookup as _;
 use crate::functions::lsyscache::TypeLookup as _;
 use crate::functions::lsyscache::{REGCLASSOID, REGPROCEDUREOID, REGPROCOID, REGTYPEOID};
-use crate::functions::CatalogLookup as _;
 use crate::schema_state::SchemaState;
 use crate::schema_state::{change_schema_state, emit_catalog_apply};
 use turso_core::dialect::DroppedRelation;
@@ -406,7 +406,14 @@ pub(crate) fn relation_and_owner(row: &[Value]) -> Result<(i64, SequenceOwner)> 
         _ => None,
     };
     (|| {
-        let [relation_oid, object_column, table_oid, column_number, letter] = row else {
+        let [
+            relation_oid,
+            object_column,
+            table_oid,
+            column_number,
+            letter,
+        ] = row
+        else {
             return None;
         };
         let owner = SequenceOwner {
@@ -488,8 +495,15 @@ impl DependCatalog {
             .iter()
             .map(|row| {
                 (|| {
-                    let [classid, objid, objsubid, refclassid, refobjid, refobjsubid, Value::Text(letter)] =
-                        row.as_slice()
+                    let [
+                        classid,
+                        objid,
+                        objsubid,
+                        refclassid,
+                        refobjid,
+                        refobjsubid,
+                        Value::Text(letter),
+                    ] = row.as_slice()
                     else {
                         return None;
                     };

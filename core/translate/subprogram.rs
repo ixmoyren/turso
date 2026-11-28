@@ -8,7 +8,7 @@
 use crate::alloc::DynBox;
 use crate::sync::Arc;
 use crate::translate::emitter::Resolver;
-use crate::translate::{build_program, ProgramBuilder};
+use crate::translate::{ProgramBuilder, build_program};
 use crate::vdbe::insn::{Insn, Subprogram};
 use crate::vdbe::{BranchOffset, PreparedProgram};
 use crate::{Connection, Result};

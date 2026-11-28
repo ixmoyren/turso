@@ -1,8 +1,8 @@
 use super::convert::{bits_of_1bit, dense_to_1bit};
 use crate::{
+    LimboError, Result, ValueBlob,
     alloc::{TursoAllocExt, TursoTryWithCapacityExt, TursoVecExt},
     vector::vector_types::{Vector, VectorType},
-    LimboError, Result, ValueBlob,
 };
 
 pub(in crate::vector) fn vector_to_text(vector: &Vector) -> String {

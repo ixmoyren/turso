@@ -2,7 +2,7 @@
 //! the reference server.
 
 use super::*;
-use crate::functions::call::{oid_function_call, Site};
+use crate::functions::call::{Site, oid_function_call};
 use crate::functions::session::FixedSession;
 use crate::functions::tests::{call, i, row_of, run};
 
@@ -655,18 +655,42 @@ fn convert() {
 /// `select convert_from(b, src)`.
 const CONVERT_FROM: &[(&str, &str, &str)] = &[
     ("61c3a9", "UTF8", "OK aé"),
-    ("61ff", "UTF8", "22021 invalid byte sequence for encoding \"UTF8\": 0xff"),
-    ("6100", "UTF8", "22021 invalid byte sequence for encoding \"UTF8\": 0x00"),
+    (
+        "61ff",
+        "UTF8",
+        "22021 invalid byte sequence for encoding \"UTF8\": 0xff",
+    ),
+    (
+        "6100",
+        "UTF8",
+        "22021 invalid byte sequence for encoding \"UTF8\": 0x00",
+    ),
     ("", "UTF8", "OK "),
     ("61c3a9", "SQL_ASCII", "OK aé"),
-    ("61ff", "SQL_ASCII", "22021 invalid byte sequence for encoding \"UTF8\": 0xff"),
-    ("6100", "SQL_ASCII", "22021 invalid byte sequence for encoding \"SQL_ASCII\": 0x00"),
+    (
+        "61ff",
+        "SQL_ASCII",
+        "22021 invalid byte sequence for encoding \"UTF8\": 0xff",
+    ),
+    (
+        "6100",
+        "SQL_ASCII",
+        "22021 invalid byte sequence for encoding \"SQL_ASCII\": 0x00",
+    ),
     ("e9", "LATIN1", "OK é"),
     ("61", "LATIN1", "OK a"),
     ("", "LATIN1", "OK "),
     ("61", "nope", "22023 invalid source encoding name \"nope\""),
-    ("a1", "EUC_JP", "22021 invalid byte sequence for encoding \"EUC_JP\": 0xa1"),
-    ("61", "MULE_INTERNAL", "42883 default conversion function for encoding \"MULE_INTERNAL\" to \"UTF8\" does not exist"),
+    (
+        "a1",
+        "EUC_JP",
+        "22021 invalid byte sequence for encoding \"EUC_JP\": 0xa1",
+    ),
+    (
+        "61",
+        "MULE_INTERNAL",
+        "42883 default conversion function for encoding \"MULE_INTERNAL\" to \"UTF8\" does not exist",
+    ),
 ];
 
 #[test]
@@ -694,9 +718,17 @@ const CONVERT_TO: &[(&str, &str, &str)] = &[
     ("aé", "LATIN1", "OK \\x61e9"),
     ("a", "LATIN1", "OK \\x61"),
     ("", "LATIN1", "OK \\x"),
-    ("a", "nope", "22023 invalid destination encoding name \"nope\""),
+    (
+        "a",
+        "nope",
+        "22023 invalid destination encoding name \"nope\"",
+    ),
     ("aé", "GB18030", "OK \\x61a8a6"),
-    ("€", "LATIN1", "22P05 character with byte sequence 0xe2 0x82 0xac in encoding \"UTF8\" has no equivalent in encoding \"LATIN1\""),
+    (
+        "€",
+        "LATIN1",
+        "22P05 character with byte sequence 0xe2 0x82 0xac in encoding \"UTF8\" has no equivalent in encoding \"LATIN1\"",
+    ),
 ];
 
 #[test]

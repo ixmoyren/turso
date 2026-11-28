@@ -1,4 +1,4 @@
-use crate::common::{query_output_texts, TempDatabase};
+use crate::common::{TempDatabase, query_output_texts};
 use turso_core::{Numeric, StepResult, Value};
 
 #[test]
@@ -165,12 +165,14 @@ fn test_postgres_access_share_lock_requires_transaction_at_execution(db: TempDat
 #[turso_macros::test(mvcc)]
 fn test_postgres_rejects_unsupported_transaction_commands(db: TempDatabase) {
     let conn = db.connect_postgres();
-    assert!(conn
-        .prepare("SET TRANSACTION SNAPSHOT '00000003-0000001B-1'")
-        .is_err());
-    assert!(conn
-        .prepare("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
-        .is_err());
+    assert!(
+        conn.prepare("SET TRANSACTION SNAPSHOT '00000003-0000001B-1'")
+            .is_err()
+    );
+    assert!(
+        conn.prepare("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+            .is_err()
+    );
 }
 
 #[turso_macros::test(mvcc)]
@@ -4712,9 +4714,11 @@ fn test_postgres_oid_param_is_read_as_oid(db: TempDatabase) {
         count("SELECT count(*) FROM t WHERE o > $1", Value::from_i64(-1)).unwrap(),
         none
     );
-    assert!(count(
-        "SELECT count(*) FROM t WHERE o = $1",
-        Value::from_i64(4294967296)
-    )
-    .is_err());
+    assert!(
+        count(
+            "SELECT count(*) FROM t WHERE o = $1",
+            Value::from_i64(4294967296)
+        )
+        .is_err()
+    );
 }

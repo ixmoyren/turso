@@ -36,11 +36,7 @@ fn insert_or_delete_cost(c_prev: u8, c: u8, c_next: u8) -> i32 {
 
     let class_c_prev = character_class(c_prev, c_prev);
     if class_c == class_c_prev {
-        if class_c == CCLASS_VOWEL {
-            15
-        } else {
-            50
-        }
+        if class_c == CCLASS_VOWEL { 15 } else { 50 }
     } else {
         // Any other character insertion or deletion
         100

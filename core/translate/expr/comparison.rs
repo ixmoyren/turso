@@ -13,14 +13,14 @@ use super::{
 use crate::ast;
 use crate::dialect::{DialectTyper, KeyRequirement, Strategy};
 use crate::translate::collate::{
-    comparison_collation, dialect_key_collation, in_list_collation, key_order_collation,
-    CollationSeq,
+    CollationSeq, comparison_collation, dialect_key_collation, in_list_collation,
+    key_order_collation,
 };
 use crate::translate::expr_context::{ExprContext, ExprProperties};
 use crate::translate::optimizer::constraints::{BinaryExprSide, ConstraintOperator};
 use crate::translate::plan::is_non_null_literal;
 use crate::vdbe::affinity::Affinity;
-use crate::{turso_assert_eq, Result};
+use crate::{Result, turso_assert_eq};
 
 /// A term that compares two values, or a value with each value of a list.
 #[derive(Clone, Copy)]
@@ -479,8 +479,8 @@ fn decide_once(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::translate::plan::TableReferences;
     use crate::translate::Resolver;
+    use crate::translate::plan::TableReferences;
 
     fn number(text: &str) -> Box<ast::Expr> {
         Box::new(ast::Expr::Literal(ast::Literal::Numeric(text.into())))

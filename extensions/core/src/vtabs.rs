@@ -1,6 +1,6 @@
-use crate::{types::StepResult, ExtResult, ResultCode, Value};
+use crate::{ExtResult, ResultCode, Value, types::StepResult};
 use std::{
-    ffi::{c_char, c_void, CStr, CString},
+    ffi::{CStr, CString, c_char, c_void},
     num::NonZeroUsize,
     sync::Arc,
 };

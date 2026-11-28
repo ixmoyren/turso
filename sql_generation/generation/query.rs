@@ -1,7 +1,7 @@
 use crate::generation::generated_expr::extract_column_refs;
 use crate::generation::{
-    gen_random_text, pick_index, pick_unique, Arbitrary, ArbitraryFrom, ArbitrarySized,
-    GenerationContext, InsertOpts,
+    Arbitrary, ArbitraryFrom, ArbitrarySized, GenerationContext, InsertOpts, gen_random_text,
+    pick_index, pick_unique,
 };
 use crate::model::query::alter_table::{AlterTable, AlterTableType, AlterTableTypeDiscriminants};
 use crate::model::query::predicate::Predicate;
@@ -18,9 +18,9 @@ use crate::model::table::{
     Column, ColumnType, Index, JoinType, JoinedTable, Name, SimValue, Table, TableContext,
 };
 use indexmap::IndexSet;
-use rand::seq::IndexedRandom;
 use rand::RngExt;
-use turso_core::alloc::{TursoSliceExt, ALLOC_ERR_MSG};
+use rand::seq::IndexedRandom;
+use turso_core::alloc::{ALLOC_ERR_MSG, TursoSliceExt};
 use turso_core::ast::{ColumnConstraint, Expr, SortOrder};
 
 use super::{backtrack, pick};

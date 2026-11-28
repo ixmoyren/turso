@@ -4,13 +4,13 @@
 //! the inner value.
 
 use proc_macro2::{Span, TokenStream, TokenTree};
-use quote::{format_ident, quote, ToTokens};
+use quote::{ToTokens, format_ident, quote};
 use std::collections::HashSet;
 use syn::parse::{Parse, ParseStream};
 use syn::visit_mut::{self, VisitMut};
 use syn::{
-    braced, Expr, FnArg, GenericParam, Ident, ImplItem, ItemImpl, ItemTrait, Lifetime, LitStr,
-    Path, ReturnType, Signature, Token, TraitItem, TraitItemFn, Type,
+    Expr, FnArg, GenericParam, Ident, ImplItem, ItemImpl, ItemTrait, Lifetime, LitStr, Path,
+    ReturnType, Signature, Token, TraitItem, TraitItemFn, Type, braced,
 };
 
 pub(crate) fn delegatable(attr: TokenStream, item: TokenStream) -> TokenStream {

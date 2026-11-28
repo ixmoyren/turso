@@ -2,12 +2,12 @@
 
 //! Port of the lookup helpers of lsyscache.c that [crate::functions::lsyscache] does not have.
 
+use crate::functions::INVALID_OID;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_extended, get_array_type, get_base_element_type,
-    get_element_type, get_type_io_param, type_or_domain_type_relid, FORMAT_TYPE_TYPEMOD_GIVEN,
+    FORMAT_TYPE_TYPEMOD_GIVEN, existing_type_row, format_type_extended, get_array_type,
+    get_base_element_type, get_element_type, get_type_io_param, type_or_domain_type_relid,
 };
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::{Oid, OperatorRow, ProcRow, TypeRow};
 use crate::typing::oids::*;
 use crate::typing::typer::TyperState;

@@ -1,5 +1,5 @@
 use crate::queued_io::{QueuedIo, QueuedIoOpKind};
-use std::sync::{atomic::Ordering, Arc};
+use std::sync::{Arc, atomic::Ordering};
 use turso_core::{
     ConnectOpts, Connection, Database, DatabaseOpts, OpenFlags, SessionRole, StepResult,
 };
@@ -166,7 +166,7 @@ fn reindex_write_fault_rolls_back_without_emptying_index() -> anyhow::Result<()>
 /// the caller kept the corruption it was trying to repair.
 #[test]
 fn reindex_by_index_name_repairs_even_when_the_name_is_a_locale() {
-    use crate::common::{limbo_exec_rows, TempDatabase};
+    use crate::common::{TempDatabase, limbo_exec_rows};
     use rusqlite::types::Value;
 
     let db = TempDatabase::new_empty();

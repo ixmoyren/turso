@@ -2866,7 +2866,7 @@ impl WriteSql for crate::Typed {
             }
             Typed::CaseTest { ty, .. } => return s.text(&format!("casetest::t{}", ty.id.0)),
             Typed::CoerceToDomainValue { ty, .. } => {
-                return s.text(&format!("domainvalue::t{}", ty.id.0))
+                return s.text(&format!("domainvalue::t{}", ty.id.0));
             }
             Typed::SqlValueFunction { function, .. } => return s.text(&format!("{function:?}")),
             Typed::Func { function, .. } => format!("f{}", function.0),

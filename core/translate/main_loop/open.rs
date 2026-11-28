@@ -1,12 +1,12 @@
 use super::*;
 use crate::translate::main_loop::{
-    conditions::{place_terms, LoopConditionEmitter},
+    conditions::{LoopConditionEmitter, place_terms},
     hash::HashProbeSetupEmitter,
 };
 use crate::translate::{
     main_loop::close::AutoIndexBuild,
     plan::{self, SubqueryEvalPhase},
-    subquery::{materialized_from_clause_subquery_storage, MaterializedFromClauseSubqueryStorage},
+    subquery::{MaterializedFromClauseSubqueryStorage, materialized_from_clause_subquery_storage},
 };
 
 /// Load the materialized subquery columns that the parent query uses.

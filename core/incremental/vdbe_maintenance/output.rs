@@ -1,5 +1,5 @@
 use super::plan::OperatorStateDef;
-use super::stream::{open_ephemeral_delta, ArrangementHandle, DeltaIdentity, EphemeralDelta};
+use super::stream::{ArrangementHandle, DeltaIdentity, EphemeralDelta, open_ephemeral_delta};
 use crate::incremental::dag;
 use crate::schema::BTreeTable;
 use crate::sync::Arc;

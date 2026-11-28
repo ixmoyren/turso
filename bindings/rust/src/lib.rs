@@ -48,12 +48,12 @@ pub mod sync;
 
 pub use batch::{BatchResult, BatchStatement, IntoBatchStatement};
 pub use connection::Connection;
-use turso_sdk_kit::rsapi::TursoError;
 pub use turso_sdk_kit::IoBackend;
+use turso_sdk_kit::rsapi::TursoError;
 pub use value::Value;
 
-pub use params::params_from_iter;
 pub use params::IntoParams;
+pub use params::params_from_iter;
 
 use std::fmt::Debug;
 use std::future::Future;

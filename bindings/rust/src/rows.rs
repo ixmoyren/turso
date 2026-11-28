@@ -1,5 +1,5 @@
 use crate::{
-    assert_send_sync, connection::ConnectionOperationGuard, Column, Error, Result, Statement, Value,
+    Column, Error, Result, Statement, Value, assert_send_sync, connection::ConnectionOperationGuard,
 };
 use std::fmt::Debug;
 use std::future::Future;

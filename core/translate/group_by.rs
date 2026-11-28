@@ -4,14 +4,14 @@ use crate::translate::expr_context::ExprContext;
 
 use super::{
     emitter::TranslateCtx,
-    expr::{translate_condition_expr, translate_expr, ConditionMetadata},
+    expr::{ConditionMetadata, translate_condition_expr, translate_expr},
     plan::{Distinctness, GroupBy, SelectPlan, SubqueryEvalPhase, SubqueryOrigin},
     result_row::emit_select_result,
 };
 use crate::translate::{
     aggregation::{
-        contains_aggregate, emit_aggregate_final, emit_aggregate_step, AggArgumentSource,
-        BareColumnRowCheck,
+        AggArgumentSource, BareColumnRowCheck, contains_aggregate, emit_aggregate_final,
+        emit_aggregate_step,
     },
     expression_index::selected_expression_index,
     order_by::EmitOrderBy,
@@ -20,20 +20,19 @@ use crate::translate::{
 };
 use crate::translate::{
     emitter::Resolver,
-    expr::{walk_expr, WalkControl},
+    expr::{WalkControl, walk_expr},
     optimizer::Optimizable,
 };
 use crate::{
-    emit_explain,
+    Result, emit_explain,
     schema::PseudoCursorType,
     translate::collate::CollationSeq,
     util::exprs_are_equivalent,
     vdbe::{
+        BranchOffset,
         builder::{CursorType, ProgramBuilder},
         insn::{Insn, SorterOpenData},
-        BranchOffset,
     },
-    Result,
 };
 use crate::{translate::plan::ResultSetColumn, types::KeyInfo};
 

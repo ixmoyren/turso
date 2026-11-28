@@ -6,23 +6,24 @@ use crate::translate::collate::CollationSeq;
 use crate::translate::expr::{emit_stored_column, emit_table_column};
 use crate::vdbe::builder::SelfTableContext;
 use crate::{
+    HashSet,
     schema::{BTreeTable, Index, Schema, Table},
     translate::{
         emitter::Resolver,
         expr::{
-            bound_to_table, translate_check_constraint_jumps, translate_condition_expr,
-            translate_expr_no_constant_opt, ConditionMetadata, NoConstantOptReason,
+            ConditionMetadata, NoConstantOptReason, bound_to_table,
+            translate_check_constraint_jumps, translate_condition_expr,
+            translate_expr_no_constant_opt,
         },
         plan::{ColumnUsedMask, IterationDirection, JoinedTable, Operation, Scan, TableReferences},
     },
     vdbe::{
+        BranchOffset, CursorID,
         builder::{CursorKey, CursorType, ProgramBuilder},
         insn::{CmpInsFlags, Insn, IntegrityCkData},
-        BranchOffset, CursorID,
     },
-    HashSet,
 };
-use crate::{types::StrictType, Result};
+use crate::{Result, types::StrictType};
 use compact_str::CompactString;
 
 /// Maximum number of errors to report with integrity check. If we exceed this number we will

@@ -1,6 +1,6 @@
 use core_tester::common::{
-    limbo_exec_rows, maybe_setup_tracing, rng_from_time_or_env, sqlite_exec_rows, TempDatabase,
-    TempDatabaseBuilder,
+    TempDatabase, TempDatabaseBuilder, limbo_exec_rows, maybe_setup_tracing, rng_from_time_or_env,
+    sqlite_exec_rows,
 };
 use rand::RngExt;
 use rand_chacha::ChaCha8Rng;

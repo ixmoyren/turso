@@ -247,11 +247,7 @@ mod tests {
 
         let callback: BusyHandlerCallback = Box::new(move |count| {
             counts_clone.lock().unwrap().push(count);
-            if count < 5 {
-                1
-            } else {
-                0
-            }
+            if count < 5 { 1 } else { 0 }
         });
 
         let handler = BusyHandler::Custom { callback };

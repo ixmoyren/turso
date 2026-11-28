@@ -3,8 +3,8 @@
 use shuttle::scheduler::{PctScheduler, RandomScheduler, Schedule, Scheduler, Task, TaskId};
 use shuttle::sync::Barrier;
 use turso::Builder;
-use turso_stress::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use turso_stress::sync::Arc;
+use turso_stress::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
 fn shuttle_config() -> shuttle::Config {
     turso_stress::shuttle_config()

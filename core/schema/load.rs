@@ -11,7 +11,7 @@ use crate::statement::StatementOrigin;
 use crate::sync::Arc;
 use crate::types::{IOResult, IOResultOr};
 use crate::vdbe::Row;
-use crate::{turso_assert, LimboError, Result, Statement};
+use crate::{LimboError, Result, Statement, turso_assert};
 use std::collections::VecDeque;
 
 /// One part of reading a schema from the database file. A step runs
@@ -657,8 +657,8 @@ mod tests {
     use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::namespace::NamespaceId;
     use crate::security::roles::SessionRole;
-    use crate::sync::atomic::{AtomicBool, Ordering};
     use crate::sync::Mutex;
+    use crate::sync::atomic::{AtomicBool, Ordering};
     use crate::util::IOExt;
     use crate::{ConnectOpts, Database, DatabaseOpts, MemoryIO, OpenOptions};
 

@@ -11,15 +11,15 @@ use turso_pg_parser::errcodes;
 
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    format_type_be, get_typtype, type_is_rowtype, CSTRINGOID, INT8OID, RECORDARRAYOID, RECORDOID,
-    TYPTYPE_COMPOSITE, TYPTYPE_DOMAIN, TYPTYPE_PSEUDO,
+    CSTRINGOID, INT8OID, RECORDARRAYOID, RECORDOID, TYPTYPE_COMPOSITE, TYPTYPE_DOMAIN,
+    TYPTYPE_PSEUDO, format_type_be, get_typtype, type_is_rowtype,
 };
 use crate::typing::catalog::{Oid, ProcRow};
 use crate::typing::nodes::{as_typed, dialect_type};
 use crate::typing::oids::*;
 use crate::typing::typer::StatementTyperState;
-use turso_core::dialect::ExprClauseKind;
 use turso_core::Result;
+use turso_core::dialect::ExprClauseKind;
 
 /// The argument modes (OUT, INOUT, TABLE) whose arguments are result columns.
 const OUTPUT_ARGUMENT_MODES: [char; 3] = ['o', 'b', 't'];

@@ -290,8 +290,8 @@ pub fn rename_column_refs_in_expr(expr: &mut Expr, from: &str, to: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rand::rngs::StdRng;
     use rand::SeedableRng;
+    use rand::rngs::StdRng;
 
     #[test]
     fn test_extract_column_refs() {

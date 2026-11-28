@@ -1,4 +1,4 @@
-use crate::common::{compute_dbhash, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, compute_dbhash};
 use std::sync::Arc;
 use tempfile::TempDir;
 use turso_core::Connection;

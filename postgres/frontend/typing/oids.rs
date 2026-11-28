@@ -2,12 +2,12 @@
 //! functions do not. The shared ones are in [crate::functions::lsyscache]. A test checks
 //! each oid against the catalog.
 
+use crate::functions::INVALID_OID;
 use crate::functions::lsyscache::{
     ANYARRAYOID, ANYCOMPATIBLEARRAYOID, ANYCOMPATIBLEMULTIRANGEOID, ANYCOMPATIBLENONARRAYOID,
     ANYCOMPATIBLEOID, ANYCOMPATIBLERANGEOID, ANYELEMENTOID, ANYENUMOID, ANYMULTIRANGEOID,
     ANYNONARRAYOID, ANYRANGEOID,
 };
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::Oid;
 
 pub(super) const INT2ARRAYOID: Oid = 1005;
@@ -68,9 +68,9 @@ pub(super) fn is_polymorphic_type(typid: Oid) -> bool {
 mod tests {
     use super::*;
     use crate::functions::lsyscache::{
-        BTORDER_PROC, BTREE_AM_OID, BT_EQUAL_STRATEGY_NUMBER, BT_GREATER_EQUAL_STRATEGY_NUMBER,
-        BT_GREATER_STRATEGY_NUMBER, BT_LESS_EQUAL_STRATEGY_NUMBER, BT_LESS_STRATEGY_NUMBER,
-        HASHSTANDARD_PROC, HASH_AM_OID, HT_EQUAL_STRATEGY_NUMBER, INT4OID, TEXTARRAYOID,
+        BT_EQUAL_STRATEGY_NUMBER, BT_GREATER_EQUAL_STRATEGY_NUMBER, BT_GREATER_STRATEGY_NUMBER,
+        BT_LESS_EQUAL_STRATEGY_NUMBER, BT_LESS_STRATEGY_NUMBER, BTORDER_PROC, BTREE_AM_OID,
+        HASH_AM_OID, HASHSTANDARD_PROC, HT_EQUAL_STRATEGY_NUMBER, INT4OID, TEXTARRAYOID,
     };
     use crate::functions::pg_locale::{C_COLLATION_OID, DEFAULT_COLLATION_OID};
     use crate::typing::builtins::Builtins;

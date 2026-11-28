@@ -13,12 +13,12 @@
 
 use turso_core::{LimboError, Value};
 
-use turso_pg_catalog::{PgProc, PG_AGGREGATE, PG_PROC};
+use turso_pg_catalog::{PG_AGGREGATE, PG_PROC, PgProc};
 
-use super::{check_float8_array, float8in_internal, FLOAT8OID};
+use super::{FLOAT8OID, check_float8_array, float8in_internal};
 use crate::functions::arrayfuncs::tests::{array, out};
-use crate::functions::arrayfuncs::{construct_array, ArrayType};
-use crate::functions::call::{oid_function_call, Site};
+use crate::functions::arrayfuncs::{ArrayType, construct_array};
+use crate::functions::call::{Site, oid_function_call};
 use crate::functions::datum;
 use crate::functions::session::FixedSession;
 use crate::functions::tests::{call, error_of, row_of, run};

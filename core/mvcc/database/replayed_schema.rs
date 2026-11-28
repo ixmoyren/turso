@@ -7,13 +7,13 @@
 //! [Schema] of the database one time, after the last transaction.
 
 use super::{LogicalClock, MVTableId, MvStore, RowVersionAllocator, SQLITE_SCHEMA_MVCC_TABLE_ID};
-use crate::dialect::catalog::StateRows;
 use crate::dialect::SchemaStateRow;
+use crate::dialect::catalog::StateRows;
 use crate::mvcc::index_layouts::IndexLayouts;
 use crate::mvcc::persistent_storage::logical_log::{IndexOpKind, ParsedOp};
-use crate::mvcc::sqlite_schema_row::{state_table_root_pages, SqliteSchemaRow};
-use crate::schema::ident::IdentRules;
+use crate::mvcc::sqlite_schema_row::{SqliteSchemaRow, state_table_root_pages};
 use crate::schema::Schema;
+use crate::schema::ident::IdentRules;
 use crate::sync::Arc;
 use crate::types::{ImmutableRecord, ImmutableRecordRef, IndexInfo};
 use crate::util::normalize_ident;

@@ -1,10 +1,10 @@
-use crate::common::{limbo_exec_rows, TempDatabase};
-use turso_core::io::MemoryIO;
+use crate::common::{TempDatabase, limbo_exec_rows};
+use turso_core::DatabaseOpts;
 use turso_core::io::IO;
+use turso_core::io::MemoryIO;
 use turso_core::security::roles::SessionRole;
 use turso_core::storage::sqlite3_ondisk::PageSize;
 use turso_core::sync::Arc;
-use turso_core::DatabaseOpts;
 use turso_sqlite::SqliteDialect;
 
 #[test]

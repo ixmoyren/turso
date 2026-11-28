@@ -7,50 +7,49 @@ use crate::dialect::{DependentObject, ScalarFuncContext, StatementTimes};
 use crate::error::{ErrorAction, SQLITE_CONSTRAINT_UNIQUE};
 use crate::function::{AccumulatorFunc, AlterTableFunc, WindowFunc};
 use crate::io::TempFile;
+use crate::mvcc::MvccClock;
 use crate::mvcc::cursor::{MvccCursorType, NextRowidResult};
 use crate::mvcc::database::{
     BootstrapState, CheckpointReadLockState, CheckpointStateMachine, TxID,
 };
-use crate::mvcc::MvccClock;
-use crate::namespace::{mangle_name, NamespaceId, NamespaceRef};
+use crate::namespace::{NamespaceId, NamespaceRef, mangle_name};
 use crate::numeric::Numeric;
 use crate::schema::alter_table::{
-    rename_identifiers, rewrite_check_expr_table_refs,
+    RewrittenView, rename_identifiers, rewrite_check_expr_table_refs,
     rewrite_column_level_fk_parent_columns_if_needed, rewrite_column_references_if_needed,
     rewrite_fk_parent_cols_if_self_ref, rewrite_fk_parent_table_if_needed,
     rewrite_inline_col_fk_target_if_needed, rewrite_select_namespace_table_refs,
     rewrite_select_table_refs, rewrite_trigger_table_refs, rewrite_view_sql_for_column_rename,
-    RewrittenView,
 };
 use crate::schema::ident::{Ident, IdentRules};
-use crate::schema::{ForeignKey, Index, Schema, Table, EXPR_INDEX_SENTINEL, SCHEMA_TABLE_NAME};
+use crate::schema::{EXPR_INDEX_SENTINEL, ForeignKey, Index, SCHEMA_TABLE_NAME, Schema, Table};
 use crate::security::permission::{Action, Object, PermissionDenied};
 use crate::state_machine::StateMachine;
 use crate::storage::btree::{
-    integrity_check, CursorStep, CursorTrait, IntegrityCheckError, IntegrityCheckState, KeptRead,
-    PageCategory,
+    CursorStep, CursorTrait, IntegrityCheckError, IntegrityCheckState, KeptRead, PageCategory,
+    integrity_check,
 };
 use crate::storage::database::DatabaseFile;
 use crate::storage::encryption::CipherMode;
 use crate::storage::journal_mode;
 use crate::storage::page_cache::PageCache;
 use crate::storage::pager::{
-    default_page1, CreateBTreeFlags, PageRef, SavepointResult, SharedPagerState,
+    CreateBTreeFlags, PageRef, SavepointResult, SharedPagerState, default_page1,
 };
 use crate::storage::sqlite3_ondisk::{DatabaseHeader, PageSize, RawVersion};
 use crate::translate::collate::CollationSeq;
 use crate::types::IOResultOr;
 use crate::types::{
-    compare_immutable, compare_immutable_iter, compare_record, AsValueRef, Extendable,
-    IOCompletions, IOResult, ImmutableRecord, SeekResult, Text,
+    AsValueRef, Extendable, IOCompletions, IOResult, ImmutableRecord, SeekResult, Text,
+    compare_immutable, compare_immutable_iter, compare_record,
 };
 use crate::types::{StorageClass, StrictType};
 use crate::util::{escape_sql_string_literal, normalize_ident, trim_ascii_whitespace};
 use crate::vdbe::affinity::{
-    apply_numeric_affinity, real_to_i64, try_for_float, Affinity, NumericParseResult, ParsedNumber,
+    Affinity, NumericParseResult, ParsedNumber, apply_numeric_affinity, real_to_i64, try_for_float,
 };
 use crate::vdbe::hash_table::{
-    HashEntry, HashInsertResult, HashTable, HashTableConfig, PendingHashInsert, DEFAULT_MEM_BUDGET,
+    DEFAULT_MEM_BUDGET, HashEntry, HashInsertResult, HashTable, HashTableConfig, PendingHashInsert,
 };
 use crate::vdbe::insn::{
     AlterColumnData, ConstraintInfo, FkCounterKind, HaltAction, InsertFlags, Subprogram,
@@ -59,14 +58,19 @@ use crate::vdbe::metrics::HashJoinMetrics;
 use crate::vdbe::vacuum::VacuumInPlaceOpContext;
 use crate::vdbe::value::ComparisonOp;
 use crate::vdbe::{
-    record_column_type, registers_to_ref_values, DeferredSeekState, DialectArrayLoop, EndStatement,
-    OpHashBuildState, OpHashProbeState, StepResult, TxnCleanup, VacuumOpState, WriteBaseline,
+    DeferredSeekState, DialectArrayLoop, EndStatement, OpHashBuildState, OpHashProbeState,
+    StepResult, TxnCleanup, VacuumOpState, WriteBaseline, record_column_type,
+    registers_to_ref_values,
 };
 use crate::vector::{
-    vector1bit, vector32, vector32_sparse, vector64, vector8, vector_concat, vector_distance_cos,
-    vector_distance_dot, vector_distance_jaccard, vector_distance_l2, vector_extract, vector_slice,
+    vector_concat, vector_distance_cos, vector_distance_dot, vector_distance_jaccard,
+    vector_distance_l2, vector_extract, vector_slice, vector1bit, vector8, vector32,
+    vector32_sparse, vector64,
 };
 use crate::{
+    CaptureDataChangesInfo, CdcVersion, CheckpointMode, Clock, Completion, ConnectOpts, Connection,
+    Database, DatabaseStorage, Double, IOExt, MAIN_DB_ID, MvCursor, OpenFlags, QueryMode,
+    Statement, TransactionState, ValueRef, WalAutoActions, WallClockInstant,
     connection::Row,
     get_cursor, info, is_attached_db,
     storage::wal::CheckpointResult,
@@ -77,9 +81,6 @@ use crate::{
         builder::CursorType,
         insn::{IdxInsertFlags, Insn, SavepointOp},
     },
-    CaptureDataChangesInfo, CdcVersion, CheckpointMode, Clock, Completion, ConnectOpts, Connection,
-    Database, DatabaseStorage, Double, IOExt, MvCursor, OpenFlags, QueryMode, Statement,
-    TransactionState, ValueRef, WalAutoActions, WallClockInstant, MAIN_DB_ID,
 };
 use crate::{
     error::{
@@ -97,7 +98,7 @@ use std::any::Any;
 use std::str::FromStr;
 use std::{
     cell::Cell,
-    sync::{atomic::Ordering, Arc},
+    sync::{Arc, atomic::Ordering},
 };
 use turso_macros::turso_debug_assert;
 
@@ -145,31 +146,31 @@ impl OpenedBTree {
 }
 
 use super::{
+    CommitState,
     insn::{
         AddSequenceData, AggStepData, ClearBtreeCount, Cookie, IntegrityCkData, IvmSumKind,
         RegisterOrLiteral, SorterOpenData,
     },
-    CommitState,
 };
 use crate::ast::{self, ForeignKeyClause, Name, QualifiedName};
 use crate::sync::RwLock;
 
 use super::sorter::Sorter;
 use crate::vdbe::vacuum::{
-    mirror_symbols, reject_unsupported_vacuum_auto_vacuum_mode, vacuum_target_build_step,
-    vacuum_target_opts_from_source, VacuumDbHeaderMeta, VacuumTargetBuildConfig,
-    VacuumTargetBuildContext,
+    VacuumDbHeaderMeta, VacuumTargetBuildConfig, VacuumTargetBuildContext, mirror_symbols,
+    reject_unsupported_vacuum_auto_vacuum_mode, vacuum_target_build_step,
+    vacuum_target_opts_from_source,
 };
 
 #[cfg(feature = "json")]
 use crate::{
-    function::JsonFunc, json, json::append_dbtype_as_jsonb, json::ensure_blob_arg_is_jsonb,
-    json::get_json, json::is_json_valid, json::json_array, json::json_array_length,
-    json::json_arrow_extract, json::json_arrow_shift_extract, json::json_edit,
-    json::json_error_position, json::json_extract, json::json_from_raw_bytes_agg,
-    json::json_object, json::json_patch, json::json_quote, json::json_remove, json::json_type,
-    json::jsonb, json::raw_jsonb_element_len, json::Conv, json::OutputVariant,
-    json::PathOperationMode, vdbe::value::sqlite_text_prefix,
+    function::JsonFunc, json, json::Conv, json::OutputVariant, json::PathOperationMode,
+    json::append_dbtype_as_jsonb, json::ensure_blob_arg_is_jsonb, json::get_json,
+    json::is_json_valid, json::json_array, json::json_array_length, json::json_arrow_extract,
+    json::json_arrow_shift_extract, json::json_edit, json::json_error_position, json::json_extract,
+    json::json_from_raw_bytes_agg, json::json_object, json::json_patch, json::json_quote,
+    json::json_remove, json::json_type, json::jsonb, json::raw_jsonb_element_len,
+    vdbe::value::sqlite_text_prefix,
 };
 
 use super::{Program, ProgramState, Register};
@@ -178,7 +179,7 @@ use super::{Program, ProgramState, Register};
 use crate::connection::resolve_ext_path;
 use crate::security::roles::SessionRole;
 use crate::vdbe::builder::CursorTypeExt;
-use crate::{must_be_btree_cursor, ConstraintKind, ConstraintViolation, MvStore, Pager, Result};
+use crate::{ConstraintKind, ConstraintViolation, MvStore, Pager, Result, must_be_btree_cursor};
 
 type MvccCheckpointStateMachine = CheckpointStateMachine<MvccClock, DynAllocator>;
 
@@ -7233,8 +7234,13 @@ fn update_agg_payload(
             if matches!(arg, Value::Null) {
                 return Ok(());
             }
-            let [acc, count_slot, first_separator_len_slot, separator_lengths_slot, ..] =
-                payload.as_mut_slice()
+            let [
+                acc,
+                count_slot,
+                first_separator_len_slot,
+                separator_lengths_slot,
+                ..,
+            ] = payload.as_mut_slice()
             else {
                 unreachable!("GroupConcat payload is initialized with four slots");
             };
@@ -8691,7 +8697,13 @@ fn inverse_agg_payload(func: &AggFunc, arg: Value, payload: &mut [Value]) -> Res
             if matches!(arg, Value::Null) {
                 return Ok(());
             }
-            let [acc, count_slot, first_separator_len_slot, separator_lengths_slot, ..] = payload
+            let [
+                acc,
+                count_slot,
+                first_separator_len_slot,
+                separator_lengths_slot,
+                ..,
+            ] = payload
             else {
                 unreachable!("GroupConcat payload is initialized with four slots");
             };
@@ -8836,7 +8848,14 @@ pub(super) fn op_agg_step(
                         match (arg, payload.as_mut_slice()) {
                             (
                                 Numeric::Integer(arg),
-                                [Value::Numeric(Numeric::Integer(acc)), _, Value::Numeric(Numeric::Integer(0)), _, Value::Numeric(Numeric::Integer(count)), ..],
+                                [
+                                    Value::Numeric(Numeric::Integer(acc)),
+                                    _,
+                                    Value::Numeric(Numeric::Integer(0)),
+                                    _,
+                                    Value::Numeric(Numeric::Integer(count)),
+                                    ..,
+                                ],
                             ) => {
                                 if let (Some(sum), Some(rows)) =
                                     (acc.checked_add(arg), count.checked_add(1))
@@ -8849,7 +8868,14 @@ pub(super) fn op_agg_step(
                             }
                             (
                                 Numeric::Float(arg),
-                                [Value::Numeric(Numeric::Float(acc)), Value::Numeric(Numeric::Float(r_err)), Value::Numeric(Numeric::Integer(1)), Value::Numeric(Numeric::Integer(ovrfl)), Value::Numeric(Numeric::Integer(count)), ..],
+                                [
+                                    Value::Numeric(Numeric::Float(acc)),
+                                    Value::Numeric(Numeric::Float(r_err)),
+                                    Value::Numeric(Numeric::Integer(1)),
+                                    Value::Numeric(Numeric::Integer(ovrfl)),
+                                    Value::Numeric(Numeric::Integer(count)),
+                                    ..,
+                                ],
                             ) => {
                                 if let (Some((sum, err)), Some(rows)) = (
                                     kbn_step_finite(*acc, *r_err, f64::from(arg)),
@@ -8865,7 +8891,14 @@ pub(super) fn op_agg_step(
                             }
                             (
                                 Numeric::Integer(arg),
-                                [Value::Numeric(Numeric::Float(acc)), Value::Numeric(Numeric::Float(r_err)), _, _, Value::Numeric(Numeric::Integer(count)), ..],
+                                [
+                                    Value::Numeric(Numeric::Float(acc)),
+                                    Value::Numeric(Numeric::Float(r_err)),
+                                    _,
+                                    _,
+                                    Value::Numeric(Numeric::Integer(count)),
+                                    ..,
+                                ],
                             ) if arg.unsigned_abs() < KBN_EXACT_INTEGER_LIMIT => {
                                 if let (Some((sum, err)), Some(rows)) = (
                                     kbn_step_finite(*acc, *r_err, arg as f64),
@@ -8895,8 +8928,12 @@ pub(super) fn op_agg_step(
                     if let (Some(arg), Some(AggContext::Builtin(payload))) =
                         (arg, state.registers.aggregate_mut(data.acc_reg))
                     {
-                        if let [Value::Numeric(Numeric::Float(acc)), Value::Numeric(Numeric::Float(r_err)), Value::Numeric(Numeric::Integer(count)), ..] =
-                            payload.as_mut_slice()
+                        if let [
+                            Value::Numeric(Numeric::Float(acc)),
+                            Value::Numeric(Numeric::Float(r_err)),
+                            Value::Numeric(Numeric::Integer(count)),
+                            ..,
+                        ] = payload.as_mut_slice()
                         {
                             if let (Some((sum, err)), Some(rows)) =
                                 (kbn_step_finite(*acc, *r_err, arg), count.checked_add(1))
@@ -9043,11 +9080,7 @@ fn step_min_max(
     }
     let better = matches!(best, Value::Null) || {
         let order = collation.compare(arg.as_ref(), best.as_ref());
-        if is_max {
-            order.is_gt()
-        } else {
-            order.is_lt()
-        }
+        if is_max { order.is_gt() } else { order.is_lt() }
     };
     if better {
         best.try_clone_from(arg)?;
@@ -15537,11 +15570,7 @@ pub(super) fn op_is_true(
         // For non-NULL, optionally invert the boolean result
         Some(is_truthy) => {
             let result = if is_truthy { 1 } else { 0 };
-            if *invert {
-                1 - result
-            } else {
-                result
-            }
+            if *invert { 1 - result } else { result }
         }
     };
     state.registers.set_int(*dest, final_result);
@@ -20091,7 +20120,7 @@ mod tests {
     use crate::translate::collate::CollationSeq;
     use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts};
     use crate::vdbe::{BranchOffset, PrepareContext};
-    use crate::{MemoryIO, IO};
+    use crate::{IO, MemoryIO};
 
     /// A weighted step must leave the same exact total as the weighted sum
     /// computed in 128-bit arithmetic, including when the i64 part wraps.

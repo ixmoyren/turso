@@ -1,4 +1,4 @@
-use divan::{black_box, AllocProfiler};
+use divan::{AllocProfiler, black_box};
 use mimalloc::MiMalloc;
 use turso_benches::Bencher;
 use turso_core::mvcc::database::{MVTableId, Row, RowID, RowKey, RowVersion, TxTimestampOrID};

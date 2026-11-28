@@ -10,20 +10,20 @@ use turso_ast::{
 };
 use turso_pg_parser::errcodes;
 
+use crate::functions::INVALID_OID;
 use crate::functions::error::Report;
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_be, get_array_type, get_base_type, is_preferred_type, ANYOID,
-    RECORDOID, TYPCATEGORY_INVALID, UNKNOWNOID,
+    ANYOID, RECORDOID, TYPCATEGORY_INVALID, UNKNOWNOID, existing_type_row, format_type_be,
+    get_array_type, get_base_type, is_preferred_type,
 };
 use crate::functions::regproc::FUNC_MAX_ARGS;
 use crate::functions::ruleutils::{
     PROKIND_AGGREGATE, PROKIND_FUNCTION, PROKIND_PROCEDURE, PROKIND_WINDOW,
 };
 use crate::functions::session::split_constant_list;
-use crate::functions::INVALID_OID;
 use crate::typing::catalog::Oid;
 use crate::typing::coerce::{CoercionContext, CoercionPath};
-use crate::typing::namespace::{funcname_get_candidates, Candidate, QualifiedName};
+use crate::typing::namespace::{Candidate, QualifiedName, funcname_get_candidates};
 use crate::typing::nodes::{dialect_type, is_const, is_param, select_common_typmod, typed};
 use crate::typing::oids::*;
 use crate::typing::typer::{ParseState, TyperState};

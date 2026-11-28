@@ -19,14 +19,14 @@
 //!
 //! Run:  cargo bench -p turso_benches --bench wal_spill_benchmark
 
-use divan::{black_box, Bencher};
+use divan::{Bencher, black_box};
 use mimalloc::MiMalloc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 use turso_core::storage::sqlite3_ondisk::WAL_HEADER_SIZE;
 use turso_core::{
-    Buffer, Completion, ConnectOpts, Connection, Database, MemoryIO, OpenFlags, SessionRole,
-    Statement, IO,
+    Buffer, Completion, ConnectOpts, Connection, Database, IO, MemoryIO, OpenFlags, SessionRole,
+    Statement,
 };
 use turso_sqlite::SqliteDialect;
 

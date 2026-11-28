@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use crate::common::{limbo_exec_rows, sqlite_exec_rows};
-use turso_core::{ConnectOpts, Database, SessionRole, IO};
+use turso_core::{ConnectOpts, Database, IO, SessionRole};
 use turso_sqlite::SqliteDialect;
 
 fn memory_database(mvcc: bool) -> Arc<Database> {
@@ -304,9 +304,11 @@ fn mvcc_checkpoint_activity_does_not_disturb_a_failing_transaction() {
             .execute(format!("INSERT INTO t VALUES ({i})"))
             .unwrap();
     }
-    assert!(conn1
-        .execute("INSERT INTO t VALUES (abs(-9223372036854775808))")
-        .is_err());
+    assert!(
+        conn1
+            .execute("INSERT INTO t VALUES (abs(-9223372036854775808))")
+            .is_err()
+    );
     assert!(
         !conn1.get_auto_commit(),
         "the transaction must survive an ordinary error despite checkpoint activity"
@@ -333,9 +335,10 @@ fn error_in_materialized_view_maintenance_undoes_the_statement() {
         .unwrap();
     conn.execute("INSERT INTO t VALUES (1)").unwrap();
     conn.execute("BEGIN").unwrap();
-    assert!(conn
-        .execute("UPDATE t SET x = -9223372036854775808 WHERE rowid = 1")
-        .is_err());
+    assert!(
+        conn.execute("UPDATE t SET x = -9223372036854775808 WHERE rowid = 1")
+            .is_err()
+    );
     assert!(
         !conn.get_auto_commit(),
         "the transaction must survive the view-maintenance error"

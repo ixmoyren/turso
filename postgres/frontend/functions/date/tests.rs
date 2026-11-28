@@ -8,7 +8,7 @@ use super::*;
 use crate::functions::timestamp::tests::{
     check_calls, check_recv, function, in_zone_at, input, output, typmodin,
 };
-use crate::functions::{oid_function_call, FixedSession, Site};
+use crate::functions::{FixedSession, Site, oid_function_call};
 
 const DATEOID: u32 = 1082;
 const TIMEOID: u32 = 1083;

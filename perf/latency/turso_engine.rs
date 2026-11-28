@@ -1,8 +1,8 @@
 use crate::{Checkpoint, CheckpointMode, Config, Pacer, Run, Sample, TxnMode};
 use std::{
     sync::{
-        atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering},
         Arc, Barrier,
+        atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},

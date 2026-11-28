@@ -1,7 +1,7 @@
 use crate::types::IOResultOr;
 use crate::{
-    types::{IOCompletions, IOResult},
     Result,
+    types::{IOCompletions, IOResult},
 };
 
 pub enum TransitionResult<Result> {

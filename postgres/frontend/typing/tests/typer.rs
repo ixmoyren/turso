@@ -2530,11 +2530,8 @@ fn sql_functions() {
         "(op 551 177 23 0 0 (param 1 23 -1 0) (const 23 -1 0 \"1\"))"
     );
     assert_eq!(
-        t.strict_body(
-            &["int4"],
-            coalesce(vec![declared(1, ty("int4")), num("0")])
-        )
-        .unwrap(),
+        t.strict_body(&["int4"], coalesce(vec![declared(1, ty("int4")), num("0")]))
+            .unwrap(),
         "(case 23 0 - (when (notnull (param 1 23 -1 0)) (coalesce 23 0 (param 1 23 -1 0) (const 23 -1 0 \"0\"))) -)"
     );
     t.done();
@@ -2581,8 +2578,8 @@ fn type_names() {
 #[test]
 fn catalog_lookups() {
     use crate::typing::SearchPath;
-    use turso_ast::typed::OperatorFamily;
     use turso_ast::TypeId;
+    use turso_ast::typed::OperatorFamily;
     let t = T::new("catalog_lookups");
     let typer = t.typer();
     t.catalog(

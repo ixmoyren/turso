@@ -1,4 +1,20 @@
 use std::sync::Arc;
+use turso_core::ConnectOpts;
+use turso_core::Connection;
+use turso_core::Database;
+use turso_core::DatabaseOpts;
+use turso_core::Func;
+use turso_core::IO;
+use turso_core::IOResult;
+use turso_core::LimboError;
+use turso_core::MemoryIO;
+use turso_core::Numeric;
+use turso_core::OpenFlags;
+use turso_core::OpenOptions;
+use turso_core::Result;
+use turso_core::StatementStatusCounter;
+use turso_core::Value;
+use turso_core::ValueRef;
 use turso_core::ast::Cmd;
 use turso_core::ast::CreateTableBody;
 use turso_core::ast::Expr;
@@ -17,22 +33,6 @@ use turso_core::sync::atomic::AtomicUsize;
 use turso_core::sync::atomic::Ordering;
 use turso_core::types::IOResultOr;
 use turso_core::vdbe::Register;
-use turso_core::ConnectOpts;
-use turso_core::Connection;
-use turso_core::Database;
-use turso_core::DatabaseOpts;
-use turso_core::Func;
-use turso_core::IOResult;
-use turso_core::LimboError;
-use turso_core::MemoryIO;
-use turso_core::Numeric;
-use turso_core::OpenFlags;
-use turso_core::OpenOptions;
-use turso_core::Result;
-use turso_core::StatementStatusCounter;
-use turso_core::Value;
-use turso_core::ValueRef;
-use turso_core::IO;
 use turso_ext::ConstraintInfo;
 use turso_ext::ConstraintUsage;
 use turso_ext::IndexInfo;
@@ -1021,7 +1021,7 @@ impl Dialect for OwnTextDialect {
                 own.replacen(&format!(" {from} "), &format!(" {to} "), 1)
             }
             TableChange::RenameTable { .. } | TableChange::RenameColumn { .. } => {
-                return Ok(StoredRewrite::Unchanged)
+                return Ok(StoredRewrite::Unchanged);
             }
             TableChange::Alter { statement, .. } => {
                 let (_, column) = statement
@@ -1521,7 +1521,9 @@ fn mvcc_recovery_gives_each_stored_row_to_the_catalog_of_the_dialect() {
     // and then the schema after the last transaction.
     assert_eq!(
         notes,
-        ["build", "build", "table t", "index i", "build", "table t", "index i", "build"]
+        [
+            "build", "build", "table t", "index i", "build", "table t", "index i", "build"
+        ]
     );
     let mut stmt = conn
         .prepare("SELECT x FROM t INDEXED BY i ORDER BY x")
@@ -1930,9 +1932,10 @@ fn a_dialect_that_keeps_nan_stores_it_and_reads_it_back() {
         );
         assert!(first_column(&conn, "SELECT id FROM t WHERE x IS NULL").is_empty());
         assert!(first_column(&conn, "SELECT x FROM t WHERE id = 1")[0].is_nan());
-        assert!(conn
-            .execute(format!("INSERT INTO t VALUES (4, -{NAN})"))
-            .is_err());
+        assert!(
+            conn.execute(format!("INSERT INTO t VALUES (4, -{NAN})"))
+                .is_err()
+        );
         assert_eq!(
             first_column(&conn, "PRAGMA integrity_check"),
             [Value::build_text("ok")]
@@ -1974,10 +1977,14 @@ fn a_dialect_that_keeps_nan_sorts_and_groups_all_nans_alike() {
             .unwrap();
         }
         let rows = stmt.run_collect_rows().unwrap();
-        let all_rows = sql.contains("UNION ALL") && !sql.contains("DISTINCT") && !sql.contains("GROUP BY");
+        let all_rows =
+            sql.contains("UNION ALL") && !sql.contains("DISTINCT") && !sql.contains("GROUP BY");
         assert_eq!(rows.len(), if all_rows { 4 } else { 2 }, "{sql}: {rows:?}");
         assert_eq!(rows[0][0], Value::from_f64(f64::INFINITY), "{sql}");
-        assert!(rows[1..].iter().all(|row| row[0].is_nan()), "{sql}: {rows:?}");
+        assert!(
+            rows[1..].iter().all(|row| row[0].is_nan()),
+            "{sql}: {rows:?}"
+        );
     }
 }
 
@@ -1988,11 +1995,11 @@ mod typing {
     use super::*;
     use std::collections::HashMap;
     use std::sync::Mutex;
+    use turso_core::DialectError;
     use turso_core::ast::{
         self, CollationId, ColumnTypes, Datum, DialectType, FunctionId, Literal, Operator,
         OperatorId, TypeId, Typed, ValueType,
     };
-    use turso_core::DialectError;
 
     const UNKNOWN: TypeId = TypeId(705);
     /// Stored as an integer in the range of 4 bytes.
@@ -3206,7 +3213,7 @@ mod typing {
                     return Err(dialect_error(
                         "42P16",
                         format!("column \"{column}\" has the type {} of no column", other.0),
-                    ))
+                    ));
                 }
             };
             Ok(turso_core::dialect::DeclaredType {
@@ -3257,7 +3264,7 @@ mod typing {
                             KeyRequirement::Equality | KeyRequirement::RecursiveUnion => "equality",
                         },
                         type_name(other)
-                    )))
+                    )));
                 }
             };
             // ABSINT has no hash function.
@@ -3814,7 +3821,7 @@ mod typing {
                         "cannot cast type {} to {}",
                         type_name(source),
                         type_name(target)
-                    )))
+                    )));
                 }
             })
         }
@@ -3839,7 +3846,7 @@ mod typing {
                             return Err(type_error(format!(
                                 "could not find array type for data type {}",
                                 type_name(other)
-                            )))
+                            )));
                         }
                     };
                     let node = Typed::Array {
@@ -4116,7 +4123,7 @@ mod typing {
                     other => {
                         return Err(LimboError::NotSupported(format!(
                             "the test dialect does not type {other:?}"
-                        )))
+                        )));
                     }
                 },
                 // The dialect has no `<=`, so `x BETWEEN a AND b` is `NOT x < a AND NOT b < x`.
@@ -4280,7 +4287,7 @@ mod typing {
                 other => {
                     return Err(LimboError::NotSupported(format!(
                         "the test dialect does not type {other}"
-                    )))
+                    )));
                 }
             }
             Ok(())
@@ -4813,7 +4820,32 @@ fn typer_types_each_node_after_its_children_and_completes_each_clause() {
     );
     check(
         "SELECT b, count(*) FROM t WHERE a < 3 GROUP BY b HAVING count(*) = 1 ORDER BY b LIMIT 1 OFFSET 2",
-        &["type_node Column", "call count(*)", "finish Result", "type_node Column", "type_node Literal", "type_node Binary", "finish Condition { clause: \"WHERE\" }", "call count(*)", "finish Result", "type_node Literal", "type_node Binary", "finish Condition { clause: \"HAVING\" }", "type_node Column", "finish SortOrGroup", "type_node Column", "finish SortOrGroup", "type_node Literal", "finish LimitOffset { clause: \"LIMIT\" }", "type_node Literal", "finish LimitOffset { clause: \"OFFSET\" }", "finish Result", "finish Result", "finish_result_list Query 2", "finish_statement"],
+        &[
+            "type_node Column",
+            "call count(*)",
+            "finish Result",
+            "type_node Column",
+            "type_node Literal",
+            "type_node Binary",
+            "finish Condition { clause: \"WHERE\" }",
+            "call count(*)",
+            "finish Result",
+            "type_node Literal",
+            "type_node Binary",
+            "finish Condition { clause: \"HAVING\" }",
+            "type_node Column",
+            "finish SortOrGroup",
+            "type_node Column",
+            "finish SortOrGroup",
+            "type_node Literal",
+            "finish LimitOffset { clause: \"LIMIT\" }",
+            "type_node Literal",
+            "finish LimitOffset { clause: \"OFFSET\" }",
+            "finish Result",
+            "finish Result",
+            "finish_result_list Query 2",
+            "finish_statement",
+        ],
         None,
     );
     check(
@@ -5522,7 +5554,26 @@ fn typer_checks_the_columns_of_a_recursive_cte() {
     let check = |sql, hooks: &[&str], error| assert_typer_hooks(&dialect, &conn, sql, hooks, error);
     check(
         "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 5) SELECT n FROM r",
-        &["type_node Literal", "finish Result", "finish_result_list SetOperationArm 1", "type_node Column", "type_node Literal", "type_node Binary", "type_node Column", "type_node Literal", "type_node Binary", "finish Condition { clause: \"WHERE\" }", "finish Result", "finish_result_list SetOperationArm 1", "unify UnionAll integer, integer", "check_recursive_column r 0", "type_node Column", "finish Result", "finish_result_list Query 1", "finish_statement"],
+        &[
+            "type_node Literal",
+            "finish Result",
+            "finish_result_list SetOperationArm 1",
+            "type_node Column",
+            "type_node Literal",
+            "type_node Binary",
+            "type_node Column",
+            "type_node Literal",
+            "type_node Binary",
+            "finish Condition { clause: \"WHERE\" }",
+            "finish Result",
+            "finish_result_list SetOperationArm 1",
+            "unify UnionAll integer, integer",
+            "check_recursive_column r 0",
+            "type_node Column",
+            "finish Result",
+            "finish_result_list Query 1",
+            "finish_statement",
+        ],
         None,
     );
     check(
@@ -5540,8 +5591,19 @@ fn typer_checks_the_columns_of_a_recursive_cte() {
     );
     check(
         "WITH RECURSIVE r(n) AS (SELECT NULL UNION ALL SELECT a FROM t, r) SELECT n FROM r",
-        &["type_node Literal", "finish Result", "finish_result_list SetOperationArm 1", "type_node Column", "finish Result", "finish_result_list SetOperationArm 1", "unify UnionAll unknown, integer", "check_recursive_column r 0"],
-        Some("recursive query \"r\" column 1 has type text in non-recursive term but type integer overall"),
+        &[
+            "type_node Literal",
+            "finish Result",
+            "finish_result_list SetOperationArm 1",
+            "type_node Column",
+            "finish Result",
+            "finish_result_list SetOperationArm 1",
+            "unify UnionAll unknown, integer",
+            "check_recursive_column r 0",
+        ],
+        Some(
+            "recursive query \"r\" column 1 has type text in non-recursive term but type integer overall",
+        ),
     );
     check(
         "WITH RECURSIVE r(n) AS (SELECT 'x' UNION ALL SELECT n || 'y' FROM r) SELECT n FROM r",

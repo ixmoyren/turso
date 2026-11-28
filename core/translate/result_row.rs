@@ -1,13 +1,13 @@
 use crate::turso_assert_eq;
 use crate::{
+    Result,
     function::{AccumulatorFunc, AggFunc},
     translate::collate::CollationSeq,
     vdbe::{
-        builder::ProgramBuilder,
-        insn::{to_u32, AggStepData, IdxInsertFlags, InsertFlags, Insn},
         BranchOffset,
+        builder::ProgramBuilder,
+        insn::{AggStepData, IdxInsertFlags, InsertFlags, Insn, to_u32},
     },
-    Result,
 };
 use compact_str::CompactString;
 
@@ -15,7 +15,7 @@ use crate::ast;
 
 use super::{
     emitter::{LimitCtx, Resolver},
-    expr::{translate_expr, translate_expr_no_constant_opt, NoConstantOptReason},
+    expr::{NoConstantOptReason, translate_expr, translate_expr_no_constant_opt},
     expr_context::ExprContext,
     plan::{Distinctness, QueryDestination, RecursiveCteQueue, SelectPlan},
 };

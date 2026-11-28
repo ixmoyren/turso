@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use keywords::KEYWORDS;
 use turso_ext::{
-    register_extension, Connection, ConstraintInfo, ConstraintOp, ConstraintUsage, IndexInfo,
-    OrderByInfo, ResultCode, VTabCursor, VTabModule, VTabModuleDerive, VTable, Value,
+    Connection, ConstraintInfo, ConstraintOp, ConstraintUsage, IndexInfo, OrderByInfo, ResultCode,
+    VTabCursor, VTabModule, VTabModuleDerive, VTable, Value, register_extension,
 };
 
 register_extension! {
@@ -16,7 +16,7 @@ register_extension! {
 }
 
 macro_rules! extract_arg_text {
-    ($args:expr, $idx:expr) => {
+    ($args:expr_2021, $idx:expr_2021) => {
         $args
             .get($idx)
             .map(|v| v.to_text().unwrap_or(""))

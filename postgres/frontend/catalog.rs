@@ -1,12 +1,12 @@
-use crate::attributes::{index_column_type, index_expression_type, AttrNumber, ColumnNumbers};
+use crate::attributes::{AttrNumber, ColumnNumbers, index_column_type, index_expression_type};
 use crate::catalog_array::text_array_literal;
-use crate::catalog_columns::{relation_columns, typed_schema, ColumnInput};
+use crate::catalog_columns::{ColumnInput, relation_columns, typed_schema};
 use crate::depends::ExpressionUses;
 use crate::facts::POSTGRES_FACTS;
 use crate::namespace::acl::role_has_namespace_privilege;
 use crate::namespace::namespace_oid;
 use crate::roles::predefined::{predefined_role_by_oid, predefined_role_oid, predefined_roles};
-use crate::roles::{connection_roles, schema_roles, Role, RoleCatalog};
+use crate::roles::{Role, RoleCatalog, connection_roles, schema_roles};
 use crate::typing::Oid;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use serde::Deserialize;
@@ -16,20 +16,20 @@ use std::marker::PhantomData;
 use std::sync::{Arc, LazyLock};
 use turso_core::ast::{self, NullsOrder, SortOrder};
 use turso_core::schema::{ColumnTyping, ForeignKeyTargetProblem, RelationKind};
+use turso_core::{AnalyzedExpression, Dependent, DependentObject};
 use turso_core::{
+    Connection, Dialect, DialectChecks, DialectError, Func, IOResult, LimboError, MAIN_DB_ID,
+    NamespaceId, NamespaceRef, OpenOptions, Register, Result, ScalarFunc, Value, WalkControl,
     dialect::{
-        ClauseKind, DialectFacts, DialectTyper, ExistsQuery, ResultAliases, ScalarFuncContext,
-        StoredNames, StoredRewrite, TableChange, Visibility, POSTGRES_TABLE_SQL_PREFIX,
+        ClauseKind, DialectFacts, DialectTyper, ExistsQuery, POSTGRES_TABLE_SQL_PREFIX,
+        ResultAliases, ScalarFuncContext, StoredNames, StoredRewrite, TableChange, Visibility,
     },
     native_ext::{VirtualTable, VirtualTableCursor, VirtualTableModule},
     schema::{BTreeTable, ForeignKey, Index, IndexColumn, Schema, Table, UniqueSet},
     security::policy::RowPolicy,
     security::roles::RoleId,
-    walk_expr, Connection, Dialect, DialectChecks, DialectError, Func, IOResult, LimboError,
-    NamespaceId, NamespaceRef, OpenOptions, Register, Result, ScalarFunc, Value, WalkControl,
-    MAIN_DB_ID,
+    walk_expr,
 };
-use turso_core::{AnalyzedExpression, Dependent, DependentObject};
 use turso_ext::{ConstraintInfo, IndexInfo, OrderByInfo, ResultCode, VTabKind};
 use turso_pg_catalog::{CatalogTable, PgDatabase, PgType};
 use turso_pg_parser::errcodes::{
@@ -41,7 +41,7 @@ use turso_pg_parser::errcodes::{
 use turso_pg_parser::quote_identifier;
 
 use crate::error::{not_supported, sql_parse_error, sqlstate_error, sqlstate_error_with_hint};
-use crate::ruleutils::{print_stored_expression, PrintMode};
+use crate::ruleutils::{PrintMode, print_stored_expression};
 
 use turso_pg_parser::translator::BOOTSTRAP_SUPERUSER_NAME;
 pub use turso_pg_parser::translator::{
@@ -948,7 +948,7 @@ impl DialectChecks for PostgresDialect {
                         ERRCODE_INVALID_COLUMN_REFERENCE,
                         format!("argument of {} must not contain variables", clauses[i]),
                         None,
-                    ))
+                    ));
                 }
                 turso_core::dialect::RowCountColumn::OfEnclosingQuery => {
                     enclosing_column_in = enclosing_column_in.or(Some(clauses[i]));
@@ -1790,7 +1790,7 @@ impl SnapshotRows for InformationSchemaColumnPrivilegesTable {
     const ESTIMATED_ROWS: u32 = 1000;
 
     fn load_rows(conn: &Connection) -> Vec<Vec<Value>> {
-        use crate::acl::{Acl, Privileges, PUBLIC_OID};
+        use crate::acl::{Acl, PUBLIC_OID, Privileges};
         /// The privileges that a column can have, with the names the view gives them.
         const COLUMN_PRIVILEGES: [(Privileges, &str); 4] = [
             (Privileges::INSERT, "INSERT"),
@@ -3233,7 +3233,7 @@ impl SnapshotRows for PgSettingsTable {
     const ESTIMATED_ROWS: u32 = 1;
 
     fn load_rows(conn: &Connection) -> Vec<Vec<Value>> {
-        use crate::session::{search_path_setting, DEFAULT_SEARCH_PATH};
+        use crate::session::{DEFAULT_SEARCH_PATH, search_path_setting};
 
         let setting = search_path_setting(conn);
         let source = if setting.is_some() {
@@ -4679,7 +4679,9 @@ mod tests {
             0x7fff_ffff_ffff_ffff,
         ] {
             for (direction, expected) in [("ASC", [0, 1, 2]), ("DESC", [1, 2, 0])] {
-                let sql = format!("SELECT id FROM (SELECT $1::float8 AS v, 2 AS id UNION ALL SELECT $2::float8, 1 UNION ALL SELECT $3::float8, 0) AS t ORDER BY v {direction}, id");
+                let sql = format!(
+                    "SELECT id FROM (SELECT $1::float8 AS v, 2 AS id UNION ALL SELECT $2::float8, 1 UNION ALL SELECT $3::float8, 0) AS t ORDER BY v {direction}, id"
+                );
                 let mut stmt = conn.prepare(&sql).unwrap();
                 for (index, value) in [f64::from_bits(bits), f64::NAN, f64::INFINITY]
                     .into_iter()
@@ -4767,9 +4769,10 @@ mod tests {
             );
             assert!(ids("SELECT id FROM t WHERE x IS NULL").is_empty());
             assert!(ids("SELECT x FROM t WHERE id = 1")[0].is_nan());
-            assert!(conn
-                .execute(format!("INSERT INTO t VALUES (4, -({nan}))"))
-                .is_err());
+            assert!(
+                conn.execute(format!("INSERT INTO t VALUES (4, -({nan}))"))
+                    .is_err()
+            );
             if reopen {
                 conn.execute(format!("DELETE FROM t WHERE x = {nan}"))
                     .unwrap();
@@ -4841,9 +4844,11 @@ mod tests {
             error.to_string(),
             "PostgreSQL does not support WITHOUT ROWID table 't'"
         );
-        assert!(PostgresDialect
-            .parse_table_sql(&schema, "CREATE TABLE t(a text PRIMARY KEY, b int4)", 2)
-            .is_ok());
+        assert!(
+            PostgresDialect
+                .parse_table_sql(&schema, "CREATE TABLE t(a text PRIMARY KEY, b int4)", 2)
+                .is_ok()
+        );
     }
 
     #[test]

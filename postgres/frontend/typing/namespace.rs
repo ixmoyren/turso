@@ -6,11 +6,11 @@
 use turso_pg_catalog::PG_CATALOG_NAMESPACE;
 use turso_pg_parser::errcodes;
 
-use crate::functions::error::Report;
 use crate::functions::INVALID_OID;
+use crate::functions::error::Report;
 use crate::typing::catalog::{Catalog, Oid};
 use crate::typing::env::Environment;
-use crate::typing::oids::{oid_is_valid, DATABASE_ENCODING, DATABASE_ENCODING_NAME};
+use crate::typing::oids::{DATABASE_ENCODING, DATABASE_ENCODING_NAME, oid_is_valid};
 use turso_core::Result;
 
 /// The schemas to search for an unqualified name, in order (`activeSearchPath`).

@@ -4,12 +4,12 @@
 //! A place in the text is an index into the text, where C has a pointer.
 
 use super::regc_locale::equal_chrs;
-use super::regguts::{Cnfa, Color, Guts, RegResult, BACKR, DUPINF, NIL, SHORTER};
+use super::regguts::{BACKR, Cnfa, Color, DUPINF, Guts, NIL, RegResult, SHORTER};
 use super::{
-    Chr, RegMatch, RmDetail, REG_ASSERT, REG_ETOOBIG, REG_EXPECT, REG_ICASE, REG_INVARG,
-    REG_NOMATCH, REG_NOSUB, REG_OKAY, REG_UBACKREF, REG_UIMPOSSIBLE,
+    Chr, REG_ASSERT, REG_ETOOBIG, REG_EXPECT, REG_ICASE, REG_INVARG, REG_NOMATCH, REG_NOSUB,
+    REG_OKAY, REG_UBACKREF, REG_UIMPOSSIBLE, RegMatch, RmDetail,
 };
-use crate::functions::stack_depth::{stack_address, STACK_DEPTH_LIMIT};
+use crate::functions::stack_depth::{STACK_DEPTH_LIMIT, stack_address};
 
 /// No set of states: the null pointer of C in a link between sets.
 pub(super) const NOSS: u32 = u32::MAX;

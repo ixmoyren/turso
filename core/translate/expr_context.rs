@@ -1,10 +1,10 @@
 use crate::ast::{Expr, TableInternalId};
 
-use crate::{schema::BTreeTable, vdbe::affinity::Affinity, LimboError, Result};
+use crate::{LimboError, Result, schema::BTreeTable, vdbe::affinity::Affinity};
 
 use super::{
     catalog::CatalogContext,
-    collate::{column_collation, expr_collation, sort_key_collation, CollationSeq, TextCollation},
+    collate::{CollationSeq, TextCollation, column_collation, expr_collation, sort_key_collation},
     emitter::Resolver,
     plan::TableReferences,
 };

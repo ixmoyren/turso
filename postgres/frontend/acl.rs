@@ -7,10 +7,10 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use turso_core::Value;
 use turso_core::ast;
 use turso_core::schema::RelationKind;
-use turso_core::Value;
-use turso_pg_catalog::{Oid, PgClass, PG_ATTRIBUTE, PG_AUTHID};
+use turso_pg_catalog::{Oid, PG_ATTRIBUTE, PG_AUTHID, PgClass};
 
 use crate::catalog_array::{parse_text_array_of_texts, text_array_literal};
 
@@ -636,9 +636,10 @@ mod tests {
         acls.grant("s", READER, Privileges::SELECT, OWNER);
 
         acls.revoke("id", READER, Privileges::UPDATE, OWNER);
-        assert!(acls
-            .get("id")
-            .is_some_and(|acl| acl.grants(&[READER], Privileges::SELECT)));
+        assert!(
+            acls.get("id")
+                .is_some_and(|acl| acl.grants(&[READER], Privileges::SELECT))
+        );
 
         acls.revoke_on_all_columns(READER, Privileges::SELECT, OWNER);
         assert!(acls.is_empty());

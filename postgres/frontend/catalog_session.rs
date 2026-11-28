@@ -6,18 +6,18 @@
 
 use std::sync::{Arc, OnceLock};
 
+use crate::functions::FixedSession;
 use crate::functions::error::{
-    ereport, SoftResult, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INSUFFICIENT_PRIVILEGE,
-    ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_SCHEMA_NAME, ERRCODE_SYNTAX_ERROR,
-    ERRCODE_UNDEFINED_OBJECT, ERRCODE_UNDEFINED_TABLE,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INSUFFICIENT_PRIVILEGE, ERRCODE_INTERNAL_ERROR,
+    ERRCODE_INVALID_SCHEMA_NAME, ERRCODE_SYNTAX_ERROR, ERRCODE_UNDEFINED_OBJECT,
+    ERRCODE_UNDEFINED_TABLE, SoftResult, ereport,
 };
 use crate::functions::lsyscache::TypeLookup;
 use crate::functions::session::{CatalogLookup, FuncCandidate, RangeVar, SessionState};
-use crate::functions::FixedSession;
 use crate::typing::{Catalog, Oid, SearchPath, TypeRow, TyperState};
-use turso_core::{ast, Result};
+use turso_core::{Result, ast};
 use turso_pg_catalog::PG_CATALOG_NAMESPACE;
-use turso_pg_parser::{parse_type_name, TypeNameError};
+use turso_pg_parser::{TypeNameError, parse_type_name};
 
 use crate::catalog::{
     catalog_name_by_oid, catalog_oid_by_name, role_name_by_oid, role_oid_by_name,
@@ -25,7 +25,7 @@ use crate::catalog::{
 use crate::error::sql_parse_error;
 use crate::namespace::acl::UsageCheck;
 use crate::namespace::namespace_of_oid;
-use crate::type_catalog::{pg_namespace_oid, PgCatalog};
+use crate::type_catalog::{PgCatalog, pg_namespace_oid};
 
 const INVALID_OID: Oid = 0;
 
@@ -96,7 +96,7 @@ impl CatalogSession {
                 return Err(ereport(
                     ERRCODE_INVALID_SCHEMA_NAME,
                     format!("schema \"{nspname}\" does not exist"),
-                ))
+                ));
             }
         };
         if !self.catalog.has_namespace_usage(&self.usage, oid) {
@@ -195,7 +195,7 @@ impl CatalogLookup for CatalogSession {
             Ok(written) => written,
             Err(TypeNameError::Invalid(error)) if soft => return Ok(Err(sql_parse_error(error))),
             Err(TypeNameError::Invalid(error) | TypeNameError::Hard(error)) => {
-                return Err(sql_parse_error(error))
+                return Err(sql_parse_error(error));
             }
         };
         if let Some(catalog) = &written.catalog {

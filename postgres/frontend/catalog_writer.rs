@@ -12,16 +12,16 @@ use std::sync::Arc;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::Schema;
 use turso_core::{
-    to_u32, BranchOffset, CmdContext, CmpInsFlags, CollationSeq, CursorType, HaltAction,
-    IdxInsertFlags, InsertFlags, Insn, LimboError, Numeric, ProgramBuilder, RegisterOrLiteral,
-    Result, Value, MAIN_DB_ID, SQLITE_CONSTRAINT_UNIQUE, SQLITE_ERROR,
+    BranchOffset, CmdContext, CmpInsFlags, CollationSeq, CursorType, HaltAction, IdxInsertFlags,
+    InsertFlags, Insn, LimboError, MAIN_DB_ID, Numeric, ProgramBuilder, RegisterOrLiteral, Result,
+    SQLITE_CONSTRAINT_UNIQUE, SQLITE_ERROR, Value, to_u32,
 };
 
 use turso_pg_parser::errcodes::ERRCODE_READ_ONLY_SQL_TRANSACTION;
 
 use crate::catalog_table::Catalog;
 use crate::error::sqlstate_error;
-use crate::oids::{emit_allocate_oid, FIRST_NORMAL_OBJECT_ID};
+use crate::oids::{FIRST_NORMAL_OBJECT_ID, emit_allocate_oid};
 
 /// The cursors of one statement's writes to the stored table of a catalog.
 pub(crate) struct CatalogWriter {

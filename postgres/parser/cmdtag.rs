@@ -1,7 +1,7 @@
 use crate::pg_query;
 use pg_query::{
-    protobuf::{DiscardMode, ObjectType, TransactionStmtKind, VariableSetKind},
     NodeEnum, ParseResult,
+    protobuf::{DiscardMode, ObjectType, TransactionStmtKind, VariableSetKind},
 };
 
 /// The line that reports what a statement did when it completes, such as
