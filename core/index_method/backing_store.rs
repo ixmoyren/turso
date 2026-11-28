@@ -4,14 +4,14 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Weak};
 
 use crate::{
-    index_method::{btree_root_page, IndexMethodContext, BACKING_BTREE_INDEX_METHOD_NAME},
+    Connection, LimboError, MvCursor, MvStore, Result,
+    index_method::{BACKING_BTREE_INDEX_METHOD_NAME, IndexMethodContext, btree_root_page},
     mvcc::{cursor::MvccCursorType, database::MVTableId},
     return_if_io,
-    schema::{Type, TURSO_INTERNAL_PREFIX},
+    schema::{TURSO_INTERNAL_PREFIX, Type},
     storage::btree::{BTreeCursor, CursorTrait},
     types::{IOResult, IOResultOr, IndexInfo, KeyInfo},
     util::quote_identifier,
-    Connection, LimboError, MvCursor, MvStore, Result,
 };
 
 impl IndexMethodContext {

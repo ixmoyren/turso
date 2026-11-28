@@ -1,4 +1,4 @@
-use turso::{transaction::Transaction, Builder, Connection, Error};
+use turso::{Builder, Connection, Error, transaction::Transaction};
 
 #[derive(Debug)]
 struct User {

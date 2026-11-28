@@ -6,8 +6,8 @@
 mod names;
 
 use names::{ADJECTIVES, NAMES};
-use rand::seq::IndexedRandom;
 use rand::Rng;
+use rand::seq::IndexedRandom;
 
 /// Generate a readable name with a custom separator.
 ///

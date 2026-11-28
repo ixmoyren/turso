@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod join_fuzz_tests {
     use crate::helpers;
-    use core_tester::common::{limbo_exec_rows, sqlite_exec_rows, TempDatabase};
+    use core_tester::common::{TempDatabase, limbo_exec_rows, sqlite_exec_rows};
     use rand::RngExt;
     use rand_chacha::ChaCha8Rng;
     use rusqlite::params;

@@ -1,4 +1,4 @@
-use hegel::{generators as gs, TestCase};
+use hegel::{TestCase, generators as gs};
 use serde_json::json;
 use turso_pg_dump_fuzzer::dump_ast;
 

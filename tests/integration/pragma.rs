@@ -1,5 +1,5 @@
 use crate::assertions::{AssertColumn, Cell};
-use crate::common::{limbo_exec_rows, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows};
 use crate::queued_io::QueuedIo;
 use asserting::prelude::*;
 use rusqlite::types::Value as RValue;
@@ -526,16 +526,18 @@ fn test_pragma_vtab_waits_for_io() -> anyhow::Result<()> {
     conn.execute("INSERT INTO t1 VALUES (1), (2)")?;
     // A new connection starts with an empty page cache.
     let conn = db.connect(ConnectOpts::new(SessionRole::Superuser))?;
-    assert_that!(conn
-        .prepare("SELECT * FROM pragma_integrity_check()")?
-        .run_collect_rows()?)
+    assert_that!(
+        conn.prepare("SELECT * FROM pragma_integrity_check()")?
+            .run_collect_rows()?
+    )
     .is_equal_to(vec![vec![Value::from_text("ok")]]);
     // The pragma scan starts again for each row of t1, the first time on an
     // empty page cache.
     let conn = db.connect(ConnectOpts::new(SessionRole::Superuser))?;
-    assert_that!(conn
-        .prepare("SELECT t1.a, ic.* FROM t1, pragma_integrity_check() AS ic")?
-        .run_collect_rows()?)
+    assert_that!(
+        conn.prepare("SELECT t1.a, ic.* FROM t1, pragma_integrity_check() AS ic")?
+            .run_collect_rows()?
+    )
     .is_equal_to(vec![
         vec![Value::from_i64(1), Value::from_text("ok")],
         vec![Value::from_i64(2), Value::from_text("ok")],

@@ -11,10 +11,10 @@
 //! granted privileges on, which row-level security limits, and switches
 //! roles. It may not use a sequence or change the schema it does not own.
 
+use crate::Connection;
 use crate::ast;
 use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::sync::Arc;
-use crate::Connection;
 
 use crate::schema::type_key::TypeKey;
 use crate::schema::{Column, Schema, ROWID_SENTINEL};
@@ -151,7 +151,7 @@ pub(super) fn check_statement_privileges(
                         Some(new_owner)
                             if table_owner(resolver, &alter.name) == Some(new_owner) =>
                         {
-                            return Ok(())
+                            return Ok(());
                         }
                         Some(new_owner) => {
                             return check_role_may_create_in_schema(

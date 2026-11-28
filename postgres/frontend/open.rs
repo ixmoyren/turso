@@ -2,8 +2,8 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 use turso_core::{
-    ConnectAsyncState, ConnectOpts, Connection, Database, IOResult, LimboError, OpenDbAsyncState,
-    OpenOptions, ReparseSchemaState, Statement, IO,
+    ConnectAsyncState, ConnectOpts, Connection, Database, IO, IOResult, LimboError,
+    OpenDbAsyncState, OpenOptions, ReparseSchemaState, Statement,
 };
 
 /// Opens a PostgreSQL database and initializes its catalog before returning it.

@@ -2,8 +2,8 @@
 #![feature(allocator_api)]
 
 use std::ptr::NonNull;
-use std::sync::atomic::{AtomicIsize, AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicIsize, AtomicUsize, Ordering};
 use turso_core::alloc::{AllocError, ApiAllocator, DynAllocator, Global, Layout};
 use turso_core::index_method::fts::set_fts_retained_cache_bytes_for_test;
 use turso_core::{

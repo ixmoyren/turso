@@ -1,7 +1,7 @@
 #[cfg(feature = "codspeed")]
-use codspeed_criterion_compat::{criterion_group, criterion_main, Criterion, Throughput};
+use codspeed_criterion_compat::{Criterion, Throughput, criterion_group, criterion_main};
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, Criterion, Throughput};
+use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 
 use asserting::prelude::*;
 use std::hint::black_box;
@@ -120,7 +120,7 @@ fn fixture(content: Content, len: usize, offset: usize) -> Fixture {
 }
 
 #[inline(never)]
-#[no_mangle]
+#[unsafe(no_mangle)]
 fn text_validate_batch(fixtures: &[Fixture]) {
     let mask = fixtures.len() - 1;
     for i in 0..CALLS_PER_ITERATION {

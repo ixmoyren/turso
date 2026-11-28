@@ -83,11 +83,7 @@ fn value_as_i64(v: &Value) -> Option<i64> {
         Value::Numeric(crate::Numeric::Integer(i)) => Some(*i),
         Value::Numeric(crate::Numeric::Float(f)) => {
             let f: f64 = (*f).into();
-            if f.is_finite() {
-                Some(f as i64)
-            } else {
-                None
-            }
+            if f.is_finite() { Some(f as i64) } else { None }
         }
         Value::Text(t) => t.as_str().parse::<i64>().ok(),
         _ => None,

@@ -1,22 +1,22 @@
 use std::{
     collections::HashMap,
     sync::{
-        atomic::{AtomicU8, Ordering},
         Arc,
+        atomic::{AtomicU8, Ordering},
     },
 };
 
 use tokio::sync::Mutex;
 
 use crate::{
-    batch::{build_batch, decode_batch_result, BatchResult, IntoBatchStatement},
+    AuthTokenFn, Column, Error, Result,
+    batch::{BatchResult, IntoBatchStatement, build_batch, decode_batch_result},
     params::{IntoParams, Params},
-    protocol::{encode_value, NamedArg, Stmt, StreamRequest, StreamResponse, StreamResult},
+    protocol::{NamedArg, Stmt, StreamRequest, StreamResponse, StreamResult, encode_value},
     rows::{Row, Rows},
     session::{Session, SharedState},
     statement::Statement,
     transaction::{DropBehavior, Transaction, TransactionBehavior},
-    AuthTokenFn, Column, Error, Result,
 };
 
 /// A connection to a remote database.
@@ -567,7 +567,7 @@ fn is_transaction_control_statement(sql: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{named_params, BatchStatement};
+    use crate::{BatchStatement, named_params};
 
     #[test]
     fn batch_preflight_reports_late_infinite_positional_param() {

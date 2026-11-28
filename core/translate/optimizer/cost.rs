@@ -2,7 +2,7 @@ use crate::ast;
 use crate::schema::Index;
 use crate::stats::AnalyzeStats;
 use crate::sync::Arc;
-use crate::translate::expr::{walk_expr, WalkControl};
+use crate::translate::expr::{WalkControl, walk_expr};
 use crate::translate::optimizer::constraints::RangeConstraintRef;
 use crate::translate::plan::JoinedTable;
 

@@ -5,10 +5,10 @@ use rand::RngExt;
 use turso::Value;
 use turso_stress::ThreadId;
 
-use crate::conn::{assert_not_engine_bug, StressConn};
+use crate::ThreadRng;
+use crate::conn::{StressConn, assert_not_engine_bug};
 use crate::opts::TxMode;
 use crate::sql_logging::SqlLogger;
-use crate::ThreadRng;
 
 /// Pick a checkpoint mode: PASSIVE-heavy with occasional
 /// RESTART/TRUNCATE/FULL in SQLite mode. PASSIVE checkpoints in MVCC mode

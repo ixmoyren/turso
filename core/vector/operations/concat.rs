@@ -1,7 +1,7 @@
 use crate::{
+    LimboError, Result, ValueBlob,
     alloc::TursoTryWithCapacityExt,
     vector::vector_types::{Vector, VectorType},
-    LimboError, Result, ValueBlob,
 };
 
 #[turso_macros::allocation_site(crate::alloc::VectorAllocationSite::Concat)]

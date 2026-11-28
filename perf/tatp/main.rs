@@ -15,8 +15,8 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 use std::{
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, OnceLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -851,11 +851,7 @@ fn quantile(sorted: &[f64], q: f64) -> f64 {
 }
 
 fn distribution_label(config: &Config) -> &'static str {
-    if config.uniform {
-        "uniform"
-    } else {
-        "nurand"
-    }
+    if config.uniform { "uniform" } else { "nurand" }
 }
 
 fn hardware_threads() -> usize {

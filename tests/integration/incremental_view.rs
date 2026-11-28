@@ -1,16 +1,16 @@
 use std::sync::atomic::{AtomicBool, Ordering};
-use turso_core::mvcc::yield_hooks::YieldPointMarker;
-use turso_core::mvcc::yield_points::{YieldInjector, YieldPoint};
-use turso_core::security::roles::SessionRole;
-use turso_core::storage::CursorTrait;
-use turso_core::storage::{BTreeWriteYieldPoint, BTREE_WRITE_YIELD_FAMILY};
-use turso_core::sync::Arc;
-use turso_core::types::{IOResultOr, SeekKey, SeekOp, SeekResult};
 use turso_core::ConnectOpts;
 use turso_core::Database;
 use turso_core::DatabaseOpts;
 use turso_core::OpenFlags;
 use turso_core::StepResult;
+use turso_core::mvcc::yield_hooks::YieldPointMarker;
+use turso_core::mvcc::yield_points::{YieldInjector, YieldPoint};
+use turso_core::security::roles::SessionRole;
+use turso_core::storage::CursorTrait;
+use turso_core::storage::{BTREE_WRITE_YIELD_FAMILY, BTreeWriteYieldPoint};
+use turso_core::sync::Arc;
+use turso_core::types::{IOResultOr, SeekKey, SeekOp, SeekResult};
 use turso_core::{Connection, IOExt, IOResult, MemoryIO, Pager, Result, Value};
 use turso_sqlite::SqliteDialect;
 
@@ -125,7 +125,7 @@ impl ViewChanges {
 
 /// Evaluate an [`IOResultOr`]; on IO, return the IO to the caller.
 macro_rules! return_if_io {
-    ($expr:expr) => {
+    ($expr:expr_2021) => {
         match $expr {
             Ok(IOResult::Done(value)) => value,
             Ok(IOResult::IO(io)) => return Ok(IOResult::IO(io)),

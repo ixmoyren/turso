@@ -519,23 +519,25 @@ impl Value {
     /// the appropriate value_type and value.
     #[cfg(feature = "core_only")]
     pub unsafe fn __free_internal_type(self) {
-        match self.value_type {
-            ValueType::Text => {
-                let txt = Box::from_raw(self.value.text as *mut TextValue);
-                txt.free();
-            }
-            ValueType::Blob => {
-                let blob = Box::from_raw(self.value.blob as *mut Blob);
-                blob.free();
-            }
-            ValueType::Error => {
-                let err_val = Box::from_raw(self.value.error as *mut ErrValue);
-                if !err_val.message.is_null() {
-                    let message = Box::from_raw(err_val.message);
-                    message.free();
+        unsafe {
+            match self.value_type {
+                ValueType::Text => {
+                    let txt = Box::from_raw(self.value.text as *mut TextValue);
+                    txt.free();
                 }
+                ValueType::Blob => {
+                    let blob = Box::from_raw(self.value.blob as *mut Blob);
+                    blob.free();
+                }
+                ValueType::Error => {
+                    let err_val = Box::from_raw(self.value.error as *mut ErrValue);
+                    if !err_val.message.is_null() {
+                        let message = Box::from_raw(err_val.message);
+                        message.free();
+                    }
+                }
+                _ => {}
             }
-            _ => {}
         }
     }
 }

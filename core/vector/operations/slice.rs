@@ -1,8 +1,8 @@
 use crate::{
+    LimboError, Result, ValueBlob,
     alloc::TursoAllocExt,
     types::value_blob_from_slice,
     vector::vector_types::{Vector, VectorType},
-    LimboError, Result, ValueBlob,
 };
 
 #[turso_macros::allocation_site(crate::alloc::VectorAllocationSite::Slice)]

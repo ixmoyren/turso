@@ -1,6 +1,6 @@
-use super::harness::{database_opts, InProcessServer, Remote, Replica};
-use std::sync::atomic::Ordering;
+use super::harness::{InProcessServer, Remote, Replica, database_opts};
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 const LOCAL_KEY: [u8; 32] = [22; 32];
 

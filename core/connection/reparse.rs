@@ -1,8 +1,8 @@
 use super::{Connection, SchemaReparseGuard};
 use crate::alloc::TryClone;
 use crate::namespace::NamespaceId;
-use crate::schema::load::{load_steps, SchemaInstall, SchemaLoader, StepsFor};
 use crate::schema::SequencesByNamespace;
+use crate::schema::load::{SchemaInstall, SchemaLoader, StepsFor, load_steps};
 use crate::sync::Arc;
 use crate::util::IOExt;
 use crate::{Result, Schema};

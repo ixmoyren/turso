@@ -14,14 +14,14 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use hegel::{generators as gs, TestCase};
+use hegel::{TestCase, generators as gs};
 use serde_json::json;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
 };
 
-use turso_serverless_differential::{spec_encryption_header, EncryptionHeaderSpec};
+use turso_serverless_differential::{EncryptionHeaderSpec, spec_encryption_header};
 
 fn settings() -> hegel::Settings {
     hegel::Settings::new()

@@ -1,7 +1,7 @@
 use super::{check_distance_operands, simsimd_or_rust};
 use crate::{
-    vector::vector_types::{Vector, VectorSparse, VectorType},
     LimboError, Result,
+    vector::vector_types::{Vector, VectorSparse, VectorType},
 };
 
 pub(in crate::vector) fn vector_distance_l2(v1: &Vector, v2: &Vector) -> Result<f64> {

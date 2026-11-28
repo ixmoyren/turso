@@ -1,8 +1,8 @@
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{
-    parse::{Parse, ParseStream},
     Expr, Ident, ImplItemFn, ItemFn, LitStr, Token,
+    parse::{Parse, ParseStream},
 };
 
 enum TraceStackArgs {

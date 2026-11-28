@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
 use pyo3::{
-    pyclass, pyfunction, pymethods,
+    PyResult, Python, pyclass, pyfunction, pymethods,
     types::{PyBytes, PyList, PyTuple},
-    PyResult, Python,
 };
 use turso_sdk_kit::{
-    rsapi::{TursoDatabaseConfig, TursoStatusCode},
     IoBackend,
+    rsapi::{TursoDatabaseConfig, TursoStatusCode},
 };
 use turso_sync_sdk_kit::{
     rsapi::{
@@ -19,7 +18,7 @@ use turso_sync_sdk_kit::{
 };
 
 use crate::turso::{
-    turso_error_to_py_err, Error, Misuse, PyTursoConnection, PyTursoDatabaseConfig,
+    Error, Misuse, PyTursoConnection, PyTursoDatabaseConfig, turso_error_to_py_err,
 };
 
 #[pyclass]

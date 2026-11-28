@@ -10,12 +10,12 @@
 //! Run with: cargo bench --bench write_perf_benchmark
 
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use turso_sqlite::SqliteDialect;
 
 #[cfg(feature = "codspeed")]
 use codspeed_criterion_compat::{
-    criterion_group, criterion_main, BenchmarkId, Criterion, Throughput,
+    BenchmarkId, Criterion, Throughput, criterion_group, criterion_main,
 };
 
 use std::sync::Arc;
@@ -28,7 +28,7 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 #[cfg(not(feature = "codspeed"))]
 macro_rules! iter_custom_or_iter {
-    ($b:expr, |$iters:ident| $body:block) => {
+    ($b:expr_2021, |$iters:ident| $body:block) => {
         $b.iter_custom(|$iters| $body)
     };
 }
@@ -616,8 +616,7 @@ fn bench_delete_performance(criterion: &mut Criterion) {
     }
 
     const DELETE_ALL_ROWS: usize = 50_000;
-    const DELETE_ALL_SCHEMA: &str =
-        "CREATE TABLE source (id INTEGER PRIMARY KEY, data TEXT, bucket INTEGER); \
+    const DELETE_ALL_SCHEMA: &str = "CREATE TABLE source (id INTEGER PRIMARY KEY, data TEXT, bucket INTEGER); \
          CREATE TABLE clear_target (id INTEGER PRIMARY KEY, data TEXT, bucket INTEGER); \
          CREATE INDEX clear_target_data ON clear_target(data); \
          CREATE INDEX clear_target_bucket ON clear_target(bucket)";

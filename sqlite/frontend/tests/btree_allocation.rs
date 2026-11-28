@@ -2,14 +2,14 @@
 #![feature(allocator_api)]
 
 use std::{cell::Cell, ptr::NonNull, sync::Arc};
+use turso_core::{ConnectOpts, Connection, Database, IO, MemoryIO, StepResult};
 use turso_core::{
-    alloc::{
-        current_allocation_site, set_allocator, AllocError, AllocationSite, ApiAllocator,
-        BTreeAllocationSite, Global, Layout, TursoAllocBackend,
-    },
     SessionRole,
+    alloc::{
+        AllocError, AllocationSite, ApiAllocator, BTreeAllocationSite, Global, Layout,
+        TursoAllocBackend, current_allocation_site, set_allocator,
+    },
 };
-use turso_core::{ConnectOpts, Connection, Database, MemoryIO, StepResult, IO};
 use turso_sqlite::SqliteDialect;
 
 /// Deterministic coverage for the allocation-failure window created by routing

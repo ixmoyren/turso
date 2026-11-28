@@ -1,4 +1,4 @@
-use crate::{token::TokenType, Result};
+use crate::{Result, token::TokenType};
 use turso_ast::error::Error;
 use turso_macros::match_ignore_ascii_case;
 
@@ -224,7 +224,7 @@ impl<'a> Token<'a> {
     /// the caller must ensure that token bytes are valid UTF-8.
     #[inline]
     pub unsafe fn to_utf8_unchecked(&self) -> String {
-        String::from_utf8_unchecked(self.as_bytes().to_vec())
+        unsafe { String::from_utf8_unchecked(self.as_bytes().to_vec()) }
     }
     #[inline]
     pub const fn as_bytes(&self) -> &[u8] {
@@ -1260,7 +1260,7 @@ mod tests {
 
     #[test]
     fn core_quotes_a_name_for_the_keywords_of_the_lexer() {
-        use turso_ast::keyword::{is_quotable_keyword, QUOTED_KEYWORDS};
+        use turso_ast::keyword::{QUOTED_KEYWORDS, is_quotable_keyword};
 
         for (spelling, token) in KEYWORDS {
             let quoted = !matches!(token, TokenType::TK_TYPE | TokenType::TK_LATERAL);

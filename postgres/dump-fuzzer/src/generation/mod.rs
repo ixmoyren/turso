@@ -4,10 +4,10 @@ mod data;
 pub mod model;
 mod schema;
 
-pub use config::{disabled_features, Feature, Profile};
+pub use config::{Feature, Profile, disabled_features};
 use hegel::{
-    generators::{self as gs, Generator, PrintableGenerator},
     TestCase,
+    generators::{self as gs, Generator, PrintableGenerator},
 };
 
 use config::Config;

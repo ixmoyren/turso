@@ -1,17 +1,17 @@
 use std::{
     collections::HashMap,
-    sync::{atomic::AtomicU64, Arc, Mutex},
+    sync::{Arc, Mutex, atomic::AtomicU64},
 };
 
 use turso_core::{
+    Buffer, Completion, DatabaseStorage, File, LimboError,
     io::FileSyncType,
     storage::sqlite3_ondisk::{self, PageContent},
-    Buffer, Completion, DatabaseStorage, File, LimboError,
 };
 
 use crate::{
     database_sync_engine_io::SyncEngineIo,
-    database_sync_operations::{pull_pages_v1, SyncEngineIoStats, SyncOperationCtx, PAGE_SIZE},
+    database_sync_operations::{PAGE_SIZE, SyncEngineIoStats, SyncOperationCtx, pull_pages_v1},
     errors,
     sync_encryption::SyncEncryption,
     types::{Coro, PartialSyncOpts},
@@ -97,7 +97,7 @@ impl PageStates {
             ))),
             Some(PageInfo {
                 operation: PageOperation::Load,
-                load_waits: ref mut subscribers,
+                load_waits: subscribers,
                 ..
             }) => {
                 *subscribers += 1;
@@ -444,7 +444,9 @@ async fn read_page<Ctx, IO: SyncEngineIo>(
                     Ok(PageLoadAction::Wait) => guard.wait_end(page_ref as usize),
                     Err(err) => {
                         // the prefetch is an optimization; if we can't load the page this is fine
-                        tracing::debug!("read_page(page={page}): unable to lock page {page_ref} for prefetch load: {err}");
+                        tracing::debug!(
+                            "read_page(page={page}): unable to lock page {page_ref} for prefetch load: {err}"
+                        );
                     }
                 }
             }

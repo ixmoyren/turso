@@ -4,10 +4,10 @@ use turso_sqlite::SqliteDialect;
 use turso_core::{Completion, LimboError, OpenFlags};
 
 use crate::{
+    Result,
     database_sync_operations::wait_file_completion,
     database_tape::{DatabaseTape, DatabaseTapeOpts},
     types::Coro,
-    Result,
 };
 
 pub trait IoOperations {

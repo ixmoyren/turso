@@ -1,14 +1,14 @@
 use crate::ast::{Expr, TableInternalId};
 
 use crate::{
+    LimboError, Result,
     schema::{BTreeTable, Schema},
     vdbe::affinity::Affinity,
-    LimboError, Result,
 };
 
 use super::{
     catalog::CatalogContext,
-    collate::{column_collation, expr_collation, CollationSeq, TextCollation},
+    collate::{CollationSeq, TextCollation, column_collation, expr_collation},
     emitter::Resolver,
     expr::expr_type::TypeEnv,
     plan::TableReferences,

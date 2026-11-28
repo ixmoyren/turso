@@ -1,8 +1,8 @@
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 #[cfg(feature = "codspeed")]
-use codspeed_criterion_compat::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use codspeed_criterion_compat::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 use std::hint::black_box;
 use turso_parser::{lexer::Lexer, parser::Parser};

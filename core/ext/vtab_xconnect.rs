@@ -1,7 +1,7 @@
-use crate::{types::Value, Connection, LimboError, Statement};
+use crate::{Connection, LimboError, Statement, types::Value};
 use std::{
     boxed::Box,
-    ffi::{c_char, c_void, CStr, CString},
+    ffi::{CStr, CString, c_char, c_void},
     num::NonZeroUsize,
     ptr,
     sync::Weak,
@@ -17,113 +17,118 @@ pub unsafe extern "C" fn execute(
     arg_count: i32,
     last_insert_rowid: *mut i64,
 ) -> ResultCode {
-    let c_str = unsafe { CStr::from_ptr(sql as *mut c_char) };
-    let sql_str = match c_str.to_str() {
-        Ok(s) => s.to_string(),
-        Err(_) => {
-            tracing::error!("query: failed to convert sql to string");
+    unsafe {
+        let c_str = CStr::from_ptr(sql as *mut c_char);
+        let sql_str = match c_str.to_str() {
+            Ok(s) => s.to_string(),
+            Err(_) => {
+                tracing::error!("query: failed to convert sql to string");
+                return ResultCode::Error;
+            }
+        };
+        let Ok(extcon) = ExtConn::from_ptr(ctx) else {
+            tracing::error!("query: null connection");
+            return ResultCode::Error;
+        };
+        if extcon._ctx.is_null() {
+            tracing::error!("execute: connection ctx is null");
             return ResultCode::Error;
         }
-    };
-    let Ok(extcon) = ExtConn::from_ptr(ctx) else {
-        tracing::error!("query: null connection");
-        return ResultCode::Error;
-    };
-    if extcon._ctx.is_null() {
-        tracing::error!("execute: connection ctx is null");
-        return ResultCode::Error;
-    }
-    let weak_box = extcon._ctx as *const Weak<Connection>;
-    let weak = unsafe { &*weak_box };
-    if let Some(conn) = weak.upgrade() {
-        match conn.query(&sql_str) {
-            Ok(Some(mut stmt)) => {
-                if arg_count > 0 {
-                    let args_slice = &mut std::slice::from_raw_parts_mut(args, arg_count as usize);
-                    for (i, val) in args_slice.iter_mut().enumerate() {
-                        if let Err(err) = stmt.bind_at(
-                            NonZeroUsize::new(i + 1).unwrap(),
-                            Value::from_ffi(std::mem::take(val)).unwrap_or(Value::Null),
-                        ) {
-                            tracing::error!("execute: failed to bind argument: {:?}", err);
-                            return ResultCode::Error;
+        let weak_box = extcon._ctx as *const Weak<Connection>;
+        let weak = &*weak_box;
+        if let Some(conn) = weak.upgrade() {
+            match conn.query(&sql_str) {
+                Ok(Some(mut stmt)) => {
+                    if arg_count > 0 {
+                        let args_slice =
+                            &mut std::slice::from_raw_parts_mut(args, arg_count as usize);
+                        for (i, val) in args_slice.iter_mut().enumerate() {
+                            if let Err(err) = stmt.bind_at(
+                                NonZeroUsize::new(i + 1).unwrap(),
+                                Value::from_ffi(std::mem::take(val)).unwrap_or(Value::Null),
+                            ) {
+                                tracing::error!("execute: failed to bind argument: {:?}", err);
+                                return ResultCode::Error;
+                            }
                         }
                     }
+                    let result = stmt.run_with_row_callback(|_| {
+                        Err(crate::LimboError::InternalError(String::from(
+                            "execute used for query returning a row",
+                        )))
+                    });
+                    let rc = match result {
+                        Ok(_) => {
+                            *last_insert_rowid = conn.last_insert_rowid();
+                            ResultCode::OK
+                        }
+                        Err(err) => match err {
+                            crate::LimboError::Busy
+                            | crate::LimboError::StatementsInProgress(_) => ResultCode::Busy,
+                            crate::LimboError::Interrupt => ResultCode::Interrupt,
+                            _ => {
+                                tracing::error!("execute: failed to execute query: {:?}", err);
+                                ResultCode::Error
+                            }
+                        },
+                    };
+                    return rc;
                 }
-                let result = stmt.run_with_row_callback(|_| {
-                    Err(crate::LimboError::InternalError(String::from(
-                        "execute used for query returning a row",
-                    )))
-                });
-                let rc = match result {
-                    Ok(_) => {
-                        *last_insert_rowid = conn.last_insert_rowid();
-                        ResultCode::OK
-                    }
-                    Err(err) => match err {
-                        crate::LimboError::Busy | crate::LimboError::StatementsInProgress(_) => {
-                            ResultCode::Busy
-                        }
-                        crate::LimboError::Interrupt => ResultCode::Interrupt,
-                        _ => {
-                            tracing::error!("execute: failed to execute query: {:?}", err);
-                            ResultCode::Error
-                        }
-                    },
-                };
-                return rc;
-            }
-            Ok(None) => tracing::error!("query: no statement returned"),
-            Err(e) => tracing::error!("query: failed to execute query: {:?}", e),
-        };
+                Ok(None) => tracing::error!("query: no statement returned"),
+                Err(e) => tracing::error!("query: failed to execute query: {:?}", e),
+            };
+        }
+        ResultCode::Error
     }
-    ResultCode::Error
 }
 
 /// Wraps core Connection::prepare with a custom Stmt object with the necessary function pointers.
 /// This object is boxed/leaked and the caller is responsible for freeing the memory.
 pub unsafe extern "C" fn prepare_stmt(ctx: *mut ExtConn, sql: *const c_char) -> *mut Stmt {
-    let c_str = unsafe { CStr::from_ptr(sql as *mut c_char) };
-    let sql_str = match c_str.to_str() {
-        Ok(s) => s.to_string(),
-        Err(_) => {
-            tracing::error!("prepare_stmt: failed to convert sql to string");
+    unsafe {
+        let c_str = CStr::from_ptr(sql as *mut c_char);
+        let sql_str = match c_str.to_str() {
+            Ok(s) => s.to_string(),
+            Err(_) => {
+                tracing::error!("prepare_stmt: failed to convert sql to string");
+                return ptr::null_mut();
+            }
+        };
+        let Ok(extcon) = ExtConn::from_ptr(ctx) else {
+            tracing::error!("prepare_stmt: null connection");
+            return ptr::null_mut();
+        };
+        if extcon._ctx.is_null() {
+            tracing::error!("prepare_stmt: null connection ctx");
             return ptr::null_mut();
         }
-    };
-    let Ok(extcon) = ExtConn::from_ptr(ctx) else {
-        tracing::error!("prepare_stmt: null connection");
-        return ptr::null_mut();
-    };
-    if extcon._ctx.is_null() {
-        tracing::error!("prepare_stmt: null connection ctx");
-        return ptr::null_mut();
-    }
-    let weak_box = extcon._ctx as *const Weak<Connection>;
-    let weak = unsafe { &*weak_box };
-    if let Some(conn) = weak.upgrade() {
-        match conn.prepare(&sql_str) {
-            Ok(stmt) => {
-                let raw_stmt = Box::into_raw(Box::new(stmt)) as *mut c_void;
-                Box::into_raw(Box::new(Stmt::new(
-                    extcon._ctx,
-                    raw_stmt,
-                    stmt_bind_args_fn,
-                    stmt_step,
-                    stmt_get_row,
-                    stmt_get_column_names,
-                    stmt_free_current_row,
-                    stmt_close,
-                )))
-            }
-            Err(e) => {
-                tracing::error!("prepare_stmt: failed to prepare statement: {:?}", e);
+        let weak_box = extcon._ctx as *const Weak<Connection>;
+        let weak = &*weak_box;
+        match weak.upgrade() {
+            Some(conn) => match conn.prepare(&sql_str) {
+                Ok(stmt) => {
+                    let raw_stmt = Box::into_raw(Box::new(stmt)) as *mut c_void;
+                    Box::into_raw(Box::new(Stmt::new(
+                        extcon._ctx,
+                        raw_stmt,
+                        stmt_bind_args_fn,
+                        stmt_step,
+                        stmt_get_row,
+                        stmt_get_column_names,
+                        stmt_free_current_row,
+                        stmt_close,
+                    )))
+                }
+                Err(e) => {
+                    tracing::error!("prepare_stmt: failed to prepare statement: {:?}", e);
+                    ptr::null_mut()
+                }
+            },
+            _ => {
+                tracing::error!("failed to upgrade stored connection on vtable module");
                 ptr::null_mut()
             }
         }
-    } else {
-        tracing::error!("failed to upgrade stored connection on vtable module");
-        ptr::null_mut()
     }
 }
 
@@ -148,7 +153,6 @@ unsafe extern "C" fn stmt_bind_args_fn(ctx: *mut Stmt, idx: i32, arg: ExtValue) 
         tracing::error!("stmt_bind_args_fn: failed to bind arg: {:?}", err);
         return ResultCode::Error;
     }
-    ResultCode::OK
 }
 
 /// Wraps the functionality of the core Statement::step function,
@@ -172,9 +176,6 @@ unsafe extern "C" fn stmt_step(stmt: *mut Stmt) -> ResultCode {
             // Done
             ResultCode::EOF
         }
-        Err(LimboError::Interrupt) => ResultCode::Interrupt,
-        Err(LimboError::Busy) | Err(LimboError::StatementsInProgress(_)) => ResultCode::Busy,
-        Err(_) => ResultCode::Error,
     }
 }
 
@@ -195,10 +196,6 @@ unsafe extern "C" fn stmt_get_row(ctx: *mut Stmt) {
         for value in values {
             owned_values.push(Value::to_ffi(value));
         }
-        stmt.current_row = Box::into_raw(owned_values.into_boxed_slice()) as *mut ExtValue;
-        stmt.current_row_len = row.len() as i32;
-    } else {
-        stmt.current_row_len = 0;
     }
 }
 
@@ -214,7 +211,6 @@ unsafe extern "C" fn stmt_free_current_row(ctx: *mut Stmt) {
             let owned_value = std::mem::take(value);
             owned_value.__free_internal_type();
         }
-        let _ = Box::from_raw(stmt.current_row);
     }
 }
 
@@ -245,15 +241,14 @@ unsafe extern "C" fn stmt_get_column_names(ctx: *mut Stmt, count: *mut i32) -> *
                 for p in names {
                     let _ = CString::from_raw(p);
                 }
-                return std::ptr::null_mut();
             }
         }
-    }
 
-    if !count.is_null() {
-        *count = names.len() as i32;
+        if !count.is_null() {
+            *count = names.len() as i32;
+        }
+        Box::into_raw(names.into_boxed_slice()) as *mut *mut c_char
     }
-    Box::into_raw(names.into_boxed_slice()) as *mut *mut c_char
 }
 
 /// Ffi/extension wrapper around core Statement::reset and
@@ -262,16 +257,4 @@ unsafe extern "C" fn stmt_close(stmt: *mut Stmt) {
     if stmt.is_null() {
         return;
     }
-    let mut wrapper = Box::from_raw(stmt);
-    if wrapper._ctx.is_null() {
-        // already closed
-        return;
-    }
-    // clean up the current row if it exists
-    if !wrapper.current_row.is_null() {
-        wrapper.free_current_row();
-    }
-    // free the managed internal context
-    let mut internal = Box::<Statement>::from_raw(wrapper._ctx.cast());
-    internal.reset_best_effort();
 }

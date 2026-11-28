@@ -314,7 +314,7 @@ fn execute_and_get_ints(conn: &Arc<Connection>, sql: &str) -> Result<Vec<i64>> {
                 _ => {
                     return Err(LimboError::ConversionError(format!(
                         "cannot convert {value} to int"
-                    )))
+                    )));
                 }
             };
             result.push(*out);

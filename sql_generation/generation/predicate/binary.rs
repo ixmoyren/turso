@@ -4,10 +4,9 @@ use turso_core::ast::{self, Expr, Name};
 
 use crate::{
     generation::{
-        backtrack, one_of, pick,
+        ArbitraryFrom, ArbitraryFromMaybe as _, GenerationContext, backtrack, one_of, pick,
         predicate::{CompoundPredicate, SimplePredicate},
         value::{GTValue, LTValue, LikeValue},
-        ArbitraryFrom, ArbitraryFromMaybe as _, GenerationContext,
     },
     model::{
         query::predicate::Predicate,
@@ -473,10 +472,10 @@ mod tests {
 
     use crate::{
         generation::{
-            pick, predicate::SimplePredicate, tests::TestContext, Arbitrary, ArbitraryFrom as _,
+            Arbitrary, ArbitraryFrom as _, pick, predicate::SimplePredicate, tests::TestContext,
         },
         model::{
-            query::predicate::{expr_to_value, Predicate},
+            query::predicate::{Predicate, expr_to_value},
             table::{SimValue, Table},
         },
     };

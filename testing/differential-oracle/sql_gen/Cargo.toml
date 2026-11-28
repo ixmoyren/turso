@@ -2,7 +2,7 @@
 name = "sql_gen"
 version.workspace = true
 authors.workspace = true
-edition = "2024"
+edition.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "SQL generator with type-state capabilities, runtime policy, and invisible tracing"

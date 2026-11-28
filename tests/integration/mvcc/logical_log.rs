@@ -4,9 +4,11 @@ use super::transactions::generate_simple_string_row;
 use crate::common::maybe_setup_tracing;
 use rand::rng;
 use rand::{Rng, RngExt};
-use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
+use rand_chacha::rand_core::SeedableRng;
 use std::collections::BTreeSet;
+use turso_core::Value;
+use turso_core::ValueRef;
 use turso_core::mvcc::database::MVTableId;
 use turso_core::mvcc::database::Row;
 use turso_core::mvcc::database::RowID;
@@ -19,8 +21,6 @@ use turso_core::types::ImmutableRecord;
 use turso_core::types::ImmutableRecordRef;
 use turso_core::types::IndexInfo;
 use turso_core::types::Text;
-use turso_core::Value;
-use turso_core::ValueRef;
 
 /// What this test checks: A committed transaction written to the logical log is replayed correctly after restart.
 /// Why this matters: This is the baseline durability/recovery guarantee for MVCC commits.

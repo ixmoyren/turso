@@ -1,4 +1,4 @@
-use hegel::{generators as gs, TestCase};
+use hegel::{TestCase, generators as gs};
 use turso_pg_dump_fuzzer::dump_ast;
 
 #[hegel::test(test_cases = 2000)]
@@ -58,7 +58,9 @@ fn invalid_sql_is_rejected(tc: TestCase) {
 fn restriction_wrapper_preserves_sql(tc: TestCase) {
     let n = tc.draw(gs::integers::<i32>());
     let sql = format!("SELECT {n};\n");
-    let wrapped = format!("-- PostgreSQL dump\n\\restrict TursoPgdumpConformance\n{sql}\\unrestrict TursoPgdumpConformance\n-- complete\n");
+    let wrapped = format!(
+        "-- PostgreSQL dump\n\\restrict TursoPgdumpConformance\n{sql}\\unrestrict TursoPgdumpConformance\n-- complete\n"
+    );
     assert_eq!(dump_ast(&sql).unwrap(), dump_ast(&wrapped).unwrap());
 }
 
@@ -98,7 +100,9 @@ fn wrapper_words_in_comments_and_strings_survive(tc: TestCase) {
     let sql = format!(
         "SELECT '{n}\n\\restrict TursoPgdumpConformance\n\\unrestrict TursoPgdumpConformance';\n"
     );
-    let dump = format!("-- \\restrict TursoPgdumpConformance\n\\restrict TursoPgdumpConformance\n{sql}\\unrestrict TursoPgdumpConformance\n-- \\unrestrict TursoPgdumpConformance\n");
+    let dump = format!(
+        "-- \\restrict TursoPgdumpConformance\n\\restrict TursoPgdumpConformance\n{sql}\\unrestrict TursoPgdumpConformance\n-- \\unrestrict TursoPgdumpConformance\n"
+    );
     assert_eq!(dump_ast(&sql).unwrap(), dump_ast(&dump).unwrap());
 }
 

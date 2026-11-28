@@ -1,3 +1,4 @@
+use crate::Result;
 use crate::alloc::{TursoIteratorExt, TursoVecExt};
 use crate::incremental::dag;
 use crate::schema::{BTreeCharacteristics, BTreeTable, Column};

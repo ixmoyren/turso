@@ -1,6 +1,6 @@
 use turso_core::EncryptionContext;
 
-use crate::{database_sync_operations::WAL_FRAME_SIZE, errors::Error, Result};
+use crate::{Result, database_sync_operations::WAL_FRAME_SIZE, errors::Error};
 
 /// Format/version marker written at the start of encrypted metadata.
 /// Also serves as metadata's complete AAD and the prefix of change-chunk AAD.
@@ -238,14 +238,18 @@ mod tests {
                         (0, length as u64 + 1, i as u64),
                         (0, length as u64, i as u64 + 1),
                     ] {
-                        assert!(identity
-                            .open_chunk(&crypto, record, len, index, &stored)
-                            .is_err());
+                        assert!(
+                            identity
+                                .open_chunk(&crypto, record, len, index, &stored)
+                                .is_err()
+                        );
                     }
                     let other = ChangeIdentity::new(ChangeKind::Logical).unwrap();
-                    assert!(other
-                        .open_chunk(&crypto, 0, length as u64, i as u64, &stored)
-                        .is_err());
+                    assert!(
+                        other
+                            .open_chunk(&crypto, 0, length as u64, i as u64, &stored)
+                            .is_err()
+                    );
                 }
             }
             let pages = ChangeIdentity::new(ChangeKind::Pages).unwrap();

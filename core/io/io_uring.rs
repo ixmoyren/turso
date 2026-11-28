@@ -96,7 +96,7 @@ impl RingState {
 
     /// SAFETY: caller must guarantee no other `SubmissionQueue` exists for
     /// `ring`. Holding the `RingState` Mutex satisfies that invariant.
-    unsafe fn flush_overflow(&mut self, ring: &io_uring::IoUring) {
+    unsafe fn flush_overflow(&mut self, ring: &io_uring::IoUring) { unsafe {
         if self.overflow.is_empty() {
             return;
         }
@@ -112,7 +112,7 @@ impl RingState {
             }
             self.pending_ops += 1;
         }
-    }
+    }}
 
     /// SAFETY: caller must guarantee no other `SubmissionQueue` exists for
     /// `ring` (i.e. caller holds the `RingState` Mutex).
@@ -120,7 +120,7 @@ impl RingState {
         &mut self,
         ring: &io_uring::IoUring,
         entry: &io_uring::squeue::Entry,
-    ) -> Result<()> {
+    ) -> Result<()> { unsafe {
         trace!("submit_entry({:?})", entry);
         self.flush_overflow(ring);
         let pushed = {
@@ -134,14 +134,14 @@ impl RingState {
         }
         ring.submit().map_err(|e| io_error(e, "io_uring_submit"))?;
         Ok(())
-    }
+    }}
 
     /// SAFETY: same contract as `submit_entry`.
     unsafe fn submit_cancel_urgent(
         &mut self,
         ring: &io_uring::IoUring,
         entry: &io_uring::squeue::Entry,
-    ) -> Result<()> {
+    ) -> Result<()> { unsafe {
         let pushed = {
             let mut sq = ring.submission_shared();
             sq.push(entry).is_ok()
@@ -153,7 +153,7 @@ impl RingState {
         }
         ring.submit().map_err(|e| io_error(e, "io_uring_submit"))?;
         Ok(())
-    }
+    }}
 }
 
 /// preallocated vec of iovec arrays to avoid allocations during writev operations
@@ -344,7 +344,7 @@ impl RingState {
         ring: &io_uring::IoUring,
         key: u64,
         mut st: WritevState,
-    ) -> Result<()> {
+    ) -> Result<()> { unsafe {
         st.free_last_iov(&mut self.iov_pool);
 
         let mut iov_allocation = self.iov_pool.acquire().unwrap_or_else(|| {
@@ -396,7 +396,7 @@ impl RingState {
             .user_data(key);
         self.writev_states.insert(key, st);
         self.submit_entry(ring, &entry)
-    }
+    }}
 
     /// Handle a writev CQE. SAFETY: caller must hold the `RingState` Mutex.
     unsafe fn handle_writev_completion(
@@ -405,7 +405,7 @@ impl RingState {
         mut state: WritevState,
         user_data: u64,
         result: i32,
-    ) -> Result<()> {
+    ) -> Result<()> { unsafe {
         if result < 0 {
             let err = std::io::Error::from_raw_os_error(-result);
             tracing::error!("writev failed (user_data: {}): {}", user_data, err);
@@ -449,7 +449,7 @@ impl RingState {
             }
         }
         Ok(())
-    }
+    }}
 }
 
 impl IO for UringIO {

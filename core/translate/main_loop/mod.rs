@@ -1,15 +1,15 @@
 use crate::ast::{Expr, SortOrder, SubqueryType, TableInternalId};
 
 use super::{
-    aggregation::{emit_aggregate_step, AggArgumentSource, BareColumnRowCheck},
+    aggregation::{AggArgumentSource, BareColumnRowCheck, emit_aggregate_step},
     emitter::{
         InSeekMetadata, MaterializedBuildInputMode, MaterializedColumnRef, OperationMode, Resolver,
         TranslateCtx, UpdateRowSource,
     },
     expr::{
-        emit_stored_column, expr_references_subquery_id, translate_condition_expr, translate_expr,
-        translate_expr_no_constant_opt, walk_expr, walk_expr_mut, ConditionMetadata,
-        NoConstantOptReason, WalkControl,
+        ConditionMetadata, NoConstantOptReason, WalkControl, emit_stored_column,
+        expr_references_subquery_id, translate_condition_expr, translate_expr,
+        translate_expr_no_constant_opt, walk_expr, walk_expr_mut,
     },
     group_by::{group_by_agg_phase, GroupByMetadata, GroupByRowSource},
     optimizer::Optimizable,
@@ -23,7 +23,7 @@ use super::{
     },
 };
 use crate::{
-    emit_explain,
+    Result, emit_explain,
     schema::{Index, IndexColumn, Table},
     translate::{
         collate::CollationSeq,
@@ -34,12 +34,11 @@ use crate::{
     turso_assert, turso_assert_eq,
     types::SeekOp,
     vdbe::{
+        BranchOffset, CursorID,
         affinity::{self, Affinity},
         builder::{CursorKey, CursorType, HashBuildSignature, ProgramBuilder},
-        insn::{to_u32, CmpInsFlags, HashBuildData, IdxInsertFlags, Insn},
-        BranchOffset, CursorID,
+        insn::{CmpInsFlags, HashBuildData, IdxInsertFlags, Insn, to_u32},
     },
-    Result,
 };
 use std::{borrow::Cow, collections::HashSet, ops::Range, sync::Arc};
 use turso_macros::turso_assert_some;
@@ -54,8 +53,8 @@ mod multi_index;
 mod open;
 mod seek;
 
-use body::emit_unmatched_row_conditions_and_loop;
 pub(crate) use body::LoopBodyEmitter;
+use body::emit_unmatched_row_conditions_and_loop;
 pub(crate) use close::CloseLoop;
 use close::{emit_autoindex, AutoIndexResult};
 use in_seek::{

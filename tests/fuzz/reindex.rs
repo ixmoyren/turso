@@ -2,8 +2,8 @@
 mod reindex_fuzz_tests {
     use crate::helpers;
     use core_tester::common::TempDatabase;
-    use rand::seq::IndexedRandom;
     use rand::RngExt;
+    use rand::seq::IndexedRandom;
     use rand_chacha::ChaCha8Rng;
     use rusqlite::params;
     use std::sync::Arc;

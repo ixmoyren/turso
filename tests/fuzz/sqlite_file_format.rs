@@ -1,12 +1,12 @@
 use super::helpers;
-use core_tester::common::{limbo_exec_rows, sqlite_exec_rows, TempDatabase};
+use core_tester::common::{TempDatabase, limbo_exec_rows, sqlite_exec_rows};
 use rand::{
-    seq::{IndexedRandom, SliceRandom},
     RngExt,
+    seq::{IndexedRandom, SliceRandom},
 };
 use rand_chacha::ChaCha8Rng;
-use rusqlite::{params, params_from_iter, types::Value, Connection};
-use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
+use rusqlite::{Connection, params, params_from_iter, types::Value};
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use tempfile::TempDir;
 
 #[test]

@@ -1,7 +1,7 @@
 use crate::{
+    Value,
     alloc::TryReserveError,
     vector::vector_types::{Vector, VectorType},
-    Value,
 };
 
 #[turso_macros::allocation_site(crate::alloc::VectorAllocationSite::Serialize)]
@@ -56,7 +56,7 @@ pub fn vector_serialize(x: Vector) -> Result<Value, TryReserveError> {
 #[cfg(all(test, nightly))]
 mod tests {
     use super::vector_serialize;
-    use crate::{alloc::TursoVecExt, vector::vector_types::Vector, Value, ValueBlob};
+    use crate::{Value, ValueBlob, alloc::TursoVecExt, vector::vector_types::Vector};
 
     fn assert_float32_move_preserves_allocation(bytes: &[u8]) {
         let mut blob = <ValueBlob as TursoVecExt<u8>>::with_capacity(bytes.len() + 4);

@@ -176,7 +176,7 @@ impl<A: crate::alloc::ApiAllocator> LogBufferExt for std::vec::Vec<u8, A> {
 }
 
 macro_rules! log_write {
-    ($serializer:expr, [$first:expr $(, $rest:expr)* $(,)?], $extension:expr) => {{
+    ($serializer:expr_2021, [$first:expr_2021 $(, $rest:expr_2021)* $(,)?], $extension:expr_2021) => {{
         if let Some(extension) = $extension {
             log_write!(
                 $serializer,
@@ -191,11 +191,11 @@ macro_rules! log_write {
             log_write!($serializer, [$first $(, $rest)*])
         }
     }};
-    ($serializer:expr, [$value:expr $(,)?]) => {{
+    ($serializer:expr_2021, [$value:expr_2021 $(,)?]) => {{
         use $crate::mvcc::persistent_storage::logical_log::LogBufferWrite;
         $serializer.write(LogBufferWrite::into_chunks($value))
     }};
-    ($serializer:expr, [$first:expr, $($rest:expr),+ $(,)?]) => {{
+    ($serializer:expr_2021, [$first:expr_2021, $($rest:expr_2021),+ $(,)?]) => {{
         use $crate::mvcc::persistent_storage::logical_log::{LogBufferWrite, LogChunkStream};
         $serializer.write(
             LogBufferWrite::into_chunks($first)
@@ -203,6 +203,7 @@ macro_rules! log_write {
         )
     }};
 }
+
 pub(crate) use log_write;
 
 pub(crate) struct LogSerializer<'a, B: ?Sized = Vec<u8>> {

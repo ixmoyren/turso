@@ -5,8 +5,8 @@
 //! the function enums, so a new function is checked as soon as it is added.
 
 use crate::common::TempDatabase;
-use turso_core::native_ext::ReturnType;
 use turso_core::Func;
+use turso_core::native_ext::ReturnType;
 
 /// One SQL literal of each kind, used as every argument of a call.
 const SAMPLE_ARGUMENTS: [&str; 6] = ["1", "2.5", "'abc'", "'12'", "x'0102'", "NULL"];

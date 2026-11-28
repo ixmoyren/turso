@@ -7,7 +7,7 @@
 #[cfg(test)]
 mod tests {
     use crate::helpers;
-    use core_tester::common::{limbo_exec_rows, sqlite_exec_rows, TempDatabase};
+    use core_tester::common::{TempDatabase, limbo_exec_rows, sqlite_exec_rows};
     use rand::RngExt;
     use rusqlite::types::Value;
 

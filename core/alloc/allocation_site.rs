@@ -187,7 +187,7 @@ pub fn current_allocation_site() -> Option<AllocationSite> {
 
 #[macro_export]
 macro_rules! without_allocation_faults {
-    ($expr:expr) => {{
+    ($expr:expr_2021) => {{
         #[cfg(feature = "allocation_metric")]
         let _turso_allocation_site_guard =
             $crate::alloc::enter_allocation_site($crate::alloc::AllocationSite::NoFaultInjection);
@@ -197,7 +197,7 @@ macro_rules! without_allocation_faults {
 
 #[macro_export]
 macro_rules! with_mv_store_allocation_site {
-    ($site:ident, $expr:expr) => {{
+    ($site:ident, $expr:expr_2021) => {{
         #[cfg(feature = "allocation_metric")]
         let _turso_allocation_site_guard =
             $crate::alloc::enter_allocation_site($crate::alloc::MvStoreAllocationSite::$site);
@@ -207,7 +207,7 @@ macro_rules! with_mv_store_allocation_site {
 
 #[macro_export]
 macro_rules! with_btree_allocation_site {
-    ($site:ident, $expr:expr) => {{
+    ($site:ident, $expr:expr_2021) => {{
         #[cfg(feature = "allocation_metric")]
         let _turso_allocation_site_guard =
             $crate::alloc::enter_allocation_site($crate::alloc::BTreeAllocationSite::$site);
@@ -217,7 +217,7 @@ macro_rules! with_btree_allocation_site {
 
 #[macro_export]
 macro_rules! with_value_blob_allocation_site {
-    ($site:ident, $expr:expr) => {{
+    ($site:ident, $expr:expr_2021) => {{
         #[cfg(feature = "allocation_metric")]
         let _turso_allocation_site_guard =
             $crate::alloc::enter_allocation_site($crate::alloc::ValueBlobAllocationSite::$site);
@@ -227,7 +227,7 @@ macro_rules! with_value_blob_allocation_site {
 
 #[macro_export]
 macro_rules! with_statement_allocation_site {
-    ($site:ident, $expr:expr) => {{
+    ($site:ident, $expr:expr_2021) => {{
         #[cfg(feature = "allocation_metric")]
         let _turso_allocation_site_guard =
             $crate::alloc::enter_allocation_site($crate::alloc::StatementAllocationSite::$site);
@@ -238,7 +238,7 @@ macro_rules! with_statement_allocation_site {
 #[cfg(test)]
 mod tests {
     use super::{
-        current_allocation_site, enter_allocation_site, AllocationSite, MvStoreAllocationSite,
+        AllocationSite, MvStoreAllocationSite, current_allocation_site, enter_allocation_site,
     };
 
     #[test]

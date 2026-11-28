@@ -9,8 +9,8 @@ pub(crate) use std_adapter::*;
 mod shuttle_adapter {
     pub use shuttle::hint::spin_loop;
     pub use shuttle::thread::{
-        current, panicking, park, scope, sleep, spawn, yield_now, Builder, JoinHandle, Scope,
-        ScopedJoinHandle, Thread, ThreadId,
+        Builder, JoinHandle, Scope, ScopedJoinHandle, Thread, ThreadId, current, panicking, park,
+        scope, sleep, spawn, yield_now,
     };
     pub use shuttle::thread_local;
 }
@@ -20,8 +20,8 @@ mod shuttle_adapter {
 mod std_adapter {
     pub use std::hint::spin_loop;
     pub use std::thread::{
-        current, panicking, park, scope, sleep, spawn, yield_now, Builder, JoinHandle, Scope,
-        ScopedJoinHandle, Thread, ThreadId,
+        Builder, JoinHandle, Scope, ScopedJoinHandle, Thread, ThreadId, current, panicking, park,
+        scope, sleep, spawn, yield_now,
     };
     pub use std::thread_local;
 }

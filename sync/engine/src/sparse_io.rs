@@ -3,11 +3,11 @@ use std::{
     sync::{Arc, RwLock},
 };
 
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 use turso_core::{
-    io::{clock::DefaultClock, FileSyncType},
-    io_error, Buffer, Clock, Completion, File, MonotonicInstant, OpenFlags, Result,
-    WallClockInstant, IO,
+    Buffer, Clock, Completion, File, IO, MonotonicInstant, OpenFlags, Result, WallClockInstant,
+    io::{FileSyncType, clock::DefaultClock},
+    io_error,
 };
 
 pub struct SparseLinuxIo {}
@@ -192,7 +192,7 @@ fn read_at_until_end_of_file(file: &std::fs::File, pos: u64, buf: &mut [u8]) -> 
 mod tests {
     use std::sync::Arc;
 
-    use turso_core::{Buffer, Completion, OpenFlags, IO};
+    use turso_core::{Buffer, Completion, IO, OpenFlags};
 
     use crate::sparse_io::SparseLinuxIo;
 

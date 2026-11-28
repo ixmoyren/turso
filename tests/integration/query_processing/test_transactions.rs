@@ -4,7 +4,7 @@ use std::time::Duration;
 use tempfile::TempDir;
 use turso_core::{Connection, LimboError, Result, Statement, StepResult, Value};
 
-use crate::common::{assert_checkpoint_preserves_content, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, assert_checkpoint_preserves_content};
 
 // Test a scenario where there are two concurrent deferred transactions:
 //
@@ -153,7 +153,10 @@ fn test_deferred_transaction_no_restart(tmp_db: TempDatabase) {
 
     // T2 still cannot write because its snapshot is stale and it cannot restart
     let result = conn2.execute("INSERT INTO test (id, value) VALUES (2, 'second')");
-    assert!(matches!(result, Err(LimboError::BusySnapshot)), "Expected BusySnapshot because while write lock is free, the connection's snapshot is stale, got: {result:?}");
+    assert!(
+        matches!(result, Err(LimboError::BusySnapshot)),
+        "Expected BusySnapshot because while write lock is free, the connection's snapshot is stale, got: {result:?}"
+    );
 
     // T2 must rollback and start fresh
     conn2.execute("ROLLBACK").unwrap();
@@ -178,10 +181,11 @@ fn test_txn_error_doesnt_rollback_txn(tmp_db: TempDatabase) -> Result<()> {
     conn.execute("begin")?;
     conn.execute("insert into t values (1)")?;
     // should fail
-    assert!(conn
-        .execute("begin")
-        .inspect_err(|e| assert!(matches!(e, LimboError::TransactionAlreadyActive)))
-        .is_err());
+    assert!(
+        conn.execute("begin")
+            .inspect_err(|e| assert!(matches!(e, LimboError::TransactionAlreadyActive)))
+            .is_err()
+    );
     conn.execute("insert into t values (1)")?;
     conn.execute("commit")?;
     let mut stmt = conn.query("select sum(x) from t")?.unwrap();

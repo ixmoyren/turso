@@ -24,7 +24,7 @@ mod checks;
 mod typing;
 
 pub use crate::functions::builtin::{
-    call_builtin_scalar, resolve_builtin_function, SQLITE_VERSION, SQLITE_VERSION_NUMBER,
+    SQLITE_VERSION, SQLITE_VERSION_NUMBER, call_builtin_scalar, resolve_builtin_function,
 };
 pub use crate::translate::schema::SqliteCatalog;
 pub use crate::vdbe::value::push_hex_upper;
@@ -42,14 +42,14 @@ pub use typing::{DialectTyping, FunctionInfo, Untyped, Volatility};
 
 use crate::ast::{self, Cmd, CreateTableBody, Expr, IdentityKind, Privilege, QualifiedName, Stmt};
 use crate::{
+    Clock, CollationSeq, Connection, Func, IO, LimboError, OpenOptions, Result, Value,
+    WallClockInstant,
     function::ScalarFunc,
     namespace::{NamespaceId, NamespaceRef, Qualifiers},
     schema::{BTreeTable, Schema, SchemaBuilder, Trigger, TypeDef},
     security::{policy::RowPolicy, roles::RoleId},
     trigger_body::TriggerBodyBuilder,
     vdbe::Register,
-    Clock, CollationSeq, Connection, Func, LimboError, OpenOptions, Result, Value,
-    WallClockInstant, IO,
 };
 use std::{cell::Cell, sync::Arc};
 

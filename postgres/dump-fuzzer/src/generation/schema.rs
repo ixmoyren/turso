@@ -1,5 +1,5 @@
-use super::{model::*, Config, Feature};
-use hegel::{generators as gs, TestCase};
+use super::{Config, Feature, model::*};
+use hegel::{TestCase, generators as gs};
 
 #[hegel::composite]
 pub(super) fn table(tc: &TestCase, index: usize, config: Config) -> Table {

@@ -5,10 +5,10 @@
 
 use std::collections::BTreeSet;
 
+use crate::SqlValue;
 use crate::bki::{Catalog, Token};
 use crate::column::{ColumnKind, Field};
 use crate::sql::TableSql;
-use crate::SqlValue;
 
 /// The catalogs whose built-in rows the generated file leaves out, each
 /// with the reason, which the documentation of its table gives.

@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use turso_sync_engine::Result;
 
-use crate::harness::{database_opts, InProcessServer, Remote, Replica};
+use crate::harness::{InProcessServer, Remote, Replica, database_opts};
 
 #[test]
 fn plaintext_zero_page_generation_base_starts_in_mvcc_mode() -> Result<()> {

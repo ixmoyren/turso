@@ -1,5 +1,5 @@
 use crate::assertions::{AssertColumn, AssertQueryPlan, Cell};
-use crate::common::{limbo_exec_rows, limbo_exec_rows_fallible, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows, limbo_exec_rows_fallible};
 use asserting::prelude::*;
 use rusqlite::types::Value;
 

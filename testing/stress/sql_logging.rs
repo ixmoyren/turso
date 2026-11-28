@@ -2,8 +2,8 @@ use std::cell::RefCell;
 use std::fs::File;
 use std::io::BufWriter;
 use std::io::Write;
-use turso_stress::sync::{Arc, StdMutex};
 use turso_stress::ThreadId;
+use turso_stress::sync::{Arc, StdMutex};
 
 /// SqlLog uses [StdMutex] instead of [AsyncMutex] (shuttle-instrumented) because
 /// we don't care about Shuttle intercepting invocations on the logger.

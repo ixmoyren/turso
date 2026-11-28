@@ -2,13 +2,13 @@ use std::{collections::HashSet, ops::Deref};
 
 use proc_macro::TokenStream;
 use proc_macro2::Span;
-use quote::{quote, quote_spanned, ToTokens};
+use quote::{ToTokens, quote, quote_spanned};
 use syn::{
+    Expr, Ident, ItemFn, Meta, Pat, ReturnType, Token, Type,
     parse::{Parse, ParseStream},
     parse_macro_input,
     punctuated::Punctuated,
     spanned::Spanned,
-    Expr, Ident, ItemFn, Meta, Pat, ReturnType, Token, Type,
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -143,7 +143,7 @@ impl Parse for Args {
                                     return Some(syn::Error::new_spanned(
                                         nv.path,
                                         "unexpected argument",
-                                    ))
+                                    ));
                                 }
                             }
                         } else {

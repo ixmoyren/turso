@@ -1,6 +1,6 @@
 #![cfg_attr(nightly, feature(allocator_api))]
 
-use divan::{black_box, black_box_drop, AllocProfiler};
+use divan::{AllocProfiler, black_box, black_box_drop};
 use mimalloc::MiMalloc;
 use rustc_hash::FxBuildHasher;
 use turso_benches::Bencher;

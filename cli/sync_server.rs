@@ -9,7 +9,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::Duration;
 
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use base64::Engine;
 use bytes::Bytes;
 use itertools::Either;
@@ -105,8 +105,10 @@ impl TursoSyncServer {
         encryption: Option<SyncEncryption>,
     ) -> Result<Self> {
         require_server_key(encryption.as_ref())?;
-        anyhow::ensure!(conn.get_encryption_cipher_mode() == encryption.as_ref().map(|e| e.cipher()),
-            "encrypted sync requires matching --sync-encryption-cipher and --sync-encryption-key-file");
+        anyhow::ensure!(
+            conn.get_encryption_cipher_mode() == encryption.as_ref().map(|e| e.cipher()),
+            "encrypted sync requires matching --sync-encryption-cipher and --sync-encryption-key-file"
+        );
         conn.wal_auto_actions_disable();
         conn.set_portable_logical_changes_enabled(true);
 
@@ -227,13 +229,15 @@ impl TursoSyncServer {
         let shutdown_flag = Arc::new(AtomicBool::new(false));
         let shutdown_flag_clone = shutdown_flag.clone();
 
-        let monitor_handle = thread::spawn(move || loop {
-            if interrupt_count.load(Ordering::SeqCst) > 0 {
-                debug!("Interrupt detected, signaling shutdown");
-                shutdown_flag_clone.store(true, Ordering::SeqCst);
-                break;
+        let monitor_handle = thread::spawn(move || {
+            loop {
+                if interrupt_count.load(Ordering::SeqCst) > 0 {
+                    debug!("Interrupt detected, signaling shutdown");
+                    shutdown_flag_clone.store(true, Ordering::SeqCst);
+                    break;
+                }
+                thread::sleep(Duration::from_millis(100));
             }
-            thread::sleep(Duration::from_millis(100));
         });
 
         let queue = Arc::new(ConnectionQueue::new(
@@ -288,7 +292,9 @@ impl TursoSyncServer {
                 Ok(Ok(())) => {}
                 Ok(Err(e)) => error!("Error handling connection: {}", e),
                 Err(_) => {
-                    error!("a request panicked, aborting rather than reusing a database connection left mid-statement");
+                    error!(
+                        "a request panicked, aborting rather than reusing a database connection left mid-statement"
+                    );
                     std::process::abort();
                 }
             }
@@ -438,7 +444,7 @@ impl TursoSyncServer {
                         message: "No SQL provided".to_string(),
                         code: "NO_SQL".to_string(),
                     },
-                }
+                };
             }
         };
 
@@ -1804,9 +1810,11 @@ mod tests {
             encryption: Some(SyncEncryption::new(CipherMode::Aes256Gcm, None, None).unwrap()),
         };
         let error = open_db_handle(&path, &config).err().expect("missing key");
-        assert!(error
-            .to_string()
-            .contains("sync server encryption requires a key"));
+        assert!(
+            error
+                .to_string()
+                .contains("sync server encryption requires a key")
+        );
         assert!(!path.exists());
         let error = TursoSyncServer::new_dir(
             "127.0.0.1:0".into(),
@@ -1817,9 +1825,11 @@ mod tests {
         )
         .err()
         .expect("missing key");
-        assert!(error
-            .to_string()
-            .contains("sync server encryption requires a key"));
+        assert!(
+            error
+                .to_string()
+                .contains("sync server encryption requires a key")
+        );
     }
 
     #[test]
@@ -1955,12 +1965,14 @@ mod tests {
             server.handle_request(request.as_bytes()).unwrap().status,
             400
         );
-        assert!(validate_encryption_headers(
-            format!("POST / HTTP/1.1\r\n{valid}\r\n").as_bytes(),
-            None,
-            false
-        )
-        .is_err());
+        assert!(
+            validate_encryption_headers(
+                format!("POST / HTTP/1.1\r\n{valid}\r\n").as_bytes(),
+                None,
+                false
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -2410,9 +2422,11 @@ mod tests {
             revision
         };
         let selector = RoaringBitmap::from_iter([1]);
-        assert!(server
-            .read_snapshot_pages(&handle, Some(revision), Some(&selector))
-            .is_err());
+        assert!(
+            server
+                .read_snapshot_pages(&handle, Some(revision), Some(&selector))
+                .is_err()
+        );
     }
 
     fn pull_logical(

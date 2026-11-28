@@ -602,11 +602,7 @@ impl World {
     }
 
     fn other_key(&self) -> u8 {
-        if self.bound().1 == 1 {
-            2
-        } else {
-            1
-        }
+        if self.bound().1 == 1 { 2 } else { 1 }
     }
 
     fn wrong_cipher(&self) -> CipherMode {

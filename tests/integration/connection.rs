@@ -1,20 +1,20 @@
 use tempfile::TempDir;
-use turso_core::connection::*;
-use turso_core::dialect::Dialect;
-use turso_core::io::MemoryIO;
-use turso_core::io::IO;
-use turso_core::security::roles::SessionRole;
-use turso_core::storage::database::DatabaseFile;
-use turso_core::sync::Arc;
 use turso_core::ConnectOpts;
 use turso_core::Database;
 use turso_core::DatabaseOpts;
 use turso_core::LimboError;
+use turso_core::MAIN_DB_ID;
 use turso_core::OpenFlags;
 use turso_core::OpenOptions;
 use turso_core::Result;
 use turso_core::Value;
-use turso_core::MAIN_DB_ID;
+use turso_core::connection::*;
+use turso_core::dialect::Dialect;
+use turso_core::io::IO;
+use turso_core::io::MemoryIO;
+use turso_core::security::roles::SessionRole;
+use turso_core::storage::database::DatabaseFile;
+use turso_core::sync::Arc;
 use turso_sqlite::SqliteDialect;
 
 fn open_connection_with_opts(path: &std::path::Path, opts: DatabaseOpts) -> Arc<Connection> {

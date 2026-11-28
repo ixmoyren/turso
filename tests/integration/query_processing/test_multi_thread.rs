@@ -1,8 +1,8 @@
-use std::sync::{atomic::AtomicUsize, Arc};
+use std::sync::{Arc, atomic::AtomicUsize};
 
 use turso_core::{Statement, StepResult};
 
-use crate::common::{maybe_setup_tracing, TempDatabase};
+use crate::common::{TempDatabase, maybe_setup_tracing};
 
 #[turso_macros::test(mvcc)]
 fn test_schema_reprepare(tmp_db: TempDatabase) {

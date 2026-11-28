@@ -73,7 +73,7 @@ fn children_of_table(
         None => {
             return Err(LimboError::ParseError(format!(
                 "no such table: {table_name}"
-            )))
+            )));
         }
     };
     let Some(table) = table else {

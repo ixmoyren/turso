@@ -1157,9 +1157,10 @@ fn try_insert_surfaces_allocation_failure() {
     // Inserting a new key needs a node allocation, which now fails. The map
     // must be left unchanged.
     assert!(map.try_insert(2, "two".to_string()).is_err());
-    assert!(map
-        .try_compare_insert(2, "two".to_string(), |_| true)
-        .is_err());
+    assert!(
+        map.try_compare_insert(2, "two".to_string(), |_| true)
+            .is_err()
+    );
     assert_eq!(map.len(), 1);
     assert!(map.get(&2).is_none());
 
@@ -1227,12 +1228,13 @@ fn try_get_or_insert_family_fails_on_missing_key() {
     // A missing key forces a node allocation in every fallible variant.
     assert!(map.try_get_or_insert(1, 10).is_err());
     let calls = AtomicUsize::new(0);
-    assert!(map
-        .try_get_or_insert_with(1, || {
+    assert!(
+        map.try_get_or_insert_with(1, || {
             calls.fetch_add(1, Ordering::Relaxed);
             10
         })
-        .is_err());
+        .is_err()
+    );
     // The value closure runs before the allocation is attempted; the value it
     // built is dropped on failure.
     assert_eq!(calls.load(Ordering::Relaxed), 1);

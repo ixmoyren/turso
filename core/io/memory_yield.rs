@@ -1,9 +1,9 @@
 use super::memory::MemStore;
-use super::{Buffer, Clock, Completion, File, OpenFlags, IO};
-use crate::io::clock::{DefaultClock, MonotonicInstant, WallClockInstant};
-use crate::io::FileSyncType;
-use crate::sync::Mutex;
+use super::{Buffer, Clock, Completion, File, IO, OpenFlags};
 use crate::Result;
+use crate::io::FileSyncType;
+use crate::io::clock::{DefaultClock, MonotonicInstant, WallClockInstant};
+use crate::sync::Mutex;
 use std::{
     collections::{HashMap, VecDeque},
     sync::Arc,

@@ -1,12 +1,12 @@
 use crate::types::TextSubtype;
 use crate::{
+    LimboError, Result, Value,
     function::MathFunc,
-    numeric::{format_float, format_float_for_quote, IntegerText, NullableInteger, Numeric},
+    numeric::{IntegerText, NullableInteger, Numeric, format_float, format_float_for_quote},
     translate::collate::CollationSeq,
     turso_assert,
     types::{AsValueRef, SeekOp, Text},
-    vdbe::affinity::{real_to_i64, Affinity},
-    LimboError, Result, Value,
+    vdbe::affinity::{Affinity, real_to_i64},
 };
 use smallvec::SmallVec;
 use std::borrow::Cow;
@@ -85,7 +85,7 @@ mod cmath {
 // we use exactly same math function as SQLite in tests in order to avoid mismatch in the differential tests due to floating-point precision issues
 #[cfg(test)]
 mod cmath {
-    extern "C" {
+    unsafe extern "C" {
         pub(super) fn exp(x: f64) -> f64;
         pub(super) fn log(x: f64) -> f64;
         pub(super) fn log10(x: f64) -> f64;
@@ -1209,7 +1209,7 @@ impl Value {
             match rhs {
                 Value::Text(t) => match Numeric::from_value_strict(rhs) {
                     None => {
-                        return Err(LimboError::InvalidTextRepresentation(t.as_str().to_owned()))
+                        return Err(LimboError::InvalidTextRepresentation(t.as_str().to_owned()));
                     }
                     Some(n) if n.to_f64() == 0.0 => return Err(LimboError::DivisionByZero),
                     _ => {}
@@ -2778,12 +2778,16 @@ mod tests {
             Value::Null
         );
         // Out-of-range and negative offsets raise an error.
-        assert!(input
-            .exec_set_byte(&Value::from_i64(5), &Value::from_i64(0))
-            .is_err());
-        assert!(input
-            .exec_set_byte(&Value::from_i64(-1), &Value::from_i64(0))
-            .is_err());
+        assert!(
+            input
+                .exec_set_byte(&Value::from_i64(5), &Value::from_i64(0))
+                .is_err()
+        );
+        assert!(
+            input
+                .exec_set_byte(&Value::from_i64(-1), &Value::from_i64(0))
+                .is_err()
+        );
     }
 
     #[test]

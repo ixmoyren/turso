@@ -1,6 +1,6 @@
 use crate::dump_ast;
 use anyhow::Result;
-use pg_query::{protobuf::ConstrType, NodeEnum as N};
+use pg_query::{NodeEnum as N, protobuf::ConstrType};
 use serde::Serialize;
 use std::{
     collections::BTreeMap,
@@ -231,11 +231,7 @@ impl Generated {
                 }
                 N::GrantStmt(grant) => {
                     result.privileges(if grant.is_grant { "grant" } else { "revoke" }, &grant);
-                    if grant.is_grant {
-                        "grant"
-                    } else {
-                        "revoke"
-                    }
+                    if grant.is_grant { "grant" } else { "revoke" }
                 }
                 N::AlterDefaultPrivilegesStmt(defaults) => {
                     if let Some(grant) = defaults.action {

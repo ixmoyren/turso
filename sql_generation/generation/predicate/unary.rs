@@ -6,7 +6,7 @@ use turso_core::ast::{self, Expr};
 
 use crate::{
     generation::{
-        backtrack, pick, predicate::SimplePredicate, ArbitraryFromMaybe, GenerationContext,
+        ArbitraryFromMaybe, GenerationContext, backtrack, pick, predicate::SimplePredicate,
     },
     model::{
         query::predicate::Predicate,
@@ -260,7 +260,7 @@ mod tests {
 
     use crate::{
         generation::{
-            pick, predicate::SimplePredicate, tests::TestContext, Arbitrary, ArbitraryFrom as _,
+            Arbitrary, ArbitraryFrom as _, pick, predicate::SimplePredicate, tests::TestContext,
         },
         model::table::{SimValue, Table},
     };

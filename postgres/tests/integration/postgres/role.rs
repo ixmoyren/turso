@@ -1,5 +1,5 @@
 use crate::common::TempDatabase;
-use turso_core::{ConnectOpts, NamespaceId, SessionRole, MAIN_DB_ID};
+use turso_core::{ConnectOpts, MAIN_DB_ID, NamespaceId, SessionRole};
 use turso_pg::{ErrorReport, PgConnection};
 
 #[test]

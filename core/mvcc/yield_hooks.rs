@@ -1,12 +1,12 @@
 use std::fmt::Debug;
 
+use crate::Completion;
+use crate::LimboError;
 use crate::mvcc::yield_points::{FailureInjector, YieldInjector, YieldPoint};
 use crate::state_machine::TransitionResult;
 use crate::sync::Arc;
 use crate::types::IOCompletions;
 use crate::types::IOResult;
-use crate::Completion;
-use crate::LimboError;
 
 pub trait YieldPointMarker: Copy + Debug {
     const POINT_COUNT: u8;

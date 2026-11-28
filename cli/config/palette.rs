@@ -7,8 +7,8 @@ use std::{
 use nu_ansi_term::Color;
 use schemars::JsonSchema;
 use serde::{
-    de::{self, Visitor},
     Deserialize, Deserializer, Serialize,
+    de::{self, Visitor},
 };
 use tracing::trace;
 use validator::Validate;

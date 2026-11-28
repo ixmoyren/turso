@@ -4,7 +4,7 @@ use std::sync::Arc;
 use turso_core::types::IOCompletions;
 use turso_core::{
     Buffer, CipherMode, Completion, ConnectOpts, Connection, Database, DatabaseOpts, EncryptionKey,
-    EncryptionOpts, IOResult, LimboError, MemoryIO, OpenDbAsyncState, OpenFlags, OpenOptions, IO,
+    EncryptionOpts, IO, IOResult, LimboError, MemoryIO, OpenDbAsyncState, OpenFlags, OpenOptions,
 };
 use turso_sqlite::SqliteDialect;
 

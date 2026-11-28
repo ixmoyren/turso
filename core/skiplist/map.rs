@@ -10,7 +10,7 @@ use core::{
 use crossbeam_epoch as epoch;
 
 use super::{
-    base::{self, try_pin_loop, SkiplistAllocator},
+    base::{self, SkiplistAllocator, try_pin_loop},
     comparator::{BasicComparator, Comparator},
 };
 use crate::alloc::{TryReserveError, TursoAllocator};

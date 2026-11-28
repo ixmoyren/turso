@@ -12,7 +12,7 @@ use std::os::raw::c_void;
 #[cfg(feature = "vfs")]
 pub use turso_macros::VfsDerive;
 pub use turso_macros::{
-    register_extension, scalar, AggregateDerive, ScalarDerive, VTabModuleDerive,
+    AggregateDerive, ScalarDerive, VTabModuleDerive, register_extension, scalar,
 };
 pub use types::{ResultCode, StepResult, Value, ValueType};
 #[cfg(feature = "vfs")]

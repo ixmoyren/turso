@@ -26,7 +26,7 @@ pub mod c {
 
 type TursoDatabaseSync = rsapi::TursoDatabaseSync<Vec<u8>>;
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_new(
     db_config: *const capi::c::turso_database_config_t,
@@ -51,7 +51,7 @@ pub extern "C" fn turso_sync_database_new(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_open(
     db: *const c::turso_sync_database_t,
@@ -66,7 +66,7 @@ pub extern "C" fn turso_sync_database_open(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_create(
     db: *const c::turso_sync_database_t,
@@ -81,7 +81,7 @@ pub extern "C" fn turso_sync_database_create(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_connect(
     db: *const c::turso_sync_database_t,
@@ -96,7 +96,7 @@ pub extern "C" fn turso_sync_database_connect(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_stats(
     db: *const c::turso_sync_database_t,
@@ -111,7 +111,7 @@ pub extern "C" fn turso_sync_database_stats(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_checkpoint(
     db: *const c::turso_sync_database_t,
@@ -126,7 +126,7 @@ pub extern "C" fn turso_sync_database_checkpoint(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_push_changes(
     db: *const c::turso_sync_database_t,
@@ -141,7 +141,7 @@ pub extern "C" fn turso_sync_database_push_changes(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_wait_changes(
     db: *const c::turso_sync_database_t,
@@ -156,7 +156,7 @@ pub extern "C" fn turso_sync_database_wait_changes(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_apply_changes(
     db: *const c::turso_sync_database_t,
@@ -176,7 +176,7 @@ pub extern "C" fn turso_sync_database_apply_changes(
     capi::c::turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_operation_resume(
     operation: *const c::turso_sync_operation_t,
@@ -193,7 +193,7 @@ pub extern "C" fn turso_sync_operation_resume(
     result.to_capi()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_operation_result_kind(
     operation: *const c::turso_sync_operation_t,
@@ -205,7 +205,7 @@ pub extern "C" fn turso_sync_operation_result_kind(
     operation.result_kind_to_capi()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_operation_result_extract_connection(
     operation: *const c::turso_sync_operation_t,
@@ -223,7 +223,7 @@ pub extern "C" fn turso_sync_operation_result_extract_connection(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_operation_result_extract_changes(
     operation: *const c::turso_sync_operation_t,
@@ -241,7 +241,7 @@ pub extern "C" fn turso_sync_operation_result_extract_changes(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_operation_result_extract_stats(
     operation: *const c::turso_sync_operation_t,
@@ -259,7 +259,7 @@ pub extern "C" fn turso_sync_operation_result_extract_stats(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_take_item(
     db: *const c::turso_sync_database_t,
@@ -282,7 +282,7 @@ pub extern "C" fn turso_sync_database_io_take_item(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_step_callbacks(
     db: *const c::turso_sync_database_t,
@@ -296,7 +296,7 @@ pub extern "C" fn turso_sync_database_io_step_callbacks(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_request_kind(
     request: *const c::turso_sync_io_item_t,
@@ -308,7 +308,7 @@ pub extern "C" fn turso_sync_database_io_request_kind(
     request.get_request().kind_to_capi()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_request_http(
     request: *const c::turso_sync_io_item_t,
@@ -326,7 +326,7 @@ pub extern "C" fn turso_sync_database_io_request_http(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_request_http_header(
     request: *const c::turso_sync_io_item_t,
@@ -345,7 +345,7 @@ pub extern "C" fn turso_sync_database_io_request_http_header(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_request_full_read(
     request: *const c::turso_sync_io_item_t,
@@ -363,7 +363,7 @@ pub extern "C" fn turso_sync_database_io_request_full_read(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_request_full_write(
     request: *const c::turso_sync_io_item_t,
@@ -381,7 +381,7 @@ pub extern "C" fn turso_sync_database_io_request_full_write(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_poison(
     request: *const c::turso_sync_io_item_t,
@@ -399,7 +399,7 @@ pub extern "C" fn turso_sync_database_io_poison(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_status(
     request: *const c::turso_sync_io_item_t,
@@ -413,7 +413,7 @@ pub extern "C" fn turso_sync_database_io_status(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_push_buffer(
     request: *const c::turso_sync_io_item_t,
@@ -431,7 +431,7 @@ pub extern "C" fn turso_sync_database_io_push_buffer(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_done(
     request: *const c::turso_sync_io_item_t,
@@ -444,7 +444,7 @@ pub extern "C" fn turso_sync_database_io_done(
     turso_status_code_t::TURSO_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_deinit(db: *const c::turso_sync_database_t) {
     if !db.is_null() {
@@ -452,7 +452,7 @@ pub extern "C" fn turso_sync_database_deinit(db: *const c::turso_sync_database_t
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_operation_deinit(operation: *const c::turso_sync_operation_t) {
     if !operation.is_null() {
@@ -460,7 +460,7 @@ pub extern "C" fn turso_sync_operation_deinit(operation: *const c::turso_sync_op
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_database_io_item_deinit(item: *const c::turso_sync_io_item_t) {
     if !item.is_null() {
@@ -468,7 +468,7 @@ pub extern "C" fn turso_sync_database_io_item_deinit(item: *const c::turso_sync_
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[signature(c)]
 pub extern "C" fn turso_sync_changes_deinit(item: *const c::turso_sync_changes_t) {
     if !item.is_null() {

@@ -2,14 +2,14 @@
 mod raise_tests {
     use std::panic::AssertUnwindSafe;
 
-    use rand::seq::IndexedRandom;
     use rand::RngExt;
+    use rand::seq::IndexedRandom;
     use rand_chacha::ChaCha8Rng;
     use rusqlite::params;
 
     use crate::helpers;
     use core_tester::common::{
-        limbo_exec_rows, limbo_exec_rows_fallible, sqlite_exec_rows, TempDatabase,
+        TempDatabase, limbo_exec_rows, limbo_exec_rows_fallible, sqlite_exec_rows,
     };
 
     /// The four RAISE() conflict types.

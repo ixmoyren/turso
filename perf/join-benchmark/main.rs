@@ -5,9 +5,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use clap::Parser;
-use serde_json::{json, Value as JsonValue};
+use serde_json::{Value as JsonValue, json};
 use turso_core::{
     ConnectOpts, Database, OpenFlags, OpenOptions, PlatformIO, SessionRole, StepResult, Value,
 };

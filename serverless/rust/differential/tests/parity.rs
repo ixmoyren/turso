@@ -12,12 +12,12 @@
 //   TURSO_AUTH_TOKEN     auth token for the database
 //   HEGEL_NUM_RUNS       property test iterations per test (default 10)
 
-use hegel::{generators as gs, TestCase};
+use hegel::{TestCase, generators as gs};
 
-use turso_serverless_conformance::{config, TestConfig};
+use turso_serverless_conformance::{TestConfig, config};
 use turso_serverless_differential::{
-    assert_spec_ops_supported, create_table_sql, gen_error_sql, gen_ops, spec_num_tables,
-    BatchStmt, Op, Val,
+    BatchStmt, Op, Val, assert_spec_ops_supported, create_table_sql, gen_error_sql, gen_ops,
+    spec_num_tables,
 };
 
 // ---------------------------------------------------------------------------
@@ -327,7 +327,7 @@ fn remote_batch_statements(stmts: &[BatchStmt]) -> Vec<turso_serverless::BatchSt
 /// execution statistics are excluded: the serverless driver reports them
 /// and the embedded driver does not, by design.
 macro_rules! normalize_batch_entry {
-    ($result:expr, $normalize:ident) => {{
+    ($result:expr_2021, $normalize:ident) => {{
         let result = $result;
         let column_names: Vec<String> = result
             .columns()

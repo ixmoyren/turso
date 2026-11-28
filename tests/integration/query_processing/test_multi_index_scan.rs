@@ -1,5 +1,5 @@
 use crate::assertions::{AssertColumn, AssertQueryPlan, Cell};
-use crate::common::{limbo_exec_rows, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows};
 use asserting::prelude::*;
 use core_tester::common::sqlite_exec_rows;
 

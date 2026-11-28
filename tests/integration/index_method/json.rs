@@ -105,10 +105,11 @@ async fn invalid_json_rolls_back_the_whole_statement_and_preserves_existing_rows
     assert!(conn.execute(sql, ()).await.is_err());
     assert_eq!(row_count(&conn).await, 1);
     hits(&conn, "properties.person:PERSON-2", &[]).await;
-    assert!(conn
-        .execute("UPDATE docs SET properties='invalid' WHERE id=1", ())
-        .await
-        .is_err());
+    assert!(
+        conn.execute("UPDATE docs SET properties='invalid' WHERE id=1", ())
+            .await
+            .is_err()
+    );
     hits(&conn, "properties.person:PERSON-1", &[1]).await;
 }
 

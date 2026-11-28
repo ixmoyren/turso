@@ -25,8 +25,8 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::sync::Arc;
 use turso_ext::{
-    register_extension, Connection, ResultCode, VTabCursor, VTabKind, VTabModule, VTabModuleDerive,
-    VTable, Value,
+    Connection, ResultCode, VTabCursor, VTabKind, VTabModule, VTabModuleDerive, VTable, Value,
+    register_extension,
 };
 
 register_extension! {
@@ -423,7 +423,7 @@ mod tests {
     }
 
     macro_rules! cell {
-        ($x:expr) => {
+        ($x:expr_2021) => {
             Some($x.to_owned())
         };
     }

@@ -1,5 +1,5 @@
 use crate::assertions::AssertQueryPlan;
-use crate::common::{limbo_exec_rows, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows};
 use asserting::prelude::*;
 
 #[test]

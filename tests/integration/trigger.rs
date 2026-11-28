@@ -1,5 +1,5 @@
-use crate::common::{do_flush, rusqlite_integrity_check, ExecRows, TempDatabase};
-use asserting::expectations::{any, StringContains};
+use crate::common::{ExecRows, TempDatabase, do_flush, rusqlite_integrity_check};
+use asserting::expectations::{StringContains, any};
 use asserting::prelude::*;
 use std::sync::Arc;
 use turso_core::{ConnectOpts, Database, MemoryIO, SessionRole};
@@ -1048,7 +1048,8 @@ fn test_alter_table_rename_column_in_trigger_table_does_not_rewrite_other_table_
         "Trigger SQL should contain INSERT INTO u (x, (not u (x_new,): {normalized_sql}",
     );
     assert!(
-        !normalized_sql.contains("INSERT INTO u (x_new,") && !normalized_sql.contains("INSERT INTO u(x_new,"),
+        !normalized_sql.contains("INSERT INTO u (x_new,")
+            && !normalized_sql.contains("INSERT INTO u(x_new,"),
         "Trigger SQL should NOT contain INSERT INTO u (x_new, (x refers to table u): {normalized_sql}",
     );
 }
@@ -1101,7 +1102,8 @@ fn test_alter_table_rename_column_in_insert_target_table_does_not_rewrite_trigge
         "Trigger SQL should contain INSERT INTO u (x_new, (not u (x,): {normalized_sql}",
     );
     assert!(
-        !normalized_sql.contains("INSERT INTO u (x,") && !normalized_sql.contains("INSERT INTO u(x,"),
+        !normalized_sql.contains("INSERT INTO u (x,")
+            && !normalized_sql.contains("INSERT INTO u(x,"),
         "Trigger SQL should NOT contain INSERT INTO u (x, (x was renamed to x_new in table u): {normalized_sql}",
     );
 }

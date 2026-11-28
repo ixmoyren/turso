@@ -9,10 +9,10 @@ use aegis::aegis256::Aegis256;
 use aegis::aegis256x2::Aegis256X2;
 use aegis::aegis256x4::Aegis256X4;
 use aes_gcm::{
-    aead::{Aead, AeadInOut, KeyInit},
     Aes128Gcm, Aes256Gcm, Key, Nonce,
+    aead::{Aead, AeadInOut, KeyInit},
 };
-use turso_macros::{match_ignore_ascii_case, AtomicEnum};
+use turso_macros::{AtomicEnum, match_ignore_ascii_case};
 
 /// Encryption Scheme
 /// We support two major algorithms: AEGIS, AES GCM. These algorithms picked so that they also do
@@ -606,7 +606,7 @@ impl EncryptionContext {
             CipherMode::None => {
                 return Err(LimboError::InvalidArgument(
                     "must select valid CipherMode".into(),
-                ))
+                ));
             }
         };
         Ok(Self {
@@ -953,7 +953,7 @@ impl EncryptionContext {
     /// encrypts raw data with associated data using the configured cipher
     fn encrypt_raw_with_ad(&self, plaintext: &[u8], ad: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
         macro_rules! encrypt_cipher {
-            ($cipher:expr) => {{
+            ($cipher:expr_2021) => {{
                 let (ciphertext, nonce) = $cipher.encrypt(plaintext, ad)?;
                 Ok((ciphertext, nonce.to_vec()))
             }};
@@ -979,9 +979,7 @@ impl EncryptionContext {
         nonce_out: &mut [u8],
     ) -> Result<()> {
         macro_rules! encrypt_cipher {
-            ($cipher:expr) => {{
-                $cipher.encrypt_in_place(plaintext_ciphertext, ad, tag_out, nonce_out)
-            }};
+            ($cipher:expr_2021) => {{ $cipher.encrypt_in_place(plaintext_ciphertext, ad, tag_out, nonce_out) }};
         }
 
         match &self.cipher {
@@ -1015,7 +1013,7 @@ impl EncryptionContext {
         out: &mut Vec<u8>,
     ) -> Result<()> {
         macro_rules! decrypt_with_nonce {
-            ($cipher:expr, $nonce_size:literal, $name:literal) => {{
+            ($cipher:expr_2021, $nonce_size:literal, $name:literal) => {{
                 let nonce_array: [u8; $nonce_size] = nonce.try_into().map_err(|_| {
                     LimboError::InternalError(format!(
                         "Invalid nonce size for {}: expected {}, got {}",
@@ -1109,7 +1107,7 @@ mod tests {
     const DEFAULT_ENCRYPTED_PAGE_SIZE: usize = 4096;
 
     macro_rules! test_cipher_wrapper {
-        ($test_name:ident, $cipher_type:ty, $key_gen:expr, $nonce_size:literal, $message:literal) => {
+        ($test_name:ident, $cipher_type:ty, $key_gen:expr_2021, $nonce_size:literal, $message:literal) => {
             #[test]
             fn $test_name() {
                 let key = EncryptionKey::from_hex_string(&$key_gen()).unwrap();
@@ -1129,7 +1127,7 @@ mod tests {
     }
 
     macro_rules! test_aes_cipher_wrapper {
-        ($test_name:ident, $cipher_type:ty, $key_gen:expr, $nonce_size:literal, $message:literal) => {
+        ($test_name:ident, $cipher_type:ty, $key_gen:expr_2021, $nonce_size:literal, $message:literal) => {
             #[test]
             fn $test_name() {
                 let key = EncryptionKey::from_hex_string(&$key_gen()).unwrap();
@@ -1149,7 +1147,7 @@ mod tests {
     }
 
     macro_rules! test_raw_encryption {
-        ($test_name:ident, $cipher_mode:expr, $key_gen:expr, $nonce_size:literal, $message:literal) => {
+        ($test_name:ident, $cipher_mode:expr_2021, $key_gen:expr_2021, $nonce_size:literal, $message:literal) => {
             #[test]
             fn $test_name() {
                 let key = EncryptionKey::from_hex_string(&$key_gen()).unwrap();

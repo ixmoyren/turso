@@ -676,18 +676,22 @@ fn s08_an_earlier_connection_and_earlier_schema_statement() {
         .unwrap();
     let mut early = peer.prepare("SELECT name FROM sqlite_schema").unwrap();
     assert!(owner.execute("PRAGMA cipher = 'aegis256'").is_err());
-    assert!(owner
-        .execute(format!(
-            "PRAGMA hexkey = '{}'",
-            encryption_options(CipherMode::Aegis256, KEY_A).hexkey
-        ))
-        .is_err());
-    assert!(Database::open(
-        env.io.clone(),
-        &env.path,
-        env.encrypted(CipherMode::Aegis256, KEY_A)
-    )
-    .is_err());
+    assert!(
+        owner
+            .execute(format!(
+                "PRAGMA hexkey = '{}'",
+                encryption_options(CipherMode::Aegis256, KEY_A).hexkey
+            ))
+            .is_err()
+    );
+    assert!(
+        Database::open(
+            env.io.clone(),
+            &env.path,
+            env.encrypted(CipherMode::Aegis256, KEY_A)
+        )
+        .is_err()
+    );
     populate(&owner, "public value");
     early.run_ignore_rows().unwrap();
     assert_eq!(peer.get_encryption_cipher_mode(), None);
@@ -953,27 +957,32 @@ fn s16_normal_lifecycle_after_failed_attacks() {
 fn s17_negative_and_positive_boundary_controls() {
     let env = Env::new("s17");
     let plain = env.open(env.base());
-    assert!(Database::open(
-        env.io.clone(),
-        &env.path,
-        env.encrypted(CipherMode::Aegis256, KEY_A)
-    )
-    .is_err());
+    assert!(
+        Database::open(
+            env.io.clone(),
+            &env.path,
+            env.encrypted(CipherMode::Aegis256, KEY_A)
+        )
+        .is_err()
+    );
     assert!(connect(&plain, CipherMode::Aegis256, Some(KEY_A)).is_err());
     let conn = plain
         .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
         .unwrap();
     assert!(conn.set_encryption_cipher(CipherMode::Aegis256).is_err());
-    assert!(conn
-        .set_encryption_key(key(CipherMode::Aegis256, KEY_A))
-        .is_err());
-    assert!(Database::open(
-        env.io.clone(),
-        &unique("disabled"),
-        OpenOptions::new(Arc::new(SqliteDialect))
-            .encryption(encryption_options(CipherMode::Aegis256, KEY_A))
-    )
-    .is_err());
+    assert!(
+        conn.set_encryption_key(key(CipherMode::Aegis256, KEY_A))
+            .is_err()
+    );
+    assert!(
+        Database::open(
+            env.io.clone(),
+            &unique("disabled"),
+            OpenOptions::new(Arc::new(SqliteDialect))
+                .encryption(encryption_options(CipherMode::Aegis256, KEY_A))
+        )
+        .is_err()
+    );
     populate(&conn, "public value");
     assert_eq!(marker(&conn), ["public value"]);
 }

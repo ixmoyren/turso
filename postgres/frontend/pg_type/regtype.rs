@@ -32,7 +32,7 @@ pub(crate) fn regtype_oid_of_text(conn: &Arc<Connection>, text: &str) -> Result<
             return Err(not_supported(format!(
                 "a regtype of the row type of the relation \"{}\"",
                 named.written_name
-            )))
+            )));
         }
     };
     if named.array_dimensions == 0 {

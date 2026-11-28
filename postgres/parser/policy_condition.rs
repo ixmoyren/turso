@@ -2,8 +2,8 @@
 //! The catalogs show it when they cannot print the condition as
 //! PostgreSQL's `pg_get_expr` does.
 
-use pg_query::protobuf::{Node, SelectStmt};
 use pg_query::NodeEnum;
+use pg_query::protobuf::{Node, SelectStmt};
 
 use crate::ParseError;
 
@@ -97,7 +97,7 @@ fn for_each_node(node: &mut Node, visit: &mut impl FnMut(&mut NodeEnum)) -> Resu
         _ => {
             return Err(ParseError::not_supported(
                 "this expression in a policy condition",
-            ))
+            ));
         }
     }
     for child in children {

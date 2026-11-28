@@ -137,7 +137,7 @@ pub(crate) fn written_type_name(type_name: &TypeName) -> Option<WrittenTypeName>
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_type_name, WrittenTypeName};
+    use super::{WrittenTypeName, parse_type_name};
 
     fn written(
         schema: Option<&str>,

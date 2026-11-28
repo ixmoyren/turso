@@ -1,4 +1,4 @@
-use napi::{bindgen_prelude::AsyncTask, Env, Task};
+use napi::{Env, Task, bindgen_prelude::AsyncTask};
 use napi_derive::napi;
 use std::{
     future::Future,

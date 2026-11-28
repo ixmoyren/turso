@@ -1,16 +1,16 @@
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 
 #[cfg(feature = "codspeed")]
 use codspeed_criterion_compat::{
-    criterion_group, criterion_main, BenchmarkId, Criterion, Throughput,
+    BenchmarkId, Criterion, Throughput, criterion_group, criterion_main,
 };
 
 use std::hint::black_box;
 use std::sync::Arc;
 use turso_core::types::Value;
-use turso_core::vdbe::hash_table::{HashTable, HashTableConfig};
 use turso_core::vdbe::CollationSeq;
+use turso_core::vdbe::hash_table::{HashTable, HashTableConfig};
 use turso_core::{IOResult, MemoryIO, Numeric};
 
 #[cfg(not(target_family = "wasm"))]

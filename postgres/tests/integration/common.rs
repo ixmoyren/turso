@@ -1,8 +1,8 @@
-use rand::{rng, Rng};
+use rand::{Rng, rng};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
-use turso_core::{Clock, ConnectOpts, Database, SessionRole, IO};
+use turso_core::{Clock, ConnectOpts, Database, IO, SessionRole};
 use turso_pg::Connection;
 
 /// Temp directories holding test databases, deleted when the test process exits.

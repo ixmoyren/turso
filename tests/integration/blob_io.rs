@@ -4,10 +4,10 @@
 //! whole faithful pager-backed path is exercised, including persistence.
 
 use std::sync::Arc;
+use turso_core::Dialect;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::Schema;
 use turso_core::security::roles::RoleId;
-use turso_core::Dialect;
 use turso_sqlite::SqliteDialect;
 
 use turso_core::ast::Privilege;
@@ -15,8 +15,8 @@ use turso_core::security::roles::SessionRole;
 use turso_core::vdbe::builder::{CursorType, ProgramBuilder, ProgramBuilderOpts, QueryMode};
 use turso_core::vdbe::insn::{Insn, RegisterOrLiteral};
 use turso_core::{
-    ConnectOpts, Connection, Database, DatabaseOpts, LimboError, MemoryIO, OpenFlags, Statement,
-    Value, IO,
+    ConnectOpts, Connection, Database, DatabaseOpts, IO, LimboError, MemoryIO, OpenFlags,
+    Statement, Value,
 };
 
 fn fresh_db() -> Arc<Connection> {

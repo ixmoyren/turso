@@ -5,11 +5,11 @@ use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use tempfile::TempDir;
 use turso_core::{
-    types::{WalFrameInfo, WalState},
     CheckpointMode, ConnectOpts, LimboError, StepResult,
+    types::{WalFrameInfo, WalState},
 };
 
-use crate::common::{rng_from_time, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, rng_from_time};
 use turso_core::SessionRole;
 
 // TODO: mvcc
@@ -537,7 +537,7 @@ fn revert_to(conn: &Arc<turso_core::Connection>, frame_watermark: u64) -> turso_
     }
 
     let mut frame_no = conn.wal_state().unwrap().max_frame;
-    for (i, (page_id, mut frame)) in frames.iter().enumerate() {
+    for (i, &(ref page_id, mut frame)) in frames.iter().enumerate() {
         let info = WalFrameInfo {
             db_size: if i == frames.len() - 1 {
                 frame_watermark_info.db_size
@@ -735,11 +735,13 @@ fn test_wal_checkpoint_no_work(db: TempDatabase) {
             upper_bound_inclusive: None,
         })
         .unwrap();
-    assert!(writer
-        .checkpoint(CheckpointMode::Truncate {
-            upper_bound_inclusive: None,
-        })
-        .is_err());
+    assert!(
+        writer
+            .checkpoint(CheckpointMode::Truncate {
+                upper_bound_inclusive: None,
+            })
+            .is_err()
+    );
     writer
         .execute("insert into test values (3, 'limbo')")
         .unwrap();

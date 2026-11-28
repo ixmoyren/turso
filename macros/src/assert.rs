@@ -5,11 +5,10 @@
 //! Proc macros can generate actual literal tokens via `quote!`.
 
 use proc_macro2::{Span, TokenStream as TokenStream2};
-use quote::{quote, ToTokens};
+use quote::{ToTokens, quote};
 use syn::{
-    braced,
+    Expr, LitStr, Token, braced,
     parse::{Parse, ParseStream},
-    Expr, LitStr, Token,
 };
 
 /// A single key-value pair from a details block: `"key": expr`

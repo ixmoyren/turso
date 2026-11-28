@@ -70,9 +70,9 @@ use crate::translate::emitter::Resolver;
 use crate::translate::expr::{BindScope, WalkControl};
 use crate::translate::stored_names::{bind_names_in_stored_expressions, StoredNames};
 use crate::util::walk_stmt_expressions;
-use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts, QueryMode};
 use crate::vdbe::Program;
-use crate::{bail_parse_error, Connection, Result, SymbolTable};
+use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts, QueryMode};
+use crate::{Connection, Result, SymbolTable, bail_parse_error};
 use alter::translate_alter_table;
 use analyze::translate_analyze;
 use index::{translate_create_index, translate_drop_index, translate_optimize, translate_reindex};
@@ -1276,17 +1276,17 @@ fn stmt_kind(stmt: &ast::Stmt) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ConnectOpts;
+    use crate::Database;
     use crate::alloc::TryClone;
     use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::io::MemoryIO;
     use crate::namespace::NamespaceId;
     use crate::schema::{
-        BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, Table, Type,
-        SQLITE_SEQUENCE_TABLE_NAME,
+        BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, SQLITE_SEQUENCE_TABLE_NAME,
+        Table, Type,
     };
     use crate::security::roles::SessionRole;
-    use crate::ConnectOpts;
-    use crate::Database;
 
     #[test]
     fn bind_nested_select_before_planning() {
@@ -1598,9 +1598,11 @@ mod tests {
         schema
             .add_btree_table(NamespaceId::ROOT, Arc::new(autoincrement_table_t()))
             .unwrap();
-        assert!(schema
-            .get_btree_table(NamespaceId::ROOT, SQLITE_SEQUENCE_TABLE_NAME)
-            .is_none());
+        assert!(
+            schema
+                .get_btree_table(NamespaceId::ROOT, SQLITE_SEQUENCE_TABLE_NAME)
+                .is_none()
+        );
 
         let pager = conn.pager.load().clone();
         let syms = SymbolTable::new();

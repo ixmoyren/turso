@@ -7,11 +7,11 @@ use std::sync::Arc;
 use turso_sqlite::SqliteDialect;
 
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion, Throughput};
+use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 
 #[cfg(feature = "codspeed")]
 use codspeed_criterion_compat::{
-    criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion, Throughput,
+    BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main,
 };
 
 use turso_core::{

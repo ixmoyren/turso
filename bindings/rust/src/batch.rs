@@ -6,9 +6,9 @@
 //! [`Connection::transactional_batch`](crate::Connection::transactional_batch).
 
 use crate::{
+    Column, Error, Result, Value,
     params::{IntoParams, Params},
     rows::Row,
-    Column, Error, Result, Value,
 };
 
 mod sealed {

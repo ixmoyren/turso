@@ -1,6 +1,6 @@
 //! PostgreSQL's oid type.
 
-use super::integer::{integer_text_out_of_range, read_integer_text, IntegerSpelling};
+use super::integer::{IntegerSpelling, integer_text_out_of_range, read_integer_text};
 use super::{FormatName, RegisteredType};
 use crate::error::sqlstate_error;
 use turso_core::ast;

@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use turso_sync_engine::Result;
 
-use crate::harness::{database_opts, InProcessServer, Remote, Replica};
+use crate::harness::{InProcessServer, Remote, Replica, database_opts};
 
 /// A new replica starts from a checkpoint of the server before the change of
 /// `redefine-generated-columns-around-regular-column-in-one-transaction` in

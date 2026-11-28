@@ -150,8 +150,8 @@ fn run_checkpoint_crash_scenario(sync_pragma: &str) -> anyhow::Result<()> {
 /// transaction T (all rows 'B...'), never a torn mix — and `integrity_check`
 /// must be clean.
 #[test]
-fn checkpoint_backfill_crash_under_synchronous_normal_recovers_committed_prefix(
-) -> anyhow::Result<()> {
+fn checkpoint_backfill_crash_under_synchronous_normal_recovers_committed_prefix()
+-> anyhow::Result<()> {
     run_checkpoint_crash_scenario("NORMAL")
 }
 
@@ -358,12 +358,16 @@ fn savepoint_spill_crash_image_matches_sqlite_recovery() -> anyhow::Result<()> {
     let sqlite = rusqlite::Connection::open(sqlite_db_path)?;
     let sqlite_result = (
         vec![sqlite.query_row("PRAGMA integrity_check", [], |row| row.get::<_, String>(0))?],
-        vec![sqlite
-            .query_row(&table_sql, [], |row| row.get::<_, i64>(0))?
-            .to_string()],
-        vec![sqlite
-            .query_row(&index_sql, [], |row| row.get::<_, i64>(0))?
-            .to_string()],
+        vec![
+            sqlite
+                .query_row(&table_sql, [], |row| row.get::<_, i64>(0))?
+                .to_string(),
+        ],
+        vec![
+            sqlite
+                .query_row(&index_sql, [], |row| row.get::<_, i64>(0))?
+                .to_string(),
+        ],
     );
     let expected = (
         vec!["ok".to_string()],

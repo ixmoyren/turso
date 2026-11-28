@@ -1,5 +1,5 @@
-use rand::seq::IndexedRandom;
 use rand::RngExt;
+use rand::seq::IndexedRandom;
 use rand_chacha::ChaCha8Rng;
 use std::collections::BTreeMap;
 use turso::{Builder, Value};
@@ -753,7 +753,9 @@ async fn multiple_connections_fuzz(opts: FuzzOptions) {
                 let has_snapshot = current_tx_id.is_some_and(|tx_id| {
                     shared_shadow_db.transactions.get(&tx_id).unwrap().is_some()
                 });
-                println!("Connection {conn_id}(op={op_num}): {operation}, is_in_tx={is_in_tx_str}, has_snapshot={has_snapshot}");
+                println!(
+                    "Connection {conn_id}(op={op_num}): {operation}, is_in_tx={is_in_tx_str}, has_snapshot={has_snapshot}"
+                );
 
                 match operation {
                     Operation::Begin { concurrent: _ } => {
@@ -831,7 +833,9 @@ async fn multiple_connections_fuzz(opts: FuzzOptions) {
                         let query = if col_names.is_empty() {
                             format!("INSERT INTO test_table (id) VALUES ({id})")
                         } else {
-                            format!("INSERT INTO test_table (id, {col_names}) VALUES ({id}, {col_values})")
+                            format!(
+                                "INSERT INTO test_table (id, {col_names}) VALUES ({id}, {col_values})"
+                            )
                         };
                         let result = conn.execute(query.as_str(), ()).await;
 
@@ -1002,9 +1006,20 @@ async fn multiple_connections_fuzz(opts: FuzzOptions) {
                             };
                             panic!(
                                 "Row mismatch in iteration {iteration} Connection {conn_id}(op={op_num}). Query: {query_str}.\n\nExpected: {}\n\nGot: {}\n\nDiff: {}\n\nSeed: {seed}",
-                                expected_rows.iter().map(|r| r.to_string()).collect::<Vec<_>>().join(", "),
-                                real_rows.iter().map(|r| r.to_string()).collect::<Vec<_>>().join(", "),
-                                diff.iter().map(|r| r.to_string()).collect::<Vec<_>>().join(", "),
+                                expected_rows
+                                    .iter()
+                                    .map(|r| r.to_string())
+                                    .collect::<Vec<_>>()
+                                    .join(", "),
+                                real_rows
+                                    .iter()
+                                    .map(|r| r.to_string())
+                                    .collect::<Vec<_>>()
+                                    .join(", "),
+                                diff.iter()
+                                    .map(|r| r.to_string())
+                                    .collect::<Vec<_>>()
+                                    .join(", "),
                             );
                         }
                     }
@@ -1043,23 +1058,36 @@ async fn multiple_connections_fuzz(opts: FuzzOptions) {
 
                         match rows.next().await {
                             Ok(Some(row)) => {
-                                let checkpoint_ok = matches!(row.get_value(0).unwrap(), Value::Integer(0));
+                                let checkpoint_ok =
+                                    matches!(row.get_value(0).unwrap(), Value::Integer(0));
                                 let wal_page_count = match row.get_value(1).unwrap() {
                                     Value::Integer(count) => count.to_string(),
                                     Value::Null => "NULL".to_string(),
-                                    _ => panic!("Unexpected value for wal_page_count: {:?}", row.get_value(1)),
+                                    _ => panic!(
+                                        "Unexpected value for wal_page_count: {:?}",
+                                        row.get_value(1)
+                                    ),
                                 };
                                 let checkpoint_count = match row.get_value(2).unwrap() {
                                     Value::Integer(count) => count.to_string(),
                                     Value::Null => "NULL".to_string(),
-                                    _ => panic!("Unexpected value for checkpoint_count: {:?}", row.get_value(2)),
+                                    _ => panic!(
+                                        "Unexpected value for checkpoint_count: {:?}",
+                                        row.get_value(2)
+                                    ),
                                 };
-                                println!("Connection {conn_id}(op={op_num}) Checkpoint {mode}: OK: {checkpoint_ok}, wal_page_count: {wal_page_count}, checkpointed_count: {checkpoint_count}");
+                                println!(
+                                    "Connection {conn_id}(op={op_num}) Checkpoint {mode}: OK: {checkpoint_ok}, wal_page_count: {wal_page_count}, checkpointed_count: {checkpoint_count}"
+                                );
                             }
-                            Ok(None) => panic!("Connection {conn_id}(op={op_num}) Checkpoint {mode}: No rows returned"),
+                            Ok(None) => panic!(
+                                "Connection {conn_id}(op={op_num}) Checkpoint {mode}: No rows returned"
+                            ),
                             Err(e) => {
                                 println!("Connection {conn_id}(op={op_num}) FAILED: {e}");
-                                if !e.to_string().contains("database is locked") && !e.to_string().contains("database table is locked") {
+                                if !e.to_string().contains("database is locked")
+                                    && !e.to_string().contains("database table is locked")
+                                {
                                     panic!("Unexpected error during checkpoint: {e}");
                                 }
                             }

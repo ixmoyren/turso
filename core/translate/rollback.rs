@@ -1,10 +1,10 @@
 use crate::ast::Name;
 use crate::{
+    Result,
     vdbe::{
         builder::ProgramBuilder,
         insn::{Insn, SavepointOp},
     },
-    Result,
 };
 
 /// Emits bytecode for `SAVEPOINT <name>`.

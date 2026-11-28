@@ -1,4 +1,4 @@
-extern "C" {
+unsafe extern "C" {
     fn sqlite3_kvstore_init(
         db: *mut std::ffi::c_void,
         err_msg: *mut *mut i8,
@@ -6,7 +6,7 @@ extern "C" {
     ) -> i32;
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 /// Initialize the Limbo SQLite Test Extension.
 ///
 /// # Safety
@@ -19,5 +19,5 @@ pub unsafe extern "C" fn sqlite3_limbosqlitetestext_init(
     err_msg: *mut *mut i8,
     api: *const std::ffi::c_void,
 ) -> i32 {
-    sqlite3_kvstore_init(db, err_msg, api)
+    unsafe { sqlite3_kvstore_init(db, err_msg, api) }
 }

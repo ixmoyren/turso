@@ -1,11 +1,11 @@
-use super::{Buffer, Clock, Completion, File, OpenFlags, IO};
-use crate::io::clock::{DefaultClock, MonotonicInstant, WallClockInstant};
+use super::{Buffer, Clock, Completion, File, IO, OpenFlags};
+use crate::Result;
 use crate::io::FileSyncType;
+use crate::io::clock::{DefaultClock, MonotonicInstant, WallClockInstant};
 use crate::sync::{Mutex, RwLock};
 use crate::turso_assert;
-use crate::Result;
 use std::{
-    collections::{btree_map::Entry, BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, btree_map::Entry},
     sync::Arc,
 };
 use tracing::debug;

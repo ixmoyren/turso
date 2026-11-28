@@ -1,6 +1,6 @@
 use std::{iter::Sum, ops::SubAssign};
 
-use rand::{distr::uniform::SampleUniform, RngExt};
+use rand::{RngExt, distr::uniform::SampleUniform};
 use readable_name::readable_name_custom;
 
 pub mod expr;
@@ -160,7 +160,7 @@ pub fn pick_n_unique<R: RngExt + ?Sized>(
     range: std::ops::Range<usize>,
     n: usize,
     rng: &mut R,
-) -> impl Iterator<Item = usize> {
+) -> impl Iterator<Item = usize> + use<R> {
     use rand::seq::SliceRandom;
     let mut items: Vec<usize> = range.collect();
     items.shuffle(rng);
@@ -191,7 +191,7 @@ pub fn pick_unique<'a, T: PartialEq, R: RngExt + ?Sized>(
     items: &'a [T],
     count: usize,
     rng: &mut R,
-) -> impl Iterator<Item = &'a T> {
+) -> impl Iterator<Item = &'a T> + use<'a, T, R> {
     let mut picked: Vec<&T> = Vec::new();
     while picked.len() < count {
         let item = pick(items, rng);
