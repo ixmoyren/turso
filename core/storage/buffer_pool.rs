@@ -2,10 +2,10 @@ use branches::unlikely;
 
 use super::{slot_bitmap::AtomicSlotBitmap, sqlite3_ondisk::WAL_FRAME_HEADER_SIZE};
 use crate::io::TEMP_BUFFER_CACHE;
-use crate::sync::atomic::{AtomicUsize, Ordering};
 use crate::sync::Arc;
+use crate::sync::atomic::{AtomicUsize, Ordering};
 use crate::turso_assert;
-use crate::{Buffer, LimboError, IO};
+use crate::{Buffer, IO, LimboError};
 
 use std::cell::UnsafeCell;
 use std::ptr::NonNull;
@@ -442,26 +442,28 @@ impl Arena {
 #[cfg(all(unix, not(miri)))]
 mod arena {
     use libc::MAP_ANONYMOUS;
-    use libc::{mmap, munmap, MAP_PRIVATE, PROT_READ, PROT_WRITE};
+    use libc::{MAP_PRIVATE, PROT_READ, PROT_WRITE, mmap, munmap};
     use std::ffi::c_void;
 
     pub unsafe fn alloc(len: usize) -> *mut u8 {
-        let ptr = mmap(
-            std::ptr::null_mut(),
-            len,
-            PROT_READ | PROT_WRITE,
-            MAP_PRIVATE | MAP_ANONYMOUS,
-            -1,
-            0,
-        );
-        if ptr == libc::MAP_FAILED {
-            panic!("mmap failed: {}", std::io::Error::last_os_error());
+        unsafe {
+            let ptr = mmap(
+                std::ptr::null_mut(),
+                len,
+                PROT_READ | PROT_WRITE,
+                MAP_PRIVATE | MAP_ANONYMOUS,
+                -1,
+                0,
+            );
+            if ptr == libc::MAP_FAILED {
+                panic!("mmap failed: {}", std::io::Error::last_os_error());
+            }
+            #[cfg(target_os = "linux")]
+            if huge_pages_requested() {
+                advise_huge_pages(ptr, len);
+            }
+            ptr as *mut u8
         }
-        #[cfg(target_os = "linux")]
-        if huge_pages_requested() {
-            advise_huge_pages(ptr, len);
-        }
-        ptr as *mut u8
     }
 
     /// Whether the page arenas should ask Linux for 2 MB transparent huge pages.
@@ -481,13 +483,17 @@ mod arena {
 
     #[cfg(target_os = "linux")]
     pub unsafe fn advise_huge_pages(ptr: *mut c_void, len: usize) {
-        libc::madvise(ptr, len, libc::MADV_HUGEPAGE);
+        unsafe {
+            libc::madvise(ptr, len, libc::MADV_HUGEPAGE);
+        }
     }
 
     pub unsafe fn dealloc(ptr: *mut u8, len: usize) {
-        let result = munmap(ptr as *mut c_void, len);
-        if result != 0 {
-            panic!("munmap failed: {}", std::io::Error::last_os_error());
+        unsafe {
+            let result = munmap(ptr as *mut c_void, len);
+            if result != 0 {
+                panic!("munmap failed: {}", std::io::Error::last_os_error());
+            }
         }
     }
 }

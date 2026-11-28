@@ -14,7 +14,7 @@ use crate::{
         SeekKeyComponent, SetOperation, TablePlanEstimate,
     },
     types::SeekOp,
-    vdbe::{insn::Insn, Program},
+    vdbe::{Program, insn::Insn},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -524,7 +524,7 @@ pub(crate) fn eqp_detail_for_table_op(
         Operation::Search(search) => {
             let (kind, index, constraints, backwards) = match search {
                 Search::RowidEq { .. } => {
-                    return eqp_detail_for_rowid_search(table, join, subquery)
+                    return eqp_detail_for_rowid_search(table, join, subquery);
                 }
                 Search::Seek { index, seek_def } => (
                     EqpSearchKind::Seek,

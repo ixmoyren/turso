@@ -16,19 +16,19 @@ use std::sync::Arc;
 use crate::ast;
 
 use crate::{
-    bail_parse_error,
+    Connection, Dialect, HashSet, LimboError, MAIN_DB_ID, Result, bail_parse_error,
     dialect::{AccessStatement, CmdContext},
     function::Func,
     namespace::{NamespaceId, NamespaceRef},
-    schema::{collect_column_dependencies_of_expr, BTreeTable, Column, Schema, Table},
+    schema::{BTreeTable, Column, Schema, Table, collect_column_dependencies_of_expr},
     security::permission::{Action, Object, PermissionDenied},
     security::policy::{Command, Policy, RowPolicy},
     security::roles::RoleId,
     translate::{
-        emitter::{with_columns_in_registers, Resolver},
+        emitter::{Resolver, with_columns_in_registers},
         expr::{
-            bind_and_rewrite_expr, translate_expr, translate_expr_no_constant_opt, walk_expr,
-            walk_expr_mut, BindingBehavior, NoConstantOptReason, WalkControl,
+            BindingBehavior, NoConstantOptReason, WalkControl, bind_and_rewrite_expr,
+            translate_expr, translate_expr_no_constant_opt, walk_expr, walk_expr_mut,
         },
         plan::{JoinInfo, JoinOrigin, JoinedTable, TableReferences, WhereTerm, WhereTermOrigin},
         planner::break_predicate_at_and_boundaries,
@@ -38,7 +38,6 @@ use crate::{
     util::normalize_ident,
     vdbe::{builder::ProgramBuilder, insn::Insn},
     vtab::{VirtualTable, VirtualTableType},
-    Connection, Dialect, HashSet, LimboError, Result, MAIN_DB_ID,
 };
 
 /// Limits the rows of the tables in `table_references` that the statement
@@ -935,10 +934,10 @@ mod tests {
     use rustc_hash::FxHashMap;
 
     use super::{
-        conditions_of, policy, using_condition, with_check_condition, Command, Condition, Policy,
+        Command, Condition, Policy, conditions_of, policy, using_condition, with_check_condition,
     };
-    use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::dialect::Dialect;
+    use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::namespace::{NamespaceId, NamespaceRef};
     use crate::schema::Schema;
     use crate::security::policy::RowPolicy;

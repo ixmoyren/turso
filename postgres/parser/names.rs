@@ -1,8 +1,8 @@
 //! Reading object names and schema names from libpg_query nodes. A qualified
 //! name such as `public.t` is a list of string nodes, one for each part.
 
-use crate::sqlstate::SQLSTATE_INVALID_SCHEMA_NAME;
 use crate::ParseError;
+use crate::sqlstate::SQLSTATE_INVALID_SCHEMA_NAME;
 
 pub(crate) fn object_name(
     names: &[pg_query::protobuf::Node],

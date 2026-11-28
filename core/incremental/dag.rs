@@ -25,7 +25,7 @@ use crate::ast::TableInternalId;
 use crate::schema::BTreeTable;
 use crate::translate::collate::CollationSeq;
 use crate::translate::plan::Aggregate;
-use crate::{error::LimboError, Result};
+use crate::{Result, error::LimboError};
 
 /// Index into [`MaintenanceDag::nodes`]. A node's inputs always have smaller
 /// indices, so iterating `0..nodes.len()` visits the DAG in topological order.
@@ -496,9 +496,11 @@ mod tests {
         let root = builder.push(scan("root", 1)).unwrap();
 
         let error = builder.finish(root).unwrap_err();
-        assert!(error
-            .to_string()
-            .contains("every maintenance DAG node must contribute to the root"));
+        assert!(
+            error
+                .to_string()
+                .contains("every maintenance DAG node must contribute to the root")
+        );
     }
 
     #[test]

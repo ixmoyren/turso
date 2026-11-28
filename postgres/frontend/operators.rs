@@ -1,17 +1,17 @@
 //! The operators of PostgreSQL's `pg_operator` that the frontend has, and
 //! the refusal of an operator that has no row for the types of its operands.
 
-use crate::casts::{resolve, wraps_negative_integers, CastType};
+use crate::casts::{CastType, resolve, wraps_negative_integers};
 use crate::catalog::{pg_type_category, pg_type_name, pg_type_oid};
 use crate::error::sqlstate_error;
 use crate::functions::{built_in_input_error, format_type, undefined_operator_of};
-use crate::pg_type::{built_in_type, type_input, IntegerOperator, IntegerType};
+use crate::pg_type::{IntegerOperator, IntegerType, built_in_type, type_input};
+use turso_core::Result;
 use turso_core::ast;
 use turso_core::dialect::{
     CastContext, ChosenOperator, EngineType, OperandType, OperatorChoice, OperatorFunction,
 };
 use turso_core::types::Type as _;
-use turso_core::Result;
 use turso_pg_parser::sqlstate::{
     SQLSTATE_FEATURE_NOT_SUPPORTED, SQLSTATE_INVALID_TEXT_REPRESENTATION,
     SQLSTATE_NUMERIC_VALUE_OUT_OF_RANGE,
@@ -548,7 +548,9 @@ fn check_a_double_keeps(literal: &str, ty: &Checked) -> Result<()> {
     }
     Err(sqlstate_error(
         SQLSTATE_FEATURE_NOT_SUPPORTED,
-        format!("the number \"{literal}\" has more digits than a double keeps, and the engine stores a numeric and a double precision as a double"),
+        format!(
+            "the number \"{literal}\" has more digits than a double keeps, and the engine stores a numeric and a double precision as a double"
+        ),
         None,
     ))
 }

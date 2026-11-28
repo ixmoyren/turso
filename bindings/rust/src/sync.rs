@@ -9,16 +9,16 @@ use std::{
 
 use bytes::Bytes;
 use http_body_util::BodyExt;
-use hyper::{header::AUTHORIZATION, Request};
+use hyper::{Request, header::AUTHORIZATION};
 use hyper_rustls::HttpsConnector;
 use hyper_util::{
-    client::legacy::{connect::HttpConnector, Client},
+    client::legacy::{Client, connect::HttpConnector},
     rt::TokioExecutor,
 };
 use tokio::sync::{mpsc, oneshot};
 use turso_sdk_kit::IoBackend;
 
-use crate::{connection::Connection, Error, Result};
+use crate::{Error, Result, connection::Connection};
 
 // Public re-exports of sync types for users of this crate.
 pub use turso_sync_sdk_kit::rsapi::DatabaseSyncStats;
@@ -1185,8 +1185,8 @@ fn android_tls_config(cert_dir: &std::path::Path) -> std::io::Result<rustls::Cli
 
 #[cfg(test)]
 mod tests {
-    use anyhow::{anyhow, Context, Result};
-    use rand::{distr::Alphanumeric, Rng, RngExt};
+    use anyhow::{Context, Result, anyhow};
+    use rand::{Rng, RngExt, distr::Alphanumeric};
     use reqwest::Client;
     use serde_json::json;
     use std::{
@@ -1357,7 +1357,7 @@ mod tests {
         tls: rustls::ClientConfig,
         host: &str,
     ) -> std::result::Result<hyper::StatusCode, hyper_util::client::legacy::Error> {
-        use rustls::pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer};
+        use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
         let cert =
@@ -1480,11 +1480,13 @@ mod tests {
                 .as_deref(),
             Some("sync_encryption")
         );
-        assert!(Builder::new_remote(":memory:")
-            .experimental_sync_encryption(true)
-            .experimental_sync_encryption(false)
-            .experimental_features_string()
-            .is_none());
+        assert!(
+            Builder::new_remote(":memory:")
+                .experimental_sync_encryption(true)
+                .experimental_sync_encryption(false)
+                .experimental_features_string()
+                .is_none()
+        );
 
         // No features enabled -> no experimental_features string at all.
         assert_eq!(
@@ -2503,8 +2505,8 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     pub async fn test_sync_parallel_writes_with_sync_ops() {
-        use std::sync::atomic::{AtomicBool, Ordering};
         use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
         use tokio::sync::Mutex as TokioMutex;
 
         let _ = tracing_subscriber::fmt::try_init();
@@ -2908,8 +2910,8 @@ mod tests {
     /// WAL header behind a stale sync-engine watermark.
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     pub async fn test_sync_pull_panics_after_full_backfill() {
-        use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
         use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
         let _ = tracing_subscriber::fmt::try_init();
         let dir = TempDir::new().unwrap();
@@ -3170,8 +3172,8 @@ mod tests {
     /// (2) the value it produced is the value sent in `Authorization`.
     #[tokio::test]
     pub async fn test_sync_auth_token_fn_called_per_request() {
-        use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
         use std::sync::Arc as StdArc;
+        use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
 
         let _ = tracing_subscriber::fmt::try_init();
 

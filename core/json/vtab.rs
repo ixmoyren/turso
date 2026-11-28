@@ -8,18 +8,17 @@ use turso_ext::{ConstraintOp, ConstraintUsage, ResultCode};
 
 use crate::ast;
 use crate::{
+    Connection, LimboError, Value, ValueRef,
     json::{
-        convert_dbtype_to_jsonb, convert_ref_dbtype_into_jsonb, curry_convert_dbtype_into_jsonb,
-        find_in_blob, json_path_text,
-        jsonb::{find_path_element, IteratorState, Jsonb},
+        Conv, InBlob, JsonCacheCell, convert_dbtype_to_jsonb, convert_ref_dbtype_into_jsonb,
+        curry_convert_dbtype_into_jsonb, find_in_blob, json_path_text,
+        jsonb::{IteratorState, Jsonb, find_path_element},
         looks_like_jsonb_blob,
-        path::{json_path, JsonPath, PathElement},
+        path::{JsonPath, PathElement, json_path},
         vtab::columns::{Columns, Key},
-        Conv, InBlob, JsonCacheCell,
     },
     types::{AsValueRef, Text, TextSubtype},
-    vtab::{column_definition, InternalVirtualTable, InternalVirtualTableCursor},
-    Connection, LimboError, Value, ValueRef,
+    vtab::{InternalVirtualTable, InternalVirtualTableCursor, column_definition},
 };
 
 use super::jsonb;
@@ -649,13 +648,12 @@ fn json_iterator_from(json: &Jsonb) -> crate::Result<IteratorState> {
 }
 mod columns {
     use crate::{
+        LimboError, Value,
         json::{
-            json_ref_to_db_type,
+            OutputVariant, json_ref_to_db_type,
             jsonb::{self, ElementType, Jsonb},
-            OutputVariant,
         },
         types::Text,
-        LimboError, Value,
     };
     use std::borrow::Cow;
 
@@ -1093,9 +1091,11 @@ mod tests {
         let mut cursor = JsonEachCursor::empty(JsonTraversalMode::Each);
 
         // An empty cache stays empty.
-        assert!(cursor
-            .filter_with_json_cache(std::slice::from_ref(&doc), None, 0, &cache)
-            .unwrap());
+        assert!(
+            cursor
+                .filter_with_json_cache(std::slice::from_ref(&doc), None, 0, &cache)
+                .unwrap()
+        );
         assert_eq!(cursor.column(COL_KEY).unwrap(), Value::build_text("a"));
         assert!(!cache.has_documents());
 
@@ -1111,9 +1111,11 @@ mod tests {
                 |_| Ok(()),
             )
             .unwrap();
-        assert!(cursor
-            .filter_with_json_cache(std::slice::from_ref(&doc), None, 0, &cache)
-            .unwrap());
+        assert!(
+            cursor
+                .filter_with_json_cache(std::slice::from_ref(&doc), None, 0, &cache)
+                .unwrap()
+        );
         assert_eq!(cursor.column(COL_KEY).unwrap(), Value::build_text("b"));
 
         // Without the cache, the cursor parses the document.

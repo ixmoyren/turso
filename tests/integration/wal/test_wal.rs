@@ -1,4 +1,4 @@
-use crate::common::{compute_dbhash, do_flush, maybe_setup_tracing, TempDatabase};
+use crate::common::{TempDatabase, compute_dbhash, do_flush, maybe_setup_tracing};
 use asserting::prelude::*;
 use std::ops::Deref;
 use std::sync::{Arc, Mutex};
@@ -305,7 +305,7 @@ pub(crate) fn execute_and_get_ints(conn: &Arc<Connection>, sql: &str) -> Result<
                 _ => {
                     return Err(LimboError::ConversionError(format!(
                         "cannot convert {value} to int"
-                    )))
+                    )));
                 }
             };
             result.push(*out);

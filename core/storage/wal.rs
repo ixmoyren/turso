@@ -11,10 +11,10 @@ use std::array;
 use std::collections::BTreeMap;
 use std::num::NonZeroUsize;
 use strum::EnumString;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
-use crate::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use crate::sync::RwLock;
+use crate::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use bitflags::bitflags;
 use std::fmt::{Debug, Formatter};
 use std::{fmt, sync::Arc};
@@ -22,15 +22,15 @@ use std::{fmt, sync::Arc};
 use super::buffer_pool::BufferPool;
 use super::pager::{PageRef, Pager};
 use super::sqlite3_ondisk::{
-    self, checksum_wal, DatabaseHeader, WalHeader, WAL_MAGIC_BE, WAL_MAGIC_LE,
+    self, DatabaseHeader, WAL_MAGIC_BE, WAL_MAGIC_LE, WalHeader, checksum_wal,
 };
 use crate::fast_lock::SpinLock;
 use crate::io::clock::MonotonicInstant;
-use crate::io::{start_in_group, CompletionGroup};
+use crate::io::{CompletionGroup, start_in_group};
 use crate::io::{File, IO};
 use crate::storage::database::DatabaseStorage;
 use crate::storage::page_transform::{
-    page_codec_completion_error, PageCodecContext, PageLocation, PageTransform,
+    PageCodecContext, PageLocation, PageTransform, page_codec_completion_error,
 };
 #[cfg(host_shared_wal)]
 use crate::storage::shared_wal_coordination::SharedWalCoordinationOpenMode;
@@ -39,15 +39,15 @@ use crate::storage::shared_wal_coordination::{
     MappedSharedWalCoordination, SharedOwnerRecord, SharedReaderSlot, SharedWalCoordinationHeader,
 };
 use crate::storage::sqlite3_ondisk::{
-    begin_read_wal_frame, begin_read_wal_frame_raw, finish_read_page, prepare_wal_frame_header,
-    recompute_wal_frame_checksum, write_pages_vectored, PageSize, WAL_FRAME_HEADER_SIZE,
-    WAL_HEADER_SIZE,
+    PageSize, WAL_FRAME_HEADER_SIZE, WAL_HEADER_SIZE, begin_read_wal_frame,
+    begin_read_wal_frame_raw, finish_read_page, prepare_wal_frame_header,
+    recompute_wal_frame_checksum, write_pages_vectored,
 };
 use crate::types::{IOCompletions, IOResult};
 use crate::util::IOExt as _;
 use crate::{
-    bail_corrupt_error, io_yield_one, Buffer, Completion, CompletionError, IOContext, LimboError,
-    Result, SyncMode,
+    Buffer, Completion, CompletionError, IOContext, LimboError, Result, SyncMode,
+    bail_corrupt_error, io_yield_one,
 };
 
 /// this contains the frame to rollback to and its associated checksum.
@@ -634,7 +634,11 @@ trait WalCoordination: Debug + Send + Sync {
 }
 
 /// Write-ahead log (WAL).
-#[aristo::intent("The WAL subsystem maintains LSN monotonicity, frame commitment ordering, recovery idempotency, checkpoint safety, and group commit atomicity.", id = "wal_protocol_correctness", verify = "neural")]
+#[aristo::intent(
+    "The WAL subsystem maintains LSN monotonicity, frame commitment ordering, recovery idempotency, checkpoint safety, and group commit atomicity.",
+    id = "wal_protocol_correctness",
+    verify = "neural"
+)]
 pub trait Wal: Debug + Send + Sync {
     /// Begin a read transaction.
     /// Returns whether the database state has changed since the last read transaction.
@@ -2784,11 +2788,14 @@ impl OngoingCheckpoint {
                 return true;
             }
             if slot.completion.succeeded() {
-                if let Some(buf) = slot.buf.lock().take() {
-                    self.pending_writes.insert(slot.page_id, buf);
-                    moved = true;
-                } else {
-                    err = Some(CompletionError::IOError(std::io::ErrorKind::Other, "read"));
+                match slot.buf.lock().take() {
+                    Some(buf) => {
+                        self.pending_writes.insert(slot.page_id, buf);
+                        moved = true;
+                    }
+                    _ => {
+                        err = Some(CompletionError::IOError(std::io::ErrorKind::Other, "read"));
+                    }
                 }
             } else {
                 err = Some(
@@ -4983,7 +4990,12 @@ impl WalFile {
         Ok(())
     }
 
-    #[aristo::intent("Checkpoint backfill copies a log frame into the main database file only after that frame is durable in the log, so a crash can never recover a database torn between persisted backfill pages and dropped log frames", id = "aristos:wal_checkpoint_backfill_crash_atomic", verify = "full", parent = "wal_protocol_correctness")]
+    #[aristo::intent(
+        "Checkpoint backfill copies a log frame into the main database file only after that frame is durable in the log, so a crash can never recover a database torn between persisted backfill pages and dropped log frames",
+        id = "aristos:wal_checkpoint_backfill_crash_atomic",
+        verify = "full",
+        parent = "wal_protocol_correctness"
+    )]
     fn checkpoint_inner(
         &self,
         pager: &Pager,
@@ -5399,7 +5411,12 @@ impl WalFile {
     }
 
     /// Truncate WAL file to zero and sync it. Called by pager AFTER DB file is synced.
-    #[aristo::intent("WAL truncate is atomic: no committed frame can be observed lost across the truncate operation\n", id = "aristos:wal_truncate_atomic_under_concurrent_writers", verify = "full", parent = "wal_protocol_correctness")]
+    #[aristo::intent(
+        "WAL truncate is atomic: no committed frame can be observed lost across the truncate operation\n",
+        id = "aristos:wal_truncate_atomic_under_concurrent_writers",
+        verify = "full",
+        parent = "wal_protocol_correctness"
+    )]
     fn truncate_log(
         &self,
         result: &mut CheckpointResult,
@@ -6183,13 +6200,13 @@ impl WalFileShared {
 pub mod test {
     #[cfg(host_shared_wal)]
     use super::{
-        classify_authority_snapshot_against_wal, AuthoritySnapshotRebuildReason,
-        AuthoritySnapshotValidation, ShmWalCoordination,
+        AuthoritySnapshotRebuildReason, AuthoritySnapshotValidation, ShmWalCoordination,
+        classify_authority_snapshot_against_wal,
     };
     use super::{
-        CheckpointLocks, InProcessWalCoordination, ReadGuardKind, RollbackTo, TryBeginReadResult,
-        Wal, WalAutoActions, WalCommitState, WalConnectionState, WalCoordination, WalFile,
-        WalSnapshot, NO_LOCK_HELD,
+        CheckpointLocks, InProcessWalCoordination, NO_LOCK_HELD, ReadGuardKind, RollbackTo,
+        TryBeginReadResult, Wal, WalAutoActions, WalCommitState, WalConnectionState,
+        WalCoordination, WalFile, WalSnapshot,
     };
     use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::security::roles::SessionRole;
@@ -6197,9 +6214,12 @@ pub mod test {
     use crate::storage::shared_wal_coordination::{
         MappedSharedWalCoordination, SharedWalCoordinationHeader, SharedWalCoordinationOpenMode,
     };
-    use crate::sync::{atomic::Ordering, Arc};
+    use crate::sync::{Arc, atomic::Ordering};
     use crate::sync::{Mutex, RwLock};
     use crate::{
+        Buffer, CheckpointMode, CheckpointResult, Completion, CompletionError, ConnectOpts,
+        Connection, Database, File, IO, IOContext, LimboError, MemoryIO, OpenFlags, PlatformIO,
+        Result, SyncMode, WalFileShared,
         io::FileSyncType,
         storage::{
             buffer_pool::BufferPool,
@@ -6207,18 +6227,14 @@ pub mod test {
             encryption::{CipherMode, EncryptionContext, EncryptionKey},
             page_transform::{PageCodec, PageCodecContext, PageCodecId},
             pager::{
-                allocate_new_page,
+                PageRef, allocate_new_page,
                 test_writes::{commit_new_pages, commit_user_version},
-                PageRef,
             },
             sqlite3_ondisk::{self, PageSize, WAL_FRAME_HEADER_SIZE, WAL_HEADER_SIZE},
             wal::READMARK_NOT_USED,
         },
         types::IOResult,
         util::IOExt,
-        Buffer, CheckpointMode, CheckpointResult, Completion, CompletionError, ConnectOpts,
-        Connection, Database, File, IOContext, LimboError, MemoryIO, OpenFlags, PlatformIO, Result,
-        SyncMode, WalFileShared, IO,
     };
     use std::num::NonZeroUsize;
     #[cfg(unix)]
@@ -7017,14 +7033,15 @@ pub mod test {
         set_test_page_codec(&wal, Arc::new(TestPageCodec::ErrorEncode));
         let source_page = page_with_pattern(43, 0x43, &buffer_pool);
 
-        assert!(wal
-            .prepare_frames(
+        assert!(
+            wal.prepare_frames(
                 &[source_page],
                 PageSize::new(page_size).unwrap(),
                 Some(1),
                 None,
             )
-            .is_err());
+            .is_err()
+        );
         assert_eq!(wal.get_max_frame(), 0);
         assert_eq!(wal.find_frame(43, None).unwrap(), None);
     }
@@ -8426,9 +8443,11 @@ pub mod test {
             coordination_b.find_frame(7, 0, OLD_FIXED_LIMIT + 2, Some(OLD_FIXED_LIMIT + 1)),
             Some(2)
         );
-        assert!(coordination_b
-            .iter_latest_frames(0, OLD_FIXED_LIMIT + 2)
-            .contains(&(7, OLD_FIXED_LIMIT + 2)));
+        assert!(
+            coordination_b
+                .iter_latest_frames(0, OLD_FIXED_LIMIT + 2)
+                .contains(&(7, OLD_FIXED_LIMIT + 2))
+        );
     }
 
     #[cfg(host_shared_wal)]
@@ -8658,10 +8677,12 @@ pub mod test {
             snapshot.checkpoint_epoch
         );
         assert!(shared.metadata.initialized.load(Ordering::Acquire));
-        assert!(!shared
-            .metadata
-            .loaded_from_disk_scan
-            .load(Ordering::Acquire));
+        assert!(
+            !shared
+                .metadata
+                .loaded_from_disk_scan
+                .load(Ordering::Acquire)
+        );
         assert!(shared.runtime.frame_cache.lock().is_empty());
     }
 
@@ -8796,10 +8817,12 @@ pub mod test {
         let shared = shared.read();
         assert_eq!(shared.metadata.max_frame.load(Ordering::Acquire), 1);
         assert_eq!(shared.metadata.nbackfills.load(Ordering::Acquire), 0);
-        assert!(shared
-            .metadata
-            .loaded_from_disk_scan
-            .load(Ordering::Acquire));
+        assert!(
+            shared
+                .metadata
+                .loaded_from_disk_scan
+                .load(Ordering::Acquire)
+        );
         assert_eq!(
             shared.runtime.frame_cache.lock().get(&7).cloned(),
             Some(vec![1])
@@ -8887,10 +8910,12 @@ pub mod test {
             shared.metadata.last_checksum,
             (valid_snapshot.checksum_1, valid_snapshot.checksum_2)
         );
-        assert!(shared
-            .metadata
-            .loaded_from_disk_scan
-            .load(Ordering::Acquire));
+        assert!(
+            shared
+                .metadata
+                .loaded_from_disk_scan
+                .load(Ordering::Acquire)
+        );
         assert_eq!(
             shared.runtime.frame_cache.lock().get(&7).cloned(),
             Some(vec![1])
@@ -8917,11 +8942,13 @@ pub mod test {
             &open_test_db_file_for_wal(&io, &wal_path),
         )
         .unwrap();
-        assert!(exclusive
-            .read()
-            .metadata
-            .loaded_from_disk_scan
-            .load(Ordering::Acquire));
+        assert!(
+            exclusive
+                .read()
+                .metadata
+                .loaded_from_disk_scan
+                .load(Ordering::Acquire)
+        );
         assert!(
             authority.iter_latest_frames(0, u64::MAX).is_empty(),
             "open_shared_from_authority_if_exists should not republish authority before coordination reconciliation"
@@ -8949,19 +8976,21 @@ pub mod test {
             &open_test_db_file_for_wal(&io, &wal_path),
         )
         .unwrap();
-        assert!(!reopened_shared
-            .read()
-            .metadata
-            .loaded_from_disk_scan
-            .load(Ordering::Acquire));
+        assert!(
+            !reopened_shared
+                .read()
+                .metadata
+                .loaded_from_disk_scan
+                .load(Ordering::Acquire)
+        );
         let reopened_coordination = ShmWalCoordination::new(reopened_shared, reopened_authority);
         assert_eq!(reopened_coordination.find_frame(7, 0, 1, None), Some(1));
     }
 
     #[cfg(host_shared_wal)]
     #[test]
-    fn test_open_shared_from_authority_exclusive_disk_scan_does_not_downgrade_newer_zero_frame_generation(
-    ) {
+    fn test_open_shared_from_authority_exclusive_disk_scan_does_not_downgrade_newer_zero_frame_generation()
+     {
         let dir = tempfile::tempdir().unwrap();
         let wal_path = dir.path().join("test-zero-frame-reopen.db-wal");
         let shm_path = dir.path().join("test-zero-frame-reopen.db-tshm");
@@ -8993,11 +9022,13 @@ pub mod test {
             &open_test_db_file_for_wal(&io, &wal_path),
         )
         .unwrap();
-        assert!(shared
-            .read()
-            .metadata
-            .loaded_from_disk_scan
-            .load(Ordering::Acquire));
+        assert!(
+            shared
+                .read()
+                .metadata
+                .loaded_from_disk_scan
+                .load(Ordering::Acquire)
+        );
 
         let coordination = ShmWalCoordination::new(shared.clone(), authority.clone());
         let reopened = coordination.load_snapshot();
@@ -9058,10 +9089,12 @@ pub mod test {
         let shared = shared.read();
         assert_eq!(shared.metadata.max_frame.load(Ordering::Acquire), 1);
         assert_eq!(shared.metadata.nbackfills.load(Ordering::Acquire), 0);
-        assert!(shared
-            .metadata
-            .loaded_from_disk_scan
-            .load(Ordering::Acquire));
+        assert!(
+            shared
+                .metadata
+                .loaded_from_disk_scan
+                .load(Ordering::Acquire)
+        );
     }
 
     #[cfg(host_shared_wal)]
@@ -9366,10 +9399,12 @@ pub mod test {
         assert_eq!(shared.metadata.max_frame.load(Ordering::Acquire), 0);
         assert_eq!(shared.metadata.last_checksum, (31, 37));
         assert!(!shared.metadata.initialized.load(Ordering::Acquire));
-        assert!(!shared
-            .metadata
-            .loaded_from_disk_scan
-            .load(Ordering::Acquire));
+        assert!(
+            !shared
+                .metadata
+                .loaded_from_disk_scan
+                .load(Ordering::Acquire)
+        );
     }
 
     #[cfg(host_shared_wal)]
@@ -10034,9 +10069,11 @@ pub mod test {
 
         coordination.mark_initialized();
         assert!(coordination.wal_is_initialized());
-        assert!(coordination
-            .prepare_wal_header(io.as_ref(), PageSize::new(4096).unwrap())
-            .is_none());
+        assert!(
+            coordination
+                .prepare_wal_header(io.as_ref(), PageSize::new(4096).unwrap())
+                .is_none()
+        );
     }
 
     #[test]

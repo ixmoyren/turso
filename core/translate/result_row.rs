@@ -1,11 +1,11 @@
 use crate::turso_assert_eq;
 use crate::{
-    vdbe::{
-        builder::ProgramBuilder,
-        insn::{to_u32, IdxInsertFlags, InsertFlags, Insn},
-        BranchOffset,
-    },
     Result,
+    vdbe::{
+        BranchOffset,
+        builder::ProgramBuilder,
+        insn::{IdxInsertFlags, InsertFlags, Insn, to_u32},
+    },
 };
 
 use crate::ast;
@@ -13,8 +13,9 @@ use crate::ast;
 use super::{
     emitter::{LimitCtx, Resolver},
     expr::{
-        expr_type::{type_of, TypeEnv},
-        translate_expr, translate_expr_no_constant_opt, NoConstantOptReason,
+        NoConstantOptReason,
+        expr_type::{TypeEnv, type_of},
+        translate_expr, translate_expr_no_constant_opt,
     },
     expr_context::ExprContext,
     plan::{

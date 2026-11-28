@@ -14,7 +14,7 @@ pub fn register_extension(ext_api: &mut ExtensionApi) {
 }
 
 macro_rules! extract_arg_integer {
-    ($args:expr, $idx:expr) => {
+    ($args:expr_2021, $idx:expr_2021) => {
         $args.get($idx).and_then(|v| v.to_integer())
     };
 }
@@ -666,11 +666,7 @@ mod tests {
         let stop = series.stop;
         let step = series.step;
         if step == 0 {
-            if start == stop {
-                1
-            } else {
-                0
-            }
+            if start == stop { 1 } else { 0 }
         } else {
             ((stop.saturating_sub(start)).saturating_div(step)).saturating_add(1) as usize
         }

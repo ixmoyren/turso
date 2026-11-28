@@ -11,19 +11,19 @@ pub use crate::json::ops::{
     json_insert, json_patch, json_remove, json_replace, jsonb_insert, jsonb_patch, jsonb_remove,
     jsonb_replace,
 };
-use crate::json::path::{json_path, JsonPath, PathElement};
-use crate::numeric::{str_to_i64, Numeric};
+use crate::json::path::{JsonPath, PathElement, json_path};
+use crate::numeric::{Numeric, str_to_i64};
 use crate::types::{
-    validate_utf8, value_blob_from_slice, AsValueRef, Text, TextSubtype, Value, ValueBlob,
-    ValueType,
+    AsValueRef, Text, TextSubtype, Value, ValueBlob, ValueType, validate_utf8,
+    value_blob_from_slice,
 };
 use crate::vdbe::value::{first_nul, sqlite_text_prefix};
 use crate::{LimboError, ValueRef};
 use cache::CachedJsonPath;
 pub use cache::JsonCacheCell;
 use jsonb::{
-    find_path_element, jsonb_error_position, unescape_string, utf8_lossy, validate_jsonb,
-    ElementType, Jsonb, JsonbHeader, ParseInfo, PathTarget, SetOperation,
+    ElementType, Jsonb, JsonbHeader, ParseInfo, PathTarget, SetOperation, find_path_element,
+    jsonb_error_position, unescape_string, utf8_lossy, validate_jsonb,
 };
 use std::borrow::Cow;
 use std::fmt::Write as _;
@@ -50,7 +50,7 @@ pub enum OutputVariant {
 
 pub fn get_json(json_value: &Value, indent: Option<&str>) -> crate::Result<Value> {
     match json_value {
-        Value::Text(ref t) if t.subtype == TextSubtype::Json && indent.is_none() => {
+        Value::Text(t) if t.subtype == TextSubtype::Json && indent.is_none() => {
             // optimization: once we know the subtype is a valid JSON, we do not have
             // to go through parsing JSON and serializing it back to string
             Ok(json_value.to_owned())
@@ -1034,7 +1034,7 @@ fn json_path_from_db_value<'a>(
                 return Err(LimboError::SqlError(format!(
                     "JSON path error near: {:?}",
                     path.to_string()
-                )))
+                )));
             }
         },
     };

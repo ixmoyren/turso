@@ -15,10 +15,10 @@ mod mvcc_repl;
 
 use config::CONFIG_DIR;
 use mcp_server::TursoMcpServer;
-use rustyline::{error::ReadlineError, Config, Editor};
+use rustyline::{Config, Editor, error::ReadlineError};
 use std::{
     path::PathBuf,
-    sync::{atomic::Ordering, LazyLock},
+    sync::{LazyLock, atomic::Ordering},
 };
 
 use crate::sync_server::{OpenConfig, TursoSyncServer};

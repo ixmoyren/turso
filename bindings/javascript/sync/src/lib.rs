@@ -13,7 +13,7 @@ use napi::bindgen_prelude::{AsyncTask, Either5, Null};
 use napi_derive::napi;
 use turso_node::{DatabaseOpts, IoLoopTask};
 use turso_sync_engine::{
-    database_sync_engine::{sync_database_file_paths, DatabaseSyncEngine, DatabaseSyncEngineOpts},
+    database_sync_engine::{DatabaseSyncEngine, DatabaseSyncEngineOpts, sync_database_file_paths},
     database_sync_engine_io::SyncEngineIo,
     database_sync_operations::SyncEngineIoStats,
     types::{
@@ -550,10 +550,10 @@ impl SyncEngine {
     fn run(
         &self,
         f: impl AsyncFnOnce(
-                &Coro<()>,
-                &Arc<RwLock<Option<DatabaseSyncEngine<JsProtocolIo>>>>,
-            ) -> turso_sync_engine::Result<Option<GeneratorResponse>>
-            + 'static,
+            &Coro<()>,
+            &Arc<RwLock<Option<DatabaseSyncEngine<JsProtocolIo>>>>,
+        ) -> turso_sync_engine::Result<Option<GeneratorResponse>>
+        + 'static,
     ) -> GeneratorHolder {
         let response = Arc::new(Mutex::new(None));
         let sync_engine = self.sync_engine.clone();

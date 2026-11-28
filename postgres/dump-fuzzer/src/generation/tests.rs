@@ -5,7 +5,7 @@ use clap::ValueEnum;
 #[hegel::test(test_cases = 2000)]
 fn inserts_follow_column_types_and_constraints(tc: TestCase) {
     use model::{Column, Constraint, DataType, Identifier};
-    use pg_query::{protobuf::a_const::Val, NodeEnum as N};
+    use pg_query::{NodeEnum as N, protobuf::a_const::Val};
     let types = tc.draw(
         gs::vecs(gs::sampled_from(&[
             DataType::Integer,
@@ -105,19 +105,21 @@ fn disabled_features_are_absent_from_compatible_ast(tc: TestCase) {
     let parsed = pg_query::parse(&sql, pg_query::ParserOptions::DEFAULT).unwrap();
     for statement in parsed.protobuf.stmts {
         use pg_query::{
-            protobuf::{AlterTableType as A, ConstrType},
             NodeEnum as N,
+            protobuf::{AlterTableType as A, ConstrType},
         };
         match statement.stmt.unwrap().node.unwrap() {
             N::CreateStmt(create) => {
                 if disabled.contains(&Feature::MixedCaseIdentifiers) {
-                    assert!(!create
-                        .relation
-                        .as_ref()
-                        .unwrap()
-                        .relname
-                        .chars()
-                        .any(char::is_uppercase));
+                    assert!(
+                        !create
+                            .relation
+                            .as_ref()
+                            .unwrap()
+                            .relname
+                            .chars()
+                            .any(char::is_uppercase)
+                    );
                     for node in &create.table_elts {
                         let Some(N::ColumnDef(column)) = &node.node else {
                             panic!()
@@ -313,7 +315,7 @@ fn rendered_values_preserve_their_contents(tc: TestCase) {
     };
     assert_eq!(row.items.len(), values.len());
     for (node, value) in row.items.iter().zip(values) {
-        use pg_query::{protobuf::a_const::Val, NodeEnum as N};
+        use pg_query::{NodeEnum as N, protobuf::a_const::Val};
         let N::AConst(actual) = node.node.as_ref().unwrap() else {
             panic!()
         };
@@ -428,7 +430,7 @@ fn sql_wrapper_agrees_with_rendered_case_generator() {
 #[hegel::test(test_cases = 2000)]
 fn access_control_rendering_preserves_typed_fields(tc: TestCase) {
     use model::*;
-    use pg_query::{protobuf::AlterTableType as A, NodeEnum as N};
+    use pg_query::{NodeEnum as N, protobuf::AlterTableType as A};
     let config = Config {
         profile: Profile::Compatible,
         disabled: vec![],
@@ -504,7 +506,7 @@ fn access_control_rendering_preserves_typed_fields(tc: TestCase) {
 #[hegel::test(test_cases = 2000)]
 fn schema_rendering_preserves_columns_and_constraints(tc: TestCase) {
     use model::*;
-    use pg_query::{protobuf::ConstrType as C, NodeEnum as N};
+    use pg_query::{NodeEnum as N, protobuf::ConstrType as C};
     let defaults = tc.draw(gs::booleans());
     let config = Config {
         profile: Profile::Tables,
@@ -586,7 +588,7 @@ fn schema_rendering_preserves_columns_and_constraints(tc: TestCase) {
 #[hegel::test(test_cases = 2000)]
 fn indexes_preserve_keys_ordering_and_uniqueness(tc: TestCase) {
     use model::*;
-    use pg_query::{protobuf::SortByDir, NodeEnum as N};
+    use pg_query::{NodeEnum as N, protobuf::SortByDir};
     let config = Config {
         profile: Profile::Tables,
         disabled: vec![],
@@ -771,7 +773,7 @@ fn check_predicate(predicate: &model::Predicate, node: &pg_query::protobuf::Node
 }
 
 fn integer(node: &pg_query::protobuf::Node) -> i64 {
-    use pg_query::{protobuf::a_const::Val, NodeEnum as N};
+    use pg_query::{NodeEnum as N, protobuf::a_const::Val};
     let Some(N::AConst(value)) = &node.node else {
         panic!()
     };

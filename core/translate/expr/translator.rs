@@ -2106,17 +2106,17 @@ fn translate_function_call_expr(
                         );
                     }
 
-                    if let ast::Expr::Literal(ast::Literal::Numeric(ref value)) = args[1].as_ref() {
+                    if let ast::Expr::Literal(ast::Literal::Numeric(value)) = args[1].as_ref() {
                         if let Ok(probability) = value.parse::<f64>() {
                             if !(0.0..=1.0).contains(&probability) {
                                 crate::bail_parse_error!(
-                                            "second argument to likelihood() must be a constant between 0.0 and 1.0",
-                                        );
+                                    "second argument to likelihood() must be a constant between 0.0 and 1.0",
+                                );
                             }
                             if !value.contains('.') {
                                 crate::bail_parse_error!(
-                                            "second argument to likelihood() must be a floating point number with decimal point",
-                                        );
+                                    "second argument to likelihood() must be a floating point number with decimal point",
+                                );
                             }
                         } else {
                             crate::bail_parse_error!(
@@ -2125,8 +2125,8 @@ fn translate_function_call_expr(
                         }
                     } else {
                         crate::bail_parse_error!(
-                                    "second argument to likelihood() must be a constant between 0.0 and 1.0",
-                                );
+                            "second argument to likelihood() must be a constant between 0.0 and 1.0",
+                        );
                     }
                     translate_expr(
                         program,
@@ -2647,7 +2647,7 @@ fn translate_self_table_column_expr(
         match self_table_context {
             Some(SelfTableContext::ForSelect {
                 table_ref_id: real_id,
-                ref referenced_tables,
+                referenced_tables,
             }) => {
                 let real_col = Expr::Column {
                     database: None,
@@ -2763,15 +2763,12 @@ fn translate_column_expr(
                 // cannot know whether a table cursor, index cursor, or both were opened for that table reference.
                 // Hence: currently we first try to resolve a table cursor, and if that fails,
                 // we resolve an index cursor.
-                if let Some(table_cursor_id) =
-                    program.resolve_cursor_id_safe(&CursorKey::table(*table_ref_id))
-                {
-                    (Some(table_cursor_id), None)
-                } else {
-                    (
+                match program.resolve_cursor_id_safe(&CursorKey::table(*table_ref_id)) {
+                    Some(table_cursor_id) => (Some(table_cursor_id), None),
+                    _ => (
                         None,
                         Some(program.resolve_any_index_cursor_id_for_table(*table_ref_id)),
-                    )
+                    ),
                 }
             } else {
                 let table_cursor_id = if use_index_method.is_some() {
@@ -3091,17 +3088,20 @@ fn translate_rowid_expr(
     if is_from_outer_query_scope {
         // A correlated subquery does not know whether the outer scan opened the
         // table cursor or only a covering-index cursor.
-        if let Some(cursor_id) = program.resolve_cursor_id_safe(&CursorKey::table(*table_ref_id)) {
-            program.emit_insn(Insn::RowId {
-                cursor_id,
-                dest: target_register,
-            });
-        } else {
-            let cursor_id = program.resolve_any_index_cursor_id_for_table(*table_ref_id);
-            program.emit_insn(Insn::IdxRowId {
-                cursor_id,
-                dest: target_register,
-            });
+        match program.resolve_cursor_id_safe(&CursorKey::table(*table_ref_id)) {
+            Some(cursor_id) => {
+                program.emit_insn(Insn::RowId {
+                    cursor_id,
+                    dest: target_register,
+                });
+            }
+            _ => {
+                let cursor_id = program.resolve_any_index_cursor_id_for_table(*table_ref_id);
+                program.emit_insn(Insn::IdxRowId {
+                    cursor_id,
+                    dest: target_register,
+                });
+            }
         }
         return Ok(target_register);
     }

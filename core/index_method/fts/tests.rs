@@ -242,9 +242,11 @@ fn snapshot_directory_reads_shared_file_bytes_without_copying() {
     let directory = SnapshotDirectory::new(files, meta_json);
     assert!(directory.exists(path).unwrap());
     assert!(directory.exists(std::path::Path::new("meta.json")).unwrap());
-    assert!(!directory
-        .exists(std::path::Path::new("missing.term"))
-        .unwrap());
+    assert!(
+        !directory
+            .exists(std::path::Path::new("missing.term"))
+            .unwrap()
+    );
     assert_eq!(directory.atomic_read(path).unwrap(), &[3, 5, 7, 11, 13]);
     assert_eq!(
         directory
@@ -315,9 +317,10 @@ fn segment_build_round_trips_through_synthesized_snapshot() {
         .filter(|row| row.path.starts_with(FTS2_SEGMENT_PREFIX))
         .count();
     assert_eq!(descriptor_rows, 1);
-    assert!(rows
-        .iter()
-        .all(|row| row.path.starts_with(FTS2_PATH_PREFIX)));
+    assert!(
+        rows.iter()
+            .all(|row| row.path.starts_with(FTS2_PATH_PREFIX))
+    );
 
     // Reopen through a snapshot view and query it.
     let mut cursor = FtsCursor::new(&attachment);
@@ -352,9 +355,11 @@ fn merged_segment_files_can_be_rekeyed_to_a_minted_id() {
         .collect();
     let renamed = rename_segment_files(files.clone(), &segment.id(), &minted).unwrap();
     assert_eq!(renamed.len(), files.len());
-    assert!(renamed
-        .keys()
-        .all(|path| path.to_str().unwrap().starts_with(&minted.uuid_string())));
+    assert!(
+        renamed
+            .keys()
+            .all(|path| path.to_str().unwrap().starts_with(&minted.uuid_string()))
+    );
 
     // The renamed files open and answer queries under the new id: the
     // bytes never embed the segment id.
@@ -470,9 +475,11 @@ fn segment_load_reads_the_identities_the_build_wrote() {
     );
     let written = identities_of(&segment);
     assert_eq!(written.len(), 3);
-    assert!(written
-        .iter()
-        .all(|identity| identity.raw() > u128::from(u64::MAX)));
+    assert!(
+        written
+            .iter()
+            .all(|identity| identity.raw() > u128::from(u64::MAX))
+    );
     assert!(
         written.windows(2).all(|pair| pair[0] != pair[1]),
         "every document gets its own identity"

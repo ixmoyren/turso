@@ -2,15 +2,15 @@ use crate::ast::{self, TableInternalId};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::output::NodeOutputContract;
-use super::stream::{binding_rowid_metadata_width, DeltaIdentity};
+use super::stream::{DeltaIdentity, binding_rowid_metadata_width};
 use crate::alloc::StatementAllocationSite;
 use crate::function::{AggFunc, Func};
 use crate::incremental::dag;
 use crate::schema::BTreeTable;
 use crate::sync::Arc;
-use crate::translate::collate::{first_collation, CollationSeq};
+use crate::translate::collate::{CollationSeq, first_collation};
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{expr_contains_nondeterministic_scalar_function, WalkControl};
+use crate::translate::expr::{WalkControl, expr_contains_nondeterministic_scalar_function};
 use crate::translate::expr_context::ExprContext;
 use crate::translate::new_program_builder;
 use crate::translate::optimizer::optimize_plan;
@@ -296,7 +296,7 @@ fn build_select_plan_dag(
             }
             crate::schema::Table::Virtual(_) => return unsupported("virtual-table FROM sources"),
             crate::schema::Table::RecursiveCteInput(_) => {
-                return unsupported("recursive CTE inputs")
+                return unsupported("recursive CTE inputs");
             }
         };
         inputs.push(input);
@@ -2032,9 +2032,11 @@ mod tests {
             "unpublished value",
         )
         .unwrap_err();
-        assert!(error
-            .to_string()
-            .contains("expressions over aggregate results"));
+        assert!(
+            error
+                .to_string()
+                .contains("expressions over aggregate results")
+        );
     }
 
     #[test]

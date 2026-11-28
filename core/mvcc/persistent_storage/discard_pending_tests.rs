@@ -9,10 +9,10 @@
 
 use std::sync::Arc;
 
+use crate::OpenFlags;
 use crate::io::MemoryIO;
 use crate::mvcc::persistent_storage::{DurableStorage, Storage};
 use crate::storage::sqlite3_ondisk::DatabaseHeader;
-use crate::OpenFlags;
 
 #[test]
 fn discard_pending_log_write_clears_staged_pending_crc() {

@@ -1,6 +1,6 @@
 use crate::ext::register_scalar_function;
 use crate::function::ReturnType;
-use turso_ext::{scalar, ExtensionApi, Value};
+use turso_ext::{ExtensionApi, Value, scalar};
 
 pub fn register_extension(ext_api: &mut ExtensionApi) {
     unsafe {

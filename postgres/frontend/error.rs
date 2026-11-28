@@ -252,7 +252,9 @@ fn constraint_message(violation: &ConstraintViolation, report: &ErrorReport) -> 
         ),
         ConstraintKind::NotNull => {
             let column = report.column_name.as_deref().unwrap_or("");
-            format!("null value in column \"{column}\" of relation \"{table}\" violates not-null constraint")
+            format!(
+                "null value in column \"{column}\" of relation \"{table}\" violates not-null constraint"
+            )
         }
         ConstraintKind::Check => {
             format!("new row for relation \"{table}\" violates check constraint \"{constraint}\"")

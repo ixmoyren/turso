@@ -1,12 +1,11 @@
 use super::{
-    cached_json_path, convert_dbtype_to_jsonb, curry_convert_dbtype_to_jsonb,
-    json_document_to_db_type, json_edit_path, json_path_text,
+    Conv, JsonCacheCell, OutputVariant, cached_json_path, convert_dbtype_to_jsonb,
+    curry_convert_dbtype_to_jsonb, json_document_to_db_type, json_edit_path, json_path_text,
     jsonb::{DeleteOperation, InsertOperation, ReplaceOperation},
-    Conv, JsonCacheCell, OutputVariant,
 };
 use crate::{
-    types::{AsValueRef, Value},
     ValueRef,
+    types::{AsValueRef, Value},
 };
 
 /// The function follows RFC 7386 JSON Merge Patch semantics:

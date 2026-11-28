@@ -1,8 +1,8 @@
 mod palette;
 mod terminal;
 
-use crate::input::OutputMode;
 use crate::HOME_DIR;
+use crate::input::OutputMode;
 use nu_ansi_term::Color;
 use palette::LimboColor;
 use schemars::JsonSchema;

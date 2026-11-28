@@ -394,7 +394,7 @@ impl JsonCacheCell {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::json::{curry_convert_dbtype_into_jsonb, Conv};
+    use crate::json::{Conv, curry_convert_dbtype_into_jsonb};
     use std::str::FromStr;
 
     // Helper function to create test Value and Jsonb from JSON string

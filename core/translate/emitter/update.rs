@@ -1,6 +1,6 @@
-use super::gencol::{compute_generated_columns, emit_row_from_cursor, sets_custom_type_column};
-use super::new_values::{emit_input_conversion, StatementValues};
 use super::TranslateCtx;
+use super::gencol::{compute_generated_columns, emit_row_from_cursor, sets_custom_type_column};
+use super::new_values::{StatementValues, emit_input_conversion};
 use crate::alloc::{TryClone, TursoIteratorExt};
 use crate::ast::{RefAct, ResolveType, TriggerEvent, TriggerTime};
 use crate::namespace::{NamespaceId, NamespaceRef};
@@ -10,33 +10,33 @@ use crate::translate::emitter::RegisterColumn;
 use crate::translate::plan::ColumnMask;
 use crate::translate::stmt_journal::any_effective_replace;
 use crate::{
-    ast, emit_explain,
+    CaptureDataChangesExt, Connection, HashSet, MAIN_DB_ID, Result, ast, emit_explain,
     error::{SQLITE_CONSTRAINT_NOTNULL, SQLITE_CONSTRAINT_PRIMARYKEY},
     schema::{
-        collect_column_dependencies_of_expr, BTreeTable, CheckConstraint, Index,
-        EXPR_INDEX_SENTINEL, ROWID_SENTINEL,
+        BTreeTable, CheckConstraint, EXPR_INDEX_SENTINEL, Index, ROWID_SENTINEL,
+        collect_column_dependencies_of_expr,
     },
     sync::Arc,
     translate::{
+        ProgramBuilder,
         emitter::{
-            check_expr_references_columns, delete::emit_fk_child_decrement_on_delete,
-            emit_cdc_autocommit_commit, emit_cdc_full_record, emit_cdc_insns,
-            emit_cdc_patch_record, emit_check_constraints, emit_index_column_value_new_image,
-            emit_index_column_value_old_image, emit_make_record,
-            emit_partial_index_where_old_image, emit_program_for_select, OperationMode, Resolver,
-            UpdateRowSource,
+            OperationMode, Resolver, UpdateRowSource, check_expr_references_columns,
+            delete::emit_fk_child_decrement_on_delete, emit_cdc_autocommit_commit,
+            emit_cdc_full_record, emit_cdc_insns, emit_cdc_patch_record, emit_check_constraints,
+            emit_index_column_value_new_image, emit_index_column_value_old_image, emit_make_record,
+            emit_partial_index_where_old_image, emit_program_for_select,
         },
         eqp::eqp_detail_for_table_op,
         expr::{
-            emit_constraint_values_decode, emit_dml_expr_index_value, emit_returning_results,
-            emit_returning_scan_back, emit_table_column, restore_returning_row_image_in_cache,
+            NoConstantOptReason, ReturningBufferCtx, emit_constraint_values_decode,
+            emit_dml_expr_index_value, emit_returning_results, emit_returning_scan_back,
+            emit_table_column, restore_returning_row_image_in_cache,
             seed_returning_row_image_in_cache, translate_expr, translate_expr_no_constant_opt,
-            NoConstantOptReason, ReturningBufferCtx,
         },
         fkeys::{
-            affected_parent_fks_for_update, emit_fk_child_update_counters,
-            emit_fk_parent_deferred_new_key_probes, emit_fk_update_parent_actions,
-            fire_fk_update_actions, ForeignKeyActions, ParentKeyNewProbeMode,
+            ForeignKeyActions, ParentKeyNewProbeMode, affected_parent_fks_for_update,
+            emit_fk_child_update_counters, emit_fk_parent_deferred_new_key_probes,
+            emit_fk_update_parent_actions, fire_fk_update_actions,
         },
         insert::format_unique_violation_desc,
         main_loop::{CloseLoop, InitLoop, OpenLoop},
@@ -48,24 +48,22 @@ use crate::{
         planner::ROWID_STRS,
         subquery::{emit_non_from_clause_subqueries_for_eval_at, emit_non_from_clause_subquery},
         trigger_exec::{
-            fire_trigger, get_triggers_including_temp, has_triggers_including_temp, TriggerContext,
+            TriggerContext, fire_trigger, get_triggers_including_temp, has_triggers_including_temp,
         },
-        ProgramBuilder,
     },
     util::normalize_ident,
     vdbe::{
+        BranchOffset,
         affinity::Affinity,
         builder::{CursorKey, DmlColumnContext, DmlRowForm},
         insn::{
-            to_u32, CmpInsFlags, ConstraintInfo, IdxInsertFlags, InsertFlags, Insn,
-            RegisterOrLiteral,
+            CmpInsFlags, ConstraintInfo, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral,
+            to_u32,
         },
-        BranchOffset,
     },
-    CaptureDataChangesExt, Connection, HashSet, Result, MAIN_DB_ID,
 };
 use std::num::NonZeroUsize;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 use turso_macros::{turso_assert, turso_assert_eq};
 
 /// Info about position of rowid alias in the table if present + whether the current UPDATE statement will update the rowid.
@@ -317,7 +315,7 @@ pub fn emit_program_for_update(
     let target_database_id = target_table.namespace.database_id;
     let mut index_cursors = Vec::with_capacity(plan.indexes_to_update.len());
     for index in &plan.indexes_to_update {
-        let index_cursor = if let Some(cursor) = program.resolve_cursor_id_safe(&CursorKey::index(
+        let index_cursor = match program.resolve_cursor_id_safe(&CursorKey::index(
             write_phase_tables
                 .joined_tables()
                 .first()
@@ -325,15 +323,16 @@ pub fn emit_program_for_update(
                 .internal_id,
             index.clone(),
         )) {
-            cursor
-        } else {
-            let cursor = program.alloc_cursor_index(None, index)?;
-            program.emit_insn(Insn::OpenWrite {
-                cursor_id: cursor,
-                root_page: RegisterOrLiteral::Literal(index.root_page),
-                db: target_database_id,
-            });
-            cursor
+            Some(cursor) => cursor,
+            _ => {
+                let cursor = program.alloc_cursor_index(None, index)?;
+                program.emit_insn(Insn::OpenWrite {
+                    cursor_id: cursor,
+                    root_page: RegisterOrLiteral::Literal(index.root_page),
+                    db: target_database_id,
+                });
+                cursor
+            }
         };
         let record_reg = program.alloc_register();
         index_cursors.push((index_cursor, record_reg));
@@ -451,9 +450,10 @@ pub fn emit_program_for_update(
     // Emit update instructions
     turso_assert!(
         plan.set_clauses.iter().all(|set_clause| {
-            set_clause.update_from_result.as_ref().is_none_or(|result| {
-                matches!(result.as_ref(), ast::Expr::Column { .. })
-            })
+            set_clause
+                .update_from_result
+                .as_ref()
+                .is_none_or(|result| matches!(result.as_ref(), ast::Expr::Column { .. }))
         }),
         "materialized UPDATE set clauses must stay attached to their original clause and read from scratch-table columns"
     );
@@ -1286,17 +1286,16 @@ fn emit_update_insns<'a>(
         .iter()
         .flat_map(|set_clause| set_clause.column_names.iter().cloned())
         .try_collect()?;
-    let has_any_update_triggers = if let Some(btree_table) = target_table.table.btree() {
-        has_triggers_including_temp(
+    let has_any_update_triggers = match target_table.table.btree() {
+        Some(btree_table) => has_triggers_including_temp(
             &t_ctx.resolver,
             update_namespace,
             TriggerEvent::Update,
             Some(&updated_column_names),
             &btree_table,
             connection,
-        )
-    } else {
-        false
+        ),
+        _ => false,
     };
 
     let check_rowid_not_exists_label = if not_exists_check_required || has_any_update_triggers {
@@ -1478,8 +1477,8 @@ fn emit_update_insns<'a>(
 
     // Fire BEFORE UPDATE triggers and preserve old_registers for AFTER triggers
     let mut has_after_triggers = false;
-    let preserved_old_registers: Option<Vec<usize>> =
-        if let Some(btree_table) = target_table.table.btree() {
+    let preserved_old_registers: Option<Vec<usize>> = match target_table.table.btree() {
+        Some(btree_table) => {
             has_after_triggers = has_triggers_including_temp(
                 &t_ctx.resolver,
                 update_namespace,
@@ -1612,9 +1611,9 @@ fn emit_update_insns<'a>(
                 // No BEFORE triggers — pass through whatever old_registers we have
                 old_registers
             }
-        } else {
-            None
-        };
+        }
+        _ => None,
+    };
 
     // If BEFORE UPDATE triggers fired, they may have modified the row being updated.
     // According to the SQLite documentation, the behavior in these cases is undefined:
@@ -2536,7 +2535,7 @@ fn emit_update_insns<'a>(
     }
 
     match &target_table.table {
-        Table::BTree(ref table) => {
+        Table::BTree(table) => {
             let record_reg = program.alloc_register();
             emit_make_record(
                 program,

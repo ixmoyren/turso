@@ -2875,7 +2875,9 @@ mod tests {
             check("UPDATE with RETURNING");
 
             run(&format!("CREATE TABLE log(w {ty}, a {ty}[]) STRICT"));
-            run("CREATE TRIGGER tr AFTER UPDATE ON t BEGIN INSERT INTO log VALUES (NEW.w, NEW.a); END");
+            run(
+                "CREATE TRIGGER tr AFTER UPDATE ON t BEGIN INSERT INTO log VALUES (NEW.w, NEW.a); END",
+            );
             run("UPDATE t SET v = v");
             all_true("SELECT a = ARRAY[w] FROM log", 1);
 
@@ -3044,11 +3046,17 @@ mod tests {
         ("SELECT n FROM t WHERE n IN (1.5, 2)", 0),
         ("SELECT n FROM t WHERE n NOT IN (1.5, 2)", 0),
         ("SELECT n FROM t WHERE n IN (SELECT m FROM u)", 0),
-        ("SELECT n FROM t WHERE n IN (SELECT m FROM u UNION SELECT n FROM t)", 0),
+        (
+            "SELECT n FROM t WHERE n IN (SELECT m FROM u UNION SELECT n FROM t)",
+            0,
+        ),
         ("SELECT n FROM t WHERE a IN (SELECT a FROM t)", 0),
         // CASE
         ("SELECT CASE n WHEN 1.5 THEN 1 WHEN 2 THEN 2 END FROM t", 0),
-        ("SELECT n FROM t ORDER BY CASE WHEN a IS NULL THEN n ELSE n END", 0),
+        (
+            "SELECT n FROM t ORDER BY CASE WHEN a IS NULL THEN n ELSE n END",
+            0,
+        ),
         // ORDER BY
         ("SELECT n FROM t ORDER BY n", 0),
         ("SELECT n FROM t ORDER BY a DESC, b", 0),
@@ -3071,10 +3079,16 @@ mod tests {
         ("SELECT a FROM t UNION SELECT a FROM t", 0),
         // window
         ("SELECT min(n) OVER (PARTITION BY a ORDER BY b) FROM t", 0),
-        ("SELECT max(n) OVER (ORDER BY n RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM t", 0),
+        (
+            "SELECT max(n) OVER (ORDER BY n RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM t",
+            0,
+        ),
         ("SELECT n FROM t ORDER BY lag(n) OVER (ORDER BY a)", 0),
         // Two comparisons of the frame's row numbers.
-        ("SELECT n FROM t ORDER BY first_value(b) OVER (ORDER BY n)", 2),
+        (
+            "SELECT n FROM t ORDER BY first_value(b) OVER (ORDER BY n)",
+            2,
+        ),
         // min/max
         ("SELECT min(n), max(a), min(b) FROM t", 0),
         ("SELECT max(n, 2), min(n, 1.5) FROM t", 0),
@@ -3082,7 +3096,10 @@ mod tests {
         ("SELECT t.n FROM t JOIN u ON t.n = u.m", 0),
         ("SELECT t.n FROM t LEFT JOIN u ON t.n = u.m", 0),
         ("SELECT t.n FROM t, u WHERE t.n > u.m", 0),
-        ("SELECT t.n FROM t WHERE EXISTS (SELECT 1 FROM u WHERE u.m = t.n)", 0),
+        (
+            "SELECT t.n FROM t WHERE EXISTS (SELECT 1 FROM u WHERE u.m = t.n)",
+            0,
+        ),
         // A value without a type compared with typed values.
         ("SELECT n FROM t WHERE 1.5 IN (n, 2)", 0),
         ("SELECT n FROM t WHERE '{1}' IN (a)", 0),
@@ -3093,13 +3110,25 @@ mod tests {
             0,
         ),
         ("UPDATE w SET a = '{2}'", 0),
-        ("INSERT INTO w VALUES (2, '{1}', 1.5) RETURNING a > '{0}', n > 1.5", 0),
+        (
+            "INSERT INTO w VALUES (2, '{1}', 1.5) RETURNING a > '{0}', n > 1.5",
+            0,
+        ),
         // Array function results.
-        ("SELECT n FROM t WHERE b = ARRAY['9'] OR array_append(a, 1) > a", 0),
+        (
+            "SELECT n FROM t WHERE b = ARRAY['9'] OR array_append(a, 1) > a",
+            0,
+        ),
         ("SELECT n FROM t WHERE string_to_array('9', ',') = b", 0),
         // A compound subquery in FROM.
-        ("SELECT x FROM (SELECT n AS x FROM t UNION ALL SELECT m FROM u) WHERE x > 1.5", 0),
-        ("SELECT DISTINCT x FROM (SELECT 1 AS x UNION ALL SELECT n FROM t)", 0),
+        (
+            "SELECT x FROM (SELECT n AS x FROM t UNION ALL SELECT m FROM u) WHERE x > 1.5",
+            0,
+        ),
+        (
+            "SELECT DISTINCT x FROM (SELECT 1 AS x UNION ALL SELECT n FROM t)",
+            0,
+        ),
         // Automatic indexes.
         ("SELECT t.n FROM t, u WHERE t.n = u.m AND u.m > 1", 0),
     ];

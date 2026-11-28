@@ -5,7 +5,7 @@ use super::{FormatName, RegisteredType};
 use crate::error::sqlstate_error;
 use turso_core::ast;
 use turso_core::schema::{
-    OperatorArg, OperatorSignature, RangeOffsets, BINARY_OPERATORS, PREFIX_OPERATORS,
+    BINARY_OPERATORS, OperatorArg, OperatorSignature, PREFIX_OPERATORS, RangeOffsets,
 };
 use turso_core::types::{Conversion, TextInput, Type};
 use turso_core::{Numeric, Result, Value};

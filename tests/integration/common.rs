@@ -1,15 +1,15 @@
-use rand::{rng, seq::SliceRandom, Rng, SeedableRng};
+use rand::{Rng, SeedableRng, rng, seq::SliceRandom};
 use rand_chacha::ChaCha8Rng;
 use rusqlite::params;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering as StdOrdering};
 use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 use turso_core::io::{FileId, FileSyncType};
 use turso_core::{
-    Buffer, Clock, Completion, ConnectOpts, Connection, Database, Dialect, File, FromValueRow,
-    MemoryIO, MonotonicInstant, OpenFlags, Row, SessionRole, WallClockInstant, IO,
+    Buffer, Clock, Completion, ConnectOpts, Connection, Database, Dialect, File, FromValueRow, IO,
+    MemoryIO, MonotonicInstant, OpenFlags, Row, SessionRole, WallClockInstant,
 };
 use turso_sqlite::SqliteDialect;
 
@@ -895,10 +895,10 @@ impl File for SyncCountingFile {
 mod tests {
     use std::{sync::Arc, vec};
     use tempfile::TempDir;
-    use turso_core::{ConnectOpts, Database, SessionRole, StepResult, IO};
+    use turso_core::{ConnectOpts, Database, IO, SessionRole, StepResult};
     use turso_sqlite::SqliteDialect;
 
-    use crate::common::{do_flush, ExecRows};
+    use crate::common::{ExecRows, do_flush};
 
     use super::TempDatabase;
 
@@ -1676,7 +1676,7 @@ mod tests {
             conn1.execute("BEGIN CONCURRENT")?;
             let rows: Vec<(i64,)> = conn1.exec_rows("SELECT nextval('s')");
             assert_eq!(rows, vec![(51,)]); // sees setval'd value
-                                           // conn1 closes without commit; the nextval is still durable
+            // conn1 closes without commit; the nextval is still durable
 
             conn1.close()?;
             conn2.close()?;
@@ -2302,8 +2302,8 @@ mod tests {
     /// No panics, no errors that escape the opcode's retry loop.
     #[test]
     fn test_stress_nextval_setval_mixed_mvcc() -> anyhow::Result<()> {
-        use std::sync::atomic::{AtomicBool, Ordering};
         use std::sync::Mutex;
+        use std::sync::atomic::{AtomicBool, Ordering};
         use std::thread;
         use std::time::Duration;
         const NEXTVAL_THREADS: usize = 4;

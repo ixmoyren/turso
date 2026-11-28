@@ -1,5 +1,5 @@
 use crate::assertions::{AssertColumn, AssertQueryPlan, Cell};
-use crate::common::{limbo_exec_rows, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, limbo_exec_rows};
 use asserting::prelude::*;
 use rusqlite::types::Value as SqliteValue;
 use serial_test::serial;
@@ -8,8 +8,8 @@ use std::{
     ffi::CString,
     os::raw::c_void,
     sync::{
-        atomic::{AtomicUsize, Ordering as AtomicOrdering},
         Arc,
+        atomic::{AtomicUsize, Ordering as AtomicOrdering},
     },
 };
 use turso_core::{
@@ -157,10 +157,11 @@ fn connection_made_with_settings_and_a_context_has_that_context(
         context.as_ref(),
         conn.context::<std::sync::Mutex<i64>>().unwrap()
     ));
-    assert!(db
-        .connect(opts)?
-        .context::<std::sync::Mutex<i64>>()
-        .is_none());
+    assert!(
+        db.connect(opts)?
+            .context::<std::sync::Mutex<i64>>()
+            .is_none()
+    );
     Ok(())
 }
 
@@ -272,9 +273,10 @@ fn sql_extension_loading_is_disabled_by_default(tmp_db: TempDatabase) -> anyhow:
         .execute("SELECT load_extension('definitely_missing_extension')")
         .unwrap_err();
 
-    assert!(err
-        .to_string()
-        .contains("runtime extension loading is disabled"));
+    assert!(
+        err.to_string()
+            .contains("runtime extension loading is disabled")
+    );
     Ok(())
 }
 
@@ -293,17 +295,19 @@ fn sql_extension_loading_flag_is_per_connection(tmp_db: TempDatabase) -> anyhow:
     let err = disabled_conn
         .execute("SELECT load_extension('definitely_missing_extension')")
         .unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("runtime extension loading is disabled"));
+    assert!(
+        err.to_string()
+            .contains("runtime extension loading is disabled")
+    );
 
     enabled_conn.set_load_extension_enabled(false);
     let err = enabled_conn
         .execute("SELECT load_extension('definitely_missing_extension')")
         .unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("runtime extension loading is disabled"));
+    assert!(
+        err.to_string()
+            .contains("runtime extension loading is disabled")
+    );
     Ok(())
 }
 
@@ -318,9 +322,10 @@ fn direct_connection_extension_loading_bypasses_sql_flag(
         .unwrap_err();
 
     assert!(matches!(err, LimboError::ExtensionError(_)));
-    assert!(!err
-        .to_string()
-        .contains("runtime extension loading is disabled"));
+    assert!(
+        !err.to_string()
+            .contains("runtime extension loading is disabled")
+    );
     Ok(())
 }
 
@@ -1126,15 +1131,17 @@ fn custom_collations_cover_dotnet_create_collation_cases(
     let err = conn
         .execute("CREATE TABLE bad(value TEXT COLLATE dotnet_nocase)")
         .unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("custom collations are not supported"));
+    assert!(
+        err.to_string()
+            .contains("custom collations are not supported")
+    );
     let err = conn
         .execute("CREATE INDEX bad_idx ON names(value COLLATE dotnet_nocase)")
         .unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("custom collations are not supported"));
+    assert!(
+        err.to_string()
+            .contains("custom collations are not supported")
+    );
 
     conn.execute("CREATE TABLE left_values(value TEXT)")?;
     conn.execute("CREATE TABLE right_values(value TEXT)")?;

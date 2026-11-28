@@ -653,10 +653,10 @@ impl WriteSql for Stmt {
             }
             Self::Vacuum { name, into } => {
                 s.keyword("VACUUM")?;
-                if let Some(ref name) = name {
+                if let Some(name) = name {
                     name.write_sql(s, context)?;
                 }
-                if let Some(ref into) = into {
+                if let Some(into) = into {
                     s.keyword("INTO")?;
                     into.write_sql(s, context)?;
                 }
@@ -735,22 +735,22 @@ impl WriteSql for Stmt {
                         s.text("BASE")?;
                         s.text(base)?;
                         // ENCODE
-                        if let Some(ref encode) = encode {
+                        if let Some(encode) = encode {
                             s.text("ENCODE")?;
                             encode.write_sql(s, context)?;
                         }
                         // COERCE
-                        if let Some(ref coerce) = coerce {
+                        if let Some(coerce) = coerce {
                             s.text("COERCE")?;
                             coerce.write_sql(s, context)?;
                         }
                         // DECODE
-                        if let Some(ref decode) = decode {
+                        if let Some(decode) = decode {
                             s.text("DECODE")?;
                             decode.write_sql(s, context)?;
                         }
                         // DEFAULT
-                        if let Some(ref default) = default {
+                        if let Some(default) = default {
                             s.text("DEFAULT")?;
                             default.write_sql(s, context)?;
                         }
@@ -784,7 +784,7 @@ impl WriteSql for Stmt {
                 s.text(domain_name)?;
                 s.keyword("AS")?;
                 s.text(base_type)?;
-                if let Some(ref def) = default {
+                if let Some(def) = default {
                     s.keyword("DEFAULT")?;
                     def.write_sql(s, context)?;
                 }
@@ -969,7 +969,7 @@ impl WriteSql for Expr {
                 else_expr,
             } => {
                 s.keyword("CASE")?;
-                if let Some(ref base) = base {
+                if let Some(base) = base {
                     base.write_sql(s, context)?;
                 }
                 for (when, then) in when_then_pairs {
@@ -978,7 +978,7 @@ impl WriteSql for Expr {
                     s.keyword("THEN")?;
                     then.write_sql(s, context)?;
                 }
-                if let Some(ref else_expr) = else_expr {
+                if let Some(else_expr) = else_expr {
                     s.keyword("ELSE")?;
                     else_expr.write_sql(s, context)?;
                 }
@@ -989,7 +989,7 @@ impl WriteSql for Expr {
                 s.punct("(")?;
                 expr.write_sql(s, context)?;
                 s.keyword("AS")?;
-                if let Some(ref type_name) = type_name {
+                if let Some(type_name) = type_name {
                     type_name.write_sql(s, context)?;
                 }
                 s.punct(")")
@@ -1202,10 +1202,10 @@ impl_display_for_write_sql!(Literal);
 impl WriteSql for Literal {
     fn write_sql<C: ToSqlContext>(&self, s: &mut SqlWriter<'_>, _: &C) -> fmt::Result {
         match self {
-            Self::Numeric(ref num) => s.text(num), // TODO validate that this is a number
-            Self::String(ref str) => s.text(str),
-            Self::Blob(ref blob) => s.blob_literal(blob),
-            Self::Keyword(ref str) => s.text(str), // TODO validate that this is a keyword
+            Self::Numeric(num) => s.text(num), // TODO validate that this is a number
+            Self::String(str) => s.text(str),
+            Self::Blob(blob) => s.blob_literal(blob),
+            Self::Keyword(str) => s.text(str), // TODO validate that this is a keyword
             Self::Null => s.keyword("NULL"),
             Self::True => s.text("TRUE"),
             Self::False => s.text("FALSE"),
@@ -1342,19 +1342,19 @@ impl WriteSql for OneSelect {
                 window_clause,
             } => {
                 s.keyword("SELECT")?;
-                if let Some(ref distinctness) = distinctness {
+                if let Some(distinctness) = distinctness {
                     distinctness.write_sql(s, context)?;
                 }
                 comma(columns, s, context)?;
-                if let Some(ref from) = from {
+                if let Some(from) = from {
                     s.keyword("FROM")?;
                     from.write_sql(s, context)?;
                 }
-                if let Some(ref where_clause) = where_clause {
+                if let Some(where_clause) = where_clause {
                     s.keyword("WHERE")?;
                     where_clause.write_sql(s, context)?;
                 }
-                if let Some(ref group_by) = group_by {
+                if let Some(group_by) = group_by {
                     group_by.write_sql(s, context)?;
                 }
                 if !window_clause.is_empty() {
@@ -1444,11 +1444,11 @@ impl_display_for_write_sql!(As);
 impl WriteSql for As {
     fn write_sql<C: ToSqlContext>(&self, s: &mut SqlWriter<'_>, context: &C) -> fmt::Result {
         match self {
-            Self::As(ref name) => {
+            Self::As(name) => {
                 s.keyword("AS")?;
                 name.write_sql(s, context)
             }
-            Self::Elided(ref name) => name.write_sql(s, context),
+            Self::Elided(name) => name.write_sql(s, context),
             Self::ImplicitColumnName(_) => Ok(()),
         }
     }
@@ -1525,7 +1525,7 @@ impl WriteSql for JoinOperator {
         match self {
             Self::Comma => s.punct(","),
             Self::TypedJoin(join_type) => {
-                if let Some(ref join_type) = join_type {
+                if let Some(join_type) = join_type {
                     join_type.write_sql(s, context)?;
                 }
                 s.keyword("JOIN")
@@ -2108,22 +2108,22 @@ impl_display_for_write_sql!(RefArg);
 impl WriteSql for RefArg {
     fn write_sql<C: ToSqlContext>(&self, s: &mut SqlWriter<'_>, context: &C) -> fmt::Result {
         match self {
-            Self::OnDelete(ref action) => {
+            Self::OnDelete(action) => {
                 s.keyword("ON")?;
                 s.keyword("DELETE")?;
                 action.write_sql(s, context)
             }
-            Self::OnInsert(ref action) => {
+            Self::OnInsert(action) => {
                 s.keyword("ON")?;
                 s.keyword("INSERT")?;
                 action.write_sql(s, context)
             }
-            Self::OnUpdate(ref action) => {
+            Self::OnUpdate(action) => {
                 s.keyword("ON")?;
                 s.keyword("UPDATE")?;
                 action.write_sql(s, context)
             }
-            Self::Match(ref name) => {
+            Self::Match(name) => {
                 s.keyword("MATCH")?;
                 name.write_sql(s, context)
             }
@@ -2197,7 +2197,7 @@ impl_display_for_write_sql!(Indexed);
 impl WriteSql for Indexed {
     fn write_sql<C: ToSqlContext>(&self, s: &mut SqlWriter<'_>, context: &C) -> fmt::Result {
         match self {
-            Self::IndexedBy(ref name) => {
+            Self::IndexedBy(name) => {
                 s.keyword("INDEXED")?;
                 s.keyword("BY")?;
                 name.write_sql(s, context)
@@ -2309,7 +2309,7 @@ impl WriteSql for TriggerEvent {
             Self::Delete => s.keyword("DELETE"),
             Self::Insert => s.keyword("INSERT"),
             Self::Update => s.keyword("UPDATE"),
-            Self::UpdateOf(ref col_names) => {
+            Self::UpdateOf(col_names) => {
                 s.keyword("UPDATE")?;
                 s.keyword("OF")?;
                 comma(col_names, s, context)
@@ -2567,8 +2567,8 @@ impl_display_for_write_sql!(Over);
 impl WriteSql for Over {
     fn write_sql<C: ToSqlContext>(&self, s: &mut SqlWriter<'_>, context: &C) -> fmt::Result {
         match self {
-            Self::Window(ref window) => window.write_sql(s, context),
-            Self::Name(ref name) => name.write_sql(s, context),
+            Self::Window(window) => window.write_sql(s, context),
+            Self::Name(name) => name.write_sql(s, context),
         }
     }
 }

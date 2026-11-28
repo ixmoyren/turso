@@ -1,4 +1,4 @@
-use crate::functions::{invalid_json, pg_scalar_function, unsupported_unicode_escape, Uuid};
+use crate::functions::{Uuid, invalid_json, pg_scalar_function, unsupported_unicode_escape};
 use crate::pg_type::canonical_uuid;
 use turso_core::native_ext::FunctionArity;
 use turso_core::{Connection, OpenOptions, Result};

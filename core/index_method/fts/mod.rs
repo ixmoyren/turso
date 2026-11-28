@@ -24,10 +24,11 @@ use crate::ast::{self, Select, SortOrder};
 use crate::sync::{Arc, Weak};
 use crate::types::IOResultOr;
 use crate::{
+    Connection, LimboError, Result, Value,
     index_method::{
-        parse_patterns, BackingColumn, BackingIndex, BackingSchema, BackingStore, BackingStoreOp,
-        BackingTable, IndexMethod, IndexMethodAttachment, IndexMethodConfiguration,
-        IndexMethodContext, IndexMethodCursor, IndexMethodDefinition,
+        BackingColumn, BackingIndex, BackingSchema, BackingStore, BackingStoreOp, BackingTable,
+        IndexMethod, IndexMethodAttachment, IndexMethodConfiguration, IndexMethodContext,
+        IndexMethodCursor, IndexMethodDefinition, parse_patterns,
     },
     return_if_io,
     schema::IndexColumn,
@@ -36,7 +37,6 @@ use crate::{
     turso_assert, turso_debug_assert,
     types::{IOResult, KeyInfo, SeekKey, SeekOp, SeekResult},
     vdbe::Register,
-    Connection, LimboError, Result, Value,
 };
 use parking_lot::Mutex;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -47,6 +47,8 @@ use std::{
     sync::atomic::{AtomicU64, AtomicUsize, Ordering},
 };
 use tantivy::{
+    DocAddress, DocSet, Index, IndexReader, IndexSettings, Searcher, SegmentReader, TERMINATED,
+    TantivyDocument, Term,
     directory::RamDirectory,
     fastfield::Column,
     index::SegmentId,
@@ -60,8 +62,6 @@ use tantivy::{
         NgramTokenizer, RawTokenizer, SimpleTokenizer, TextAnalyzer, TokenStream,
         WhitespaceTokenizer,
     },
-    DocAddress, DocSet, Index, IndexReader, IndexSettings, Searcher, SegmentReader,
-    TantivyDocument, Term, TERMINATED,
 };
 use uncased::UncasedStr;
 
@@ -71,16 +71,16 @@ mod rows;
 
 use directory::{BuildDirectory, FileBytes, SnapshotDirectory};
 use format::{
+    ControlRecord, DocumentIdentity, FTS_STORAGE_FORMAT_VERSION, FTS2_CONTROL_PATH,
+    FTS2_PATH_PREFIX, FTS2_SEGMENT_PREFIX, FTS2_TOMB_PREFIX, FtsControl, LoadedSegment,
+    SegmentData, SegmentDescriptor, SegmentFileEntry, SegmentIdentities, SegmentMetaSpec,
     alive_bitset_bytes, document_tombstone_path, parse_document_identity, parse_segment_id,
     segment_chunk_path, segment_chunk_prefix, segment_registry_path, synthesize_meta_json,
-    tombstone_del_file_name, with_tantivy_footer, ControlRecord, DocumentIdentity, FtsControl,
-    LoadedSegment, SegmentData, SegmentDescriptor, SegmentFileEntry, SegmentIdentities,
-    SegmentMetaSpec, FTS2_CONTROL_PATH, FTS2_PATH_PREFIX, FTS2_SEGMENT_PREFIX, FTS2_TOMB_PREFIX,
-    FTS_STORAGE_FORMAT_VERSION,
+    tombstone_del_file_name, with_tantivy_footer,
 };
 use rows::{
-    chunk_rows, row_fields, seek_key_for_path, PathTarget, PendingRow, RowDeleter, RowInserter,
-    SegmentClaimer,
+    PathTarget, PendingRow, RowDeleter, RowInserter, SegmentClaimer, chunk_rows, row_fields,
+    seek_key_for_path,
 };
 
 /// Name identifier for the FTS index method, used in `CREATE INDEX ... USING fts`.
@@ -787,7 +787,7 @@ impl FtsIndexAttachment {
             Some(_) => {
                 return Err(LimboError::ParseError(
                     "FTS json_tokenizer must be text".into(),
-                ))
+                ));
             }
         };
         if !SUPPORTED_TOKENIZERS.contains(&json_tokenizer) {
@@ -3350,7 +3350,7 @@ impl IndexMethodCursor for FtsCursor {
                 return Err(LimboError::InternalError(
                     "FTS query_start: missing indexed fields".into(),
                 )
-                .into())
+                .into());
             }
         };
         let selected_fields = fields
@@ -3999,7 +3999,7 @@ fn add_json_value(
         _ => {
             return Err(LimboError::InvalidArgument(format!(
                 "FTS JSON column '{column}' requires JSON text or NULL"
-            )))
+            )));
         }
     };
     let object: Option<serde_json::Map<String, serde_json::Value>> = serde_json::from_str(text)

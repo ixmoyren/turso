@@ -14,8 +14,8 @@ mod turso_engine;
 use clap::{Parser, ValueEnum};
 use std::{
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, OnceLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant},

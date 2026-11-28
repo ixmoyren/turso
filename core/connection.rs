@@ -1,3 +1,5 @@
+#[cfg(all(feature = "fs", feature = "conn_raw_api"))]
+use crate::Page;
 #[cfg(feature = "conn_raw_api")]
 use crate::alloc::TryClone;
 use crate::connection_hooks::{ConnectionHooks, SavepointMemo};
@@ -10,10 +12,10 @@ use crate::state_machine::StateMachine;
 use crate::statement::StatementOrigin;
 use crate::storage::{checksum::CHECKSUM_REQUIRED_RESERVED_BYTES, pager::SavepointResult};
 use crate::sync::{
-    atomic::{
-        AtomicBool, AtomicI32, AtomicI64, AtomicIsize, AtomicU32, AtomicU64, AtomicU8, Ordering,
-    },
     Arc, Mutex, RwLock,
+    atomic::{
+        AtomicBool, AtomicI32, AtomicI64, AtomicIsize, AtomicU8, AtomicU32, AtomicU64, Ordering,
+    },
 };
 use crate::types::IOResult;
 #[cfg(all(feature = "fs", feature = "conn_raw_api"))]
@@ -21,24 +23,22 @@ use crate::types::{WalFrameInfo, WalState};
 #[cfg(feature = "fs")]
 use crate::util::{OpenMode, OpenOptions};
 use crate::vdbe::MvccCommitStateMachine;
-#[cfg(all(feature = "fs", feature = "conn_raw_api"))]
-use crate::Page;
 use crate::{
-    ast, function,
-    io::{MemoryIO, IO},
+    AtomicSyncMode, AtomicTempStore, BusyHandler, BusyHandlerCallback, CaptureDataChangesInfo,
+    CheckpointMode, CheckpointResult, CipherMode, Cmd, Completion, ConnectOpts, ConnectionMetrics,
+    Database, DatabaseCatalog, DatabaseOpts, Duration, EncryptionKey, EncryptionOpts, IndexMethod,
+    LimboError, MvStore, OpenFlags, PageSize, Pager, Program, QueryMode, Result, Schema, Statement,
+    SyncMode, TransactionMode, Trigger, Value, VirtualTable, WalAutoActions, WallClockInstant, ast,
+    function,
+    io::{IO, MemoryIO},
     progress::{ProgressHandler, ProgressHandlerCallback},
     translate,
     translate::collate::TextCollation,
     util::IOExt,
-    vdbe, AtomicSyncMode, AtomicTempStore, BusyHandler, BusyHandlerCallback,
-    CaptureDataChangesInfo, CheckpointMode, CheckpointResult, CipherMode, Cmd, Completion,
-    ConnectOpts, ConnectionMetrics, Database, DatabaseCatalog, DatabaseOpts, Duration,
-    EncryptionKey, EncryptionOpts, IndexMethod, LimboError, MvStore, OpenFlags, PageSize, Pager,
-    Program, QueryMode, Result, Schema, Statement, SyncMode, TransactionMode, Trigger, Value,
-    VirtualTable, WalAutoActions, WallClockInstant,
+    vdbe,
 };
-use crate::{is_memory_like, turso_assert};
 use crate::{MAIN_DB_ID, TEMP_DB_ID};
+use crate::{is_memory_like, turso_assert};
 use arc_swap::ArcSwap;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use smallvec::SmallVec;
@@ -52,8 +52,8 @@ use std::ops::Deref;
 use std::path::Path;
 #[cfg(not(target_family = "wasm"))]
 use tempfile::TempDir;
-use tracing::{instrument, Level};
-use turso_macros::{turso_assert_ne, AtomicEnum};
+use tracing::{Level, instrument};
+use turso_macros::{AtomicEnum, turso_assert_ne};
 
 mod reparse;
 pub use reparse::{ReparseSchemaInner, ReparseSchemaState};
@@ -2069,8 +2069,8 @@ impl Connection {
 
     #[cfg(all(feature = "fs", feature = "conn_raw_api"))]
     pub fn wal_get_frame(&self, frame_no: u64, frame: &mut [u8]) -> Result<WalFrameInfo> {
-        use crate::storage::sqlite3_ondisk::parse_wal_frame_header;
         use crate::Buffer;
+        use crate::storage::sqlite3_ondisk::parse_wal_frame_header;
 
         let buffer = Arc::new(Buffer::new_temporary(frame.len()));
         let pager = self.pager.load();
@@ -2961,7 +2961,7 @@ impl Connection {
         self.db.mvcc_enabled()
     }
 
-    pub fn mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> {
+    pub fn mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> + use<> {
         struct TransparentWrapper<T>(T);
 
         impl<T> Deref for TransparentWrapper<T> {
@@ -4156,7 +4156,7 @@ impl Connection {
         self: &Arc<Connection>,
         state: &mut SyncAutoincrementState,
     ) -> crate::types::IOResultOr<()> {
-        use crate::schema::{autoincrement_sequence_name, SQLITE_SEQUENCE_TABLE_NAME};
+        use crate::schema::{SQLITE_SEQUENCE_TABLE_NAME, autoincrement_sequence_name};
         use crate::translate::sequence::sequence_backing_table_name;
         use crate::types::IOResult;
         use crate::vdbe::execute::extract_int_value;
@@ -5270,11 +5270,11 @@ fn select_all_from(table: &str) -> ast::Stmt {
 #[cfg(all(test, feature = "fs"))]
 mod tests {
     use super::*;
+    use crate::ConnectOpts;
+    use crate::IOResult;
     use crate::attach::AttachDatabaseState;
     use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::security::roles::SessionRole;
-    use crate::ConnectOpts;
-    use crate::IOResult;
     use tempfile::TempDir;
 
     fn open_connection_with_opts(path: &std::path::Path, opts: DatabaseOpts) -> Arc<Connection> {
@@ -5499,15 +5499,17 @@ mod shuttle_encryption_tests {
             )
             .unwrap();
         assert_eq!(valid.get_encryption_cipher_mode(), Some(cipher));
-        assert!(db
-            .connect(ConnectOpts::new(crate::SessionRole::Superuser))
-            .is_err());
-        assert!(db
-            .connect(
+        assert!(
+            db.connect(ConnectOpts::new(crate::SessionRole::Superuser))
+                .is_err()
+        );
+        assert!(
+            db.connect(
                 ConnectOpts::new(crate::SessionRole::Superuser)
                     .with_encryption_key(Some(key(3 - winner)))
             )
-            .is_err());
+            .is_err()
+        );
     }
 
     fn seeded(name: &'static str, body: impl Fn() + Send + Sync + 'static) {

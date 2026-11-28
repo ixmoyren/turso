@@ -289,7 +289,7 @@ fn struct_name(catalog: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bki::{parse, Catalog};
+    use crate::bki::{Catalog, parse};
 
     /// The code that the generator writes for `catalog`.
     fn emit_catalog(code: &mut String, catalog: &Catalog) -> Result<(), String> {

@@ -153,7 +153,7 @@ impl FunctionTypeUse {
 }
 
 pub use identifier_list::split_identifier_string;
-pub use type_name::{parse_type_name, WrittenTypeName};
+pub use type_name::{WrittenTypeName, parse_type_name};
 
 /// Parse a PostgreSQL SQL statement using pg_query
 pub fn parse(sql: &str) -> Result<ParseResult, ParseError> {
@@ -335,8 +335,8 @@ pub fn write_out_serial_column(
     column: &str,
     sequence: &str,
 ) -> Result<String, ParseError> {
-    use pg_query::protobuf::node::Node;
     use pg_query::NodeRef;
+    use pg_query::protobuf::node::Node;
 
     let parse_result = parse(sql)?;
     let nodes = parse_result.protobuf.nodes();
@@ -397,7 +397,7 @@ pub fn write_out_serial_column(
         _ => {
             return Err(ParseError::internal_error(format!(
                 "column \"{column}\" is not a serial or identity column"
-            )))
+            )));
         }
     };
     let location = type_name.location as usize;
@@ -449,9 +449,9 @@ pub fn create_table_name(parse_result: &ParseResult) -> Option<(Option<String>, 
 pub fn alter_table_add_column_table(
     parse_result: &ParseResult,
 ) -> Option<(Option<String>, String)> {
-    use pg_query::protobuf::node::Node;
-    use pg_query::protobuf::AlterTableType;
     use pg_query::NodeRef;
+    use pg_query::protobuf::AlterTableType;
+    use pg_query::protobuf::node::Node;
 
     let nodes = parse_result.protobuf.nodes();
     let (NodeRef::AlterTableStmt(alter), ..) = nodes.first()? else {

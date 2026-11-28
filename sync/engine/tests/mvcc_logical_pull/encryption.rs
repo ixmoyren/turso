@@ -1,9 +1,9 @@
 use super::harness::{InProcessServer, Remote, Replica};
-use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
 use turso_core::io::clock::{MonotonicInstant, WallClockInstant};
 use turso_core::io::{Clock, FileSyncType};
-use turso_core::{Buffer, Completion, File, OpenFlags, PlatformIO, IO};
+use turso_core::{Buffer, Completion, File, IO, OpenFlags, PlatformIO};
 
 const PRIVATE_MARKER: &[u8] = b"encrypted bootstrap failure marker";
 
@@ -98,12 +98,14 @@ fn interrupted_encrypted_bootstrap_requires_explicit_cleanup() {
         .unwrap();
         let page = crypto.decrypt_page(&bytes[..4096], 1).unwrap();
         assert!(page.starts_with(b"SQLite format 3\0"));
-        assert!(Replica::open_encrypted(
-            &directory,
-            InProcessServer::new(remote.clone()),
-            Some([22; 32]),
-        )
-        .is_err());
+        assert!(
+            Replica::open_encrypted(
+                &directory,
+                InProcessServer::new(remote.clone()),
+                Some([22; 32]),
+            )
+            .is_err()
+        );
         assert_eq!(
             std::fs::read(directory.path().join("replica.db")).unwrap(),
             bytes
@@ -135,10 +137,12 @@ fn encrypted_bootstrap_rejects_nonzero_reserved_bytes_before_installing_page() {
         "{error}"
     );
     assert!(!directory.path().join("replica.db-info").exists());
-    assert!(std::fs::read(directory.path().join("replica.db"))
-        .unwrap()
-        .iter()
-        .all(|b| *b == 0));
+    assert!(
+        std::fs::read(directory.path().join("replica.db"))
+            .unwrap()
+            .iter()
+            .all(|b| *b == 0)
+    );
     std::fs::remove_file(directory.path().join("replica.db")).unwrap();
     let replica = Replica::open_encrypted(
         &directory,
@@ -289,10 +293,12 @@ impl File for BootstrapFile {
         buffer: Arc<Buffer>,
         c: Completion,
     ) -> turso_core::Result<Completion> {
-        assert!(!buffer
-            .as_slice()
-            .windows(PRIVATE_MARKER.len())
-            .any(|b| b == PRIVATE_MARKER));
+        assert!(
+            !buffer
+                .as_slice()
+                .windows(PRIVATE_MARKER.len())
+                .any(|b| b == PRIVATE_MARKER)
+        );
         if self.main && pos >= 4096 {
             match self.failure.load(Ordering::SeqCst) {
                 4 => {
@@ -505,22 +511,26 @@ fn plaintext_bootstrap_retries_all_zero_placeholders() {
         *placeholder.last_mut().unwrap() = 1;
         for invalid in [placeholder.as_slice(), b"SQLite f"] {
             std::fs::write(&main, invalid).unwrap();
-            assert!(Replica::open(
-                &directory,
-                InProcessServer::new(remote.clone()),
-                super::harness::database_opts()
-            )
-            .is_err());
+            assert!(
+                Replica::open(
+                    &directory,
+                    InProcessServer::new(remote.clone()),
+                    super::harness::database_opts()
+                )
+                .is_err()
+            );
             assert_eq!(std::fs::read(&main).unwrap(), invalid);
         }
         *placeholder.last_mut().unwrap() = 0;
         std::fs::write(&main, &placeholder).unwrap();
-        assert!(Replica::open_encrypted(
-            &directory,
-            InProcessServer::new(remote.clone()),
-            Some([22; 32])
-        )
-        .is_err());
+        assert!(
+            Replica::open_encrypted(
+                &directory,
+                InProcessServer::new(remote.clone()),
+                Some([22; 32])
+            )
+            .is_err()
+        );
         assert_eq!(std::fs::read(&main).unwrap(), placeholder);
         let replica = Replica::open(
             &directory,
@@ -638,12 +648,14 @@ fn encrypted_bootstrap_after_process_exit_preserves_the_main_file() {
     assert!(!directory.path().join("replica.db-info").exists());
     assert!(!directory.path().join("replica.db-bootstrap").exists());
     let before = std::fs::read(&path).unwrap();
-    assert!(Replica::open_encrypted(
-        &directory,
-        InProcessServer::new(remote.clone()),
-        Some([22; 32]),
-    )
-    .is_err());
+    assert!(
+        Replica::open_encrypted(
+            &directory,
+            InProcessServer::new(remote.clone()),
+            Some([22; 32]),
+        )
+        .is_err()
+    );
     assert_eq!(std::fs::read(path).unwrap(), before);
 }
 
@@ -659,23 +671,27 @@ fn encrypted_bootstrap_preserves_metadata_on_authentication_failure() {
     let meta_path = directory.path().join("replica.db-info");
     let original_db = std::fs::read(&db_path).expect("database");
     let original_meta = std::fs::read(&meta_path).expect("metadata");
-    assert!(Replica::open_encrypted(
-        &directory,
-        InProcessServer::new(remote.clone()),
-        Some([23; 32])
-    )
-    .is_err());
+    assert!(
+        Replica::open_encrypted(
+            &directory,
+            InProcessServer::new(remote.clone()),
+            Some([23; 32])
+        )
+        .is_err()
+    );
     assert_eq!(std::fs::read(&db_path).unwrap(), original_db);
     assert_eq!(std::fs::read(&meta_path).unwrap(), original_meta);
     let mut damaged = original_meta.clone();
     *damaged.last_mut().unwrap() ^= 1;
     std::fs::write(&meta_path, &damaged).unwrap();
-    assert!(Replica::open_encrypted(
-        &directory,
-        InProcessServer::new(remote.clone()),
-        Some([22; 32])
-    )
-    .is_err());
+    assert!(
+        Replica::open_encrypted(
+            &directory,
+            InProcessServer::new(remote.clone()),
+            Some([22; 32])
+        )
+        .is_err()
+    );
     assert_eq!(std::fs::read(&db_path).unwrap(), original_db);
     assert_eq!(std::fs::read(&meta_path).unwrap(), damaged);
     std::fs::write(&meta_path, original_meta).unwrap();
@@ -698,11 +714,13 @@ fn encrypted_pull_metadata_failure_keeps_published_progress() {
         .execute_transaction(&["INSERT INTO items VALUES ('remote')"])
         .unwrap();
     failure.store(1, Ordering::SeqCst);
-    assert!(replica
-        .pull()
-        .unwrap_err()
-        .to_string()
-        .contains("metadata publication"));
+    assert!(
+        replica
+            .pull()
+            .unwrap_err()
+            .to_string()
+            .contains("metadata publication")
+    );
     assert_eq!(
         std::fs::read(directory.path().join("replica.db-info")).unwrap(),
         before
@@ -808,9 +826,11 @@ fn encrypted_empty_bootstrap_pull_reopen_and_auth_failure() {
     replica.execute("PRAGMA wal_checkpoint(TRUNCATE)").unwrap();
     for entry in std::fs::read_dir(directory.path()).unwrap() {
         let bytes = std::fs::read(entry.unwrap().path()).unwrap();
-        assert!(!bytes
-            .windows(b"private sync marker".len())
-            .any(|window| window == b"private sync marker"));
+        assert!(
+            !bytes
+                .windows(b"private sync marker".len())
+                .any(|window| window == b"private sync marker")
+        );
     }
     drop(replica);
     let replica = Replica::open_encrypted(
@@ -820,12 +840,14 @@ fn encrypted_empty_bootstrap_pull_reopen_and_auth_failure() {
     )
     .unwrap();
     assert_eq!(replica.snapshot().unwrap(), remote.snapshot().unwrap());
-    assert!(Replica::open_encrypted(
-        &directory,
-        InProcessServer::new(remote.clone()),
-        Some([33; 32])
-    )
-    .is_err());
+    assert!(
+        Replica::open_encrypted(
+            &directory,
+            InProcessServer::new(remote.clone()),
+            Some([33; 32])
+        )
+        .is_err()
+    );
     assert!(
         Replica::open_encrypted(&directory, InProcessServer::new(remote.clone()), None).is_err()
     );
@@ -854,9 +876,11 @@ fn encrypted_source_supports_a_plaintext_replica() {
         .unwrap();
     replica.pull().unwrap();
     assert_eq!(replica.snapshot().unwrap(), remote.snapshot().unwrap());
-    assert!(std::fs::read(directory.path().join("replica.db-info"))
-        .unwrap()
-        .starts_with(b"{"));
+    assert!(
+        std::fs::read(directory.path().join("replica.db-info"))
+            .unwrap()
+            .starts_with(b"{")
+    );
 }
 
 #[test]
@@ -904,10 +928,12 @@ fn encrypted_creation_refuses_conflicting_sidecars_and_incompatible_pages() {
     assert!(!fresh.path().join("replica.db-info").exists());
     // The bootstrap may reserve its extent before validating individual pages,
     // but incompatible plaintext pages must never be installed.
-    assert!(std::fs::read(fresh.path().join("replica.db"))
-        .unwrap()
-        .iter()
-        .all(|&byte| byte == 0));
+    assert!(
+        std::fs::read(fresh.path().join("replica.db"))
+            .unwrap()
+            .iter()
+            .all(|&byte| byte == 0)
+    );
 }
 
 #[test]

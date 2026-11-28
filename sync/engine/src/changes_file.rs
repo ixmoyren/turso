@@ -14,11 +14,11 @@ use std::sync::{Arc, Mutex};
 use turso_core::{Buffer, Completion, EncryptionContext, File};
 
 use crate::{
-    database_sync_operations::{wait_file_completion, WAL_FRAME_SIZE},
-    errors::Error,
-    sync_cipher::{ChangeCounts, ChangeIdentity, ChangeKind, CHUNK_SIZE},
-    types::Coro,
     Result,
+    database_sync_operations::{WAL_FRAME_SIZE, wait_file_completion},
+    errors::Error,
+    sync_cipher::{CHUNK_SIZE, ChangeCounts, ChangeIdentity, ChangeKind},
+    types::Coro,
 };
 
 const READ_BUFFER_SIZE: usize = 64 * 1024;
@@ -598,12 +598,12 @@ fn invalid(message: &str) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use genawaiter::{sync::Gen, GeneratorState};
+    use genawaiter::{GeneratorState, sync::Gen};
     use std::{
         future::Future,
         sync::atomic::{AtomicBool, AtomicUsize, Ordering},
     };
-    use turso_core::{io::FileSyncType, CipherMode, EncryptionKey, MemoryIO, OpenFlags, IO};
+    use turso_core::{CipherMode, EncryptionKey, IO, MemoryIO, OpenFlags, io::FileSyncType};
 
     fn crypto() -> EncryptionContext {
         EncryptionContext::new(
@@ -615,8 +615,8 @@ mod tests {
     }
 
     fn run<T, F: Future<Output = Result<T>>>(f: impl FnOnce(Coro<()>) -> F) -> Result<T> {
-        let mut gen = Gen::new(|co| f(co.into()));
-        match gen.resume_with(Ok(())) {
+        let mut r#gen = Gen::new(|co| f(co.into()));
+        match r#gen.resume_with(Ok(())) {
             GeneratorState::Complete(result) => result,
             GeneratorState::Yielded(_) => panic!("MemoryIO should complete inline"),
         }
@@ -638,12 +638,14 @@ mod tests {
                 let empty = changes.finish(&coro).await?;
                 assert!(empty.is_empty());
                 assert_eq!(file.size()?, 0);
-                assert!(changes
-                    .open_reader(&coro, Some(empty.kind()))
-                    .await?
-                    .next_record(&coro)
-                    .await?
-                    .is_none());
+                assert!(
+                    changes
+                        .open_reader(&coro, Some(empty.kind()))
+                        .await?
+                        .next_record(&coro)
+                        .await?
+                        .is_none()
+                );
                 assert!(changes.finish(&coro).await.is_err());
                 changes.reset(&coro, ChangeKind::Logical).await?;
                 let mut records = Vec::new();
@@ -654,10 +656,12 @@ mod tests {
                 }
                 let batch = changes.finish(&coro).await?;
                 assert!(!batch.is_empty());
-                assert!(changes
-                    .open_reader(&coro, Some(ChangeKind::Pages))
-                    .await
-                    .is_err());
+                assert!(
+                    changes
+                        .open_reader(&coro, Some(ChangeKind::Pages))
+                        .await
+                        .is_err()
+                );
                 let mut reader = changes.open_reader(&coro, Some(batch.kind())).await?;
                 for expected in records {
                     assert_eq!(reader.next_record(&coro).await?, Some(expected));
@@ -720,10 +724,12 @@ mod tests {
                 }
                 let mut reopened = ChangesFile::new(file, encrypted.then(crypto));
                 assert!(reopened.sealed().is_err());
-                assert!(reopened
-                    .open_reader(&coro, Some(sealed.kind()))
-                    .await
-                    .is_err());
+                assert!(
+                    reopened
+                        .open_reader(&coro, Some(sealed.kind()))
+                        .await
+                        .is_err()
+                );
                 reopened.reset(&coro, ChangeKind::Logical).await?;
                 assert!(reopened.finish(&coro).await?.is_empty());
                 Ok(())
@@ -794,17 +800,21 @@ mod tests {
                     1 => {
                         let c = file.truncate(sealed.size - 1, Completion::new_trunc(|_| {}))?;
                         assert!(c.succeeded());
-                        assert!(changes
-                            .open_reader(&coro, Some(sealed.kind()))
-                            .await
-                            .is_err());
+                        assert!(
+                            changes
+                                .open_reader(&coro, Some(sealed.kind()))
+                                .await
+                                .is_err()
+                        );
                     }
                     2 => {
                         changes.write(&coro, sealed.size, vec![0]).await?;
-                        assert!(changes
-                            .open_reader(&coro, Some(sealed.kind()))
-                            .await
-                            .is_err());
+                        assert!(
+                            changes
+                                .open_reader(&coro, Some(sealed.kind()))
+                                .await
+                                .is_err()
+                        );
                     }
                     _ => unreachable!(),
                 }
@@ -852,11 +862,12 @@ mod tests {
                 let buffer = buffer
                     .upgrade()
                     .expect("completion must retain the write buffer");
-                assert!(self
-                    .inner
-                    .pwrite(pos, buffer, c)
-                    .expect("delayed write")
-                    .succeeded());
+                assert!(
+                    self.inner
+                        .pwrite(pos, buffer, c)
+                        .expect("delayed write")
+                        .succeeded()
+                );
             }
         }
     }
@@ -1126,10 +1137,12 @@ mod tests {
                 changes.reset(&coro, ChangeKind::Logical).await?;
                 file.fail_write.store(write_failure, Ordering::SeqCst);
                 if write_failure {
-                    assert!(changes
-                        .append_record(&coro, b"private payload")
-                        .await
-                        .is_err());
+                    assert!(
+                        changes
+                            .append_record(&coro, b"private payload")
+                            .await
+                            .is_err()
+                    );
                 } else {
                     changes.append_record(&coro, b"private payload").await?;
                     file.fail_sync.store(true, Ordering::SeqCst);
@@ -1274,10 +1287,12 @@ mod tests {
             assert_eq!(empty.size, 0);
             assert!(changes.validate_boundary(&coro).await?);
             changes.write(&coro, 0, vec![1]).await?;
-            assert!(changes
-                .open_reader(&coro, Some(empty.kind()))
-                .await
-                .is_err());
+            assert!(
+                changes
+                    .open_reader(&coro, Some(empty.kind()))
+                    .await
+                    .is_err()
+            );
             Ok(())
         })
         .expect("partial reads and empty authentication");

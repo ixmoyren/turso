@@ -3,7 +3,7 @@ use quote::quote;
 use syn::parse::ParseStream;
 use syn::punctuated::Punctuated;
 use syn::token::Eq;
-use syn::{parse_macro_input, Ident, LitStr, Token};
+use syn::{Ident, LitStr, Token, parse_macro_input};
 mod agg_derive;
 mod match_ignore_ascii_case;
 mod scalars;
@@ -106,7 +106,7 @@ pub fn register_extension(input: TokenStream) -> TokenStream {
               }
 
             #[cfg(not(feature = "static"))]
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub unsafe extern "C" fn register_extension(api: &::turso_ext::ExtensionApi) -> ::turso_ext::ResultCode {
                 #(#scalar_calls)*
 

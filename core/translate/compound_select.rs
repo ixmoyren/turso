@@ -2,10 +2,10 @@ use crate::alloc::{TursoIteratorExt, TursoTryWithCapacityExt, TursoVecExt};
 use crate::ast::{CompoundOperator, Expr, Literal, SortOrder};
 use crate::schema::{Index, IndexColumn, PseudoCursorType};
 use crate::sync::Arc;
-use crate::translate::collate::{compound_column_collation, CollationSeq};
+use crate::translate::collate::{CollationSeq, compound_column_collation};
 use crate::translate::emitter::{
-    select::{emit_materialized_build_inputs, emit_query},
     LimitCtx, Resolver, TranslateCtx,
+    select::{emit_materialized_build_inputs, emit_query},
 };
 use crate::translate::eqp::{EqpCompoundOp, EqpDetail, EqpSortMethod};
 use crate::translate::expr::translate_expr;
@@ -18,7 +18,7 @@ use crate::translate::subquery::emit_non_from_clause_subqueries_for_eval_at;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
 use crate::vdbe::insn::{Insn, SorterOpenData};
 use crate::vdbe::{BranchOffset, CursorID};
-use crate::{emit_explain, LimboError};
+use crate::{LimboError, emit_explain};
 use tracing::instrument;
 
 use tracing::Level;
@@ -318,23 +318,24 @@ fn finish_compound_select(
     program.result_columns = leftmost_result_columns;
 
     // When ORDER BY is present, sort the collected results and emit to the real destination.
-    if let (Some(order_by), Some(collection_cursor_id), Some(collection_idx)) =
-        (order_by_owned, collection_cursor, collection_index)
-    {
-        let result_reg = emit_compound_order_by(
-            program,
-            &order_by,
-            collection_cursor_id,
-            &collection_idx,
-            num_result_cols,
-            limit_owned.as_deref(),
-            offset_owned.as_deref(),
-            &real_query_destination,
-            &right_most_ctx,
-        )?;
-        program.reg_result_cols_start = result_reg;
-    } else {
-        program.reg_result_cols_start = reg_result_cols_start;
+    match (order_by_owned, collection_cursor, collection_index) {
+        (Some(order_by), Some(collection_cursor_id), Some(collection_idx)) => {
+            let result_reg = emit_compound_order_by(
+                program,
+                &order_by,
+                collection_cursor_id,
+                &collection_idx,
+                num_result_cols,
+                limit_owned.as_deref(),
+                offset_owned.as_deref(),
+                &real_query_destination,
+                &right_most_ctx,
+            )?;
+            program.reg_result_cols_start = result_reg;
+        }
+        _ => {
+            program.reg_result_cols_start = reg_result_cols_start;
+        }
     }
 
     // Emission redirects subplan destinations to internal collection/dedupe

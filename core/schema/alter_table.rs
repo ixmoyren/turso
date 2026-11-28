@@ -1,12 +1,12 @@
 use crate::alloc::TursoIteratorExt;
 use crate::ast;
 use crate::namespace::NamespaceId;
-use crate::schema::view::{extract_view_columns, ViewColumnSchema};
-use crate::translate::expr::{walk_expr_mut, WalkControl};
+use crate::schema::view::{ViewColumnSchema, extract_view_columns};
+use crate::translate::expr::{WalkControl, walk_expr_mut};
 use crate::util::normalize_ident;
 use crate::{
-    schema::{Column, Schema},
     LimboError, Result,
+    schema::{Column, Schema},
 };
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
@@ -35,12 +35,12 @@ pub fn rename_identifiers(expr: &mut ast::Expr, from: &str, to: &str) {
         expr,
         &mut |e: &mut ast::Expr| -> crate::Result<WalkControl> {
             match e {
-                ast::Expr::Id(ref name) | ast::Expr::Name(ref name)
+                &mut ast::Expr::Id(ref name) | &mut ast::Expr::Name(ref name)
                     if name.as_str().eq_ignore_ascii_case(from) =>
                 {
                     *e = ast::Expr::Id(ast::Name::exact(to.to_owned()));
                 }
-                ast::Expr::Qualified(ref tbl, ref col_name)
+                &mut ast::Expr::Qualified(ref tbl, ref col_name)
                     if col_name.as_str().eq_ignore_ascii_case(from) =>
                 {
                     let tbl = tbl.clone();
@@ -417,7 +417,7 @@ mod rename_column_view {
                 window_clause,
                 distinctness,
             } => {
-                let sources = if let Some(ref mut from_clause) = from {
+                let sources = if let Some(from_clause) = from {
                     rewrite_from_clause_for_column_rename(
                         from_clause,
                         ctx,
@@ -443,7 +443,7 @@ mod rename_column_view {
                     }
                 }
 
-                if let Some(ref mut where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     rewrite_expr_in_scope(
                         where_expr,
                         &sources,
@@ -468,7 +468,7 @@ mod rename_column_view {
                     )?;
                 }
 
-                if let Some(ref mut group_by) = group_by {
+                if let Some(group_by) = group_by {
                     for expr in &mut group_by.exprs {
                         rewrite_expr_in_scope(
                             expr,
@@ -614,7 +614,7 @@ mod rename_column_view {
                     .map(|db| normalize_ident(db.as_str()));
                 let mut qualifiers = Vec::new();
                 qualifiers.push(table_name_norm.clone());
-                if let Some(ref alias) = alias {
+                if let &mut Some(ref alias) = alias {
                     qualifiers.push(normalize_ident(alias_name(alias)));
                 }
                 if table_db_norm.is_none() {
@@ -1169,7 +1169,7 @@ mod rename_column_view {
     }
 }
 
-pub use rename_column_view::{rewrite_view_sql_for_column_rename, RewrittenView};
+pub use rename_column_view::{RewrittenView, rewrite_view_sql_for_column_rename};
 
 /// Rewrite table-qualified column references in a CHECK constraint expression,
 /// replacing the table name from `from` to `to`. For example, `t1.a > 0` becomes
@@ -1276,10 +1276,10 @@ pub fn rewrite_trigger_cmd_table_refs(cmd: &mut ast::TriggerCmd, old_tbl: &str, 
             for set in sets {
                 rewrite_expr_table_refs(&mut set.expr, expr_scope);
             }
-            if let Some(ref mut from) = from {
+            if let Some(from) = from {
                 rewrite_from_clause_table_refs(from, scope);
             }
-            if let Some(ref mut wc) = where_clause {
+            if let Some(wc) = where_clause {
                 rewrite_expr_table_refs(wc, expr_scope);
             }
         }
@@ -1293,7 +1293,7 @@ pub fn rewrite_trigger_cmd_table_refs(cmd: &mut ast::TriggerCmd, old_tbl: &str, 
                 *tbl_name = ast::Name::exact(new_tbl.to_owned());
             }
             rewrite_select_table_refs(select, old_tbl, new_tbl);
-            if let Some(ref mut upsert) = upsert {
+            if let Some(upsert) = upsert {
                 rewrite_upsert_table_refs(upsert, old_tbl, new_tbl);
             }
         }
@@ -1304,7 +1304,7 @@ pub fn rewrite_trigger_cmd_table_refs(cmd: &mut ast::TriggerCmd, old_tbl: &str, 
             if tbl_name.as_str().eq_ignore_ascii_case(old_tbl) {
                 *tbl_name = ast::Name::exact(new_tbl.to_owned());
             }
-            if let Some(ref mut wc) = where_clause {
+            if let Some(wc) = where_clause {
                 rewrite_check_expr_table_refs(wc, old_tbl, new_tbl);
             }
         }
@@ -1586,7 +1586,7 @@ fn rewrite_one_select_table_refs(one: &mut ast::OneSelect, scope: TableRenameSco
             window_clause,
             distinctness,
         } => {
-            if let Some(ref mut from) = from {
+            if let Some(from) = from {
                 rewrite_from_clause_table_refs(from, scope);
             }
             for window_def in window_clause {
@@ -1597,15 +1597,15 @@ fn rewrite_one_select_table_refs(one: &mut ast::OneSelect, scope: TableRenameSco
                     rewrite_expr_table_refs(&mut col.expr, inner_scope);
                 }
             }
-            if let Some(ref mut wc) = where_clause {
+            if let Some(wc) = where_clause {
                 rewrite_expr_table_refs(wc, inner_scope);
             }
             for col in columns {
                 match col {
-                    ast::ResultColumn::Expr(ref mut expr, _) => {
+                    ast::ResultColumn::Expr(expr, _) => {
                         rewrite_expr_table_refs(expr, inner_scope);
                     }
-                    ast::ResultColumn::TableStar(ref mut name) => {
+                    ast::ResultColumn::TableStar(name) => {
                         if inner_scope.renames_qualifier(name) {
                             *name = inner_scope.new_name();
                         }
@@ -1619,7 +1619,7 @@ fn rewrite_one_select_table_refs(one: &mut ast::OneSelect, scope: TableRenameSco
             {
                 rewrite_expr_table_refs(expr, inner_scope);
             }
-            if let Some(ref mut gb) = group_by {
+            if let Some(gb) = group_by {
                 for expr in &mut gb.exprs {
                     rewrite_expr_table_refs(expr, inner_scope);
                 }
@@ -1655,12 +1655,12 @@ fn rewrite_select_table_entry_table_refs(
     from_scope: TableRenameScope,
 ) {
     match st {
-        ast::SelectTable::Table(ref mut name, _, _) => {
+        ast::SelectTable::Table(name, _, _) => {
             if scope.renames_table(name) {
                 scope.rewrite_table(name);
             }
         }
-        ast::SelectTable::TableCall(ref mut name, ref mut args, _) => {
+        ast::SelectTable::TableCall(name, args, _) => {
             if scope.renames_table_function(name) {
                 name.name = scope.new_name();
             }
@@ -1669,13 +1669,11 @@ fn rewrite_select_table_entry_table_refs(
             }
         }
         ast::SelectTable::Select {
-            ref mut select,
-            lateral,
-            ..
+            select, lateral, ..
         } => {
             rewrite_select_in_scope(select, if *lateral { from_scope } else { scope });
         }
-        ast::SelectTable::Sub(ref mut from, _) => {
+        ast::SelectTable::Sub(from, _) => {
             rewrite_from_clause_table_refs(from, scope);
         }
     }
@@ -1724,7 +1722,7 @@ fn rewrite_upsert_table_refs(upsert: &mut ast::Upsert, old_tbl: &str, new_tbl: &
         for set in sets {
             rewrite_check_expr_table_refs(&mut set.expr, old_tbl, new_tbl);
         }
-        if let Some(ref mut wc) = where_clause {
+        if let Some(wc) = where_clause {
             rewrite_check_expr_table_refs(wc, old_tbl, new_tbl);
         }
     }

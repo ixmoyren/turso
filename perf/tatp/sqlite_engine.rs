@@ -1,12 +1,12 @@
 use crate::workload::{self, Generator, Param, Population, Table, Txn};
 use crate::{
-    Checkpoint, Clock, Config, Outcome, PopulateConfig, Run, Sample, TableCounts, COMPLETED,
+    COMPLETED, Checkpoint, Clock, Config, Outcome, PopulateConfig, Run, Sample, TableCounts,
 };
-use rusqlite::{params_from_iter, Connection, ErrorCode, OptionalExtension};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, params_from_iter};
 use std::{
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Barrier,
+        atomic::{AtomicBool, Ordering},
     },
     thread,
     time::{Duration, Instant},

@@ -1,8 +1,8 @@
+use crate::MAIN_DB_ID;
 use crate::ast;
 use crate::sync::Arc;
 use crate::sync::RwLock;
-use crate::vtab::{column_definition, InternalVirtualTable, InternalVirtualTableCursor};
-use crate::MAIN_DB_ID;
+use crate::vtab::{InternalVirtualTable, InternalVirtualTableCursor, column_definition};
 use crate::{Connection, Result, Value};
 use turso_ext::{ConstraintInfo, ConstraintUsage, IndexInfo, OrderByInfo, ResultCode};
 

@@ -1,7 +1,7 @@
 use crate::app::{database_name_without_query, database_uri, quote_ident};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -11,8 +11,8 @@ use std::thread;
 use std::time::Duration;
 use turso_core::ast::{Cmd, Stmt};
 use turso_core::{
-    ConnectOpts, Connection, Database, DatabaseOpts, Numeric, OpenFlags, SessionRole,
-    Value as DbValue, IO,
+    ConnectOpts, Connection, Database, DatabaseOpts, IO, Numeric, OpenFlags, SessionRole,
+    Value as DbValue,
 };
 use turso_parser::parser::Parser;
 use turso_sqlite::SqliteDialect;
@@ -969,9 +969,11 @@ mod tests {
     fn notification_produces_no_reply() {
         let server = memory_server();
 
-        assert!(server
-            .process_line(r#"{"jsonrpc":"2.0","method":"ping"}"#)
-            .is_none());
+        assert!(
+            server
+                .process_line(r#"{"jsonrpc":"2.0","method":"ping"}"#)
+                .is_none()
+        );
     }
 
     #[test]

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::assertions::{AssertQueryPlan, PlanDetails};
-use crate::common::{limbo_exec_rows, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows};
 use asserting::prelude::*;
 
 /// Return the rows of `EXPLAIN QUERY PLAN`.

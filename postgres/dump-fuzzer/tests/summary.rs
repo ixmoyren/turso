@@ -1,4 +1,4 @@
-use hegel::{generators as gs, TestCase};
+use hegel::{TestCase, generators as gs};
 use std::collections::BTreeSet;
 use turso_pg_dump_fuzzer::summary::{Dump, Generated, Summary};
 
@@ -125,9 +125,11 @@ fn complete_loads_have_features_without_claiming_dumps(tc: TestCase) {
 fn malformed_dump_does_not_contribute_counts(tc: TestCase) {
     let n = tc.draw(gs::integers::<i32>());
     let mut summary = Summary::default();
-    assert!(summary
-        .dumped("postgres", &format!("COPY t FROM stdin;\n{n}\n"))
-        .is_err());
+    assert!(
+        summary
+            .dumped("postgres", &format!("COPY t FROM stdin;\n{n}\n"))
+            .is_err()
+    );
     assert!(summary.engines.is_empty());
 }
 
@@ -146,9 +148,11 @@ fn accounting_keeps_generated_workload_when_artifact_setup_fails() {
         disabled_features: vec![],
     };
     let mut summary = Summary::default();
-    assert!(runner
-        .check_with_summary("SELECT 1;", &|_| {}, &mut summary)
-        .is_err());
+    assert!(
+        runner
+            .check_with_summary("SELECT 1;", &|_| {}, &mut summary)
+            .is_err()
+    );
     assert_eq!(summary.generated.workloads, 1);
     assert_eq!(summary.failed, 1);
 }

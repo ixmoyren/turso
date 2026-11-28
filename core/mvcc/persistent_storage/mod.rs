@@ -1,9 +1,9 @@
 use crate::io::FileSyncType;
 use crate::storage::encryption::EncryptionContext;
 use crate::storage::sqlite3_ondisk::DatabaseHeader;
-use crate::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use crate::sync::Arc;
 use crate::sync::RwLock;
+use crate::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use crate::turso_assert;
 use std::fmt::Debug;
 
@@ -12,7 +12,7 @@ mod discard_pending_tests;
 pub mod logical_log;
 use crate::mvcc::database::{LogRecord, RowID, RowVersion};
 use crate::mvcc::persistent_storage::logical_log::{
-    LogSerializer, LogicalLog, OnSerializationComplete, DEFAULT_LOG_CHECKPOINT_THRESHOLD,
+    DEFAULT_LOG_CHECKPOINT_THRESHOLD, LogSerializer, LogicalLog, OnSerializationComplete,
 };
 use crate::{CheckpointResult, Completion, File, LimboError, Result};
 
@@ -227,7 +227,11 @@ impl DurableStorage for Storage {
         self.with_log(|log| log.update_header())
     }
 
-    #[aristo::intent("after a truncate, once no write is in flight, the in-memory shadow_offset equals the on-disk durable_offset (the tracked end-of-log matches what's been fsync'd)", id = "aristos:logical_log_shadow_offset_matches_durable", verify = "full")]
+    #[aristo::intent(
+        "after a truncate, once no write is in flight, the in-memory shadow_offset equals the on-disk durable_offset (the tracked end-of-log matches what's been fsync'd)",
+        id = "aristos:logical_log_shadow_offset_matches_durable",
+        verify = "full"
+    )]
     fn truncate(
         &self,
         checkpointed_through_ts: u64,

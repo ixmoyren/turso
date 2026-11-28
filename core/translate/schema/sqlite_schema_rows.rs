@@ -10,22 +10,22 @@ use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::schema::{BTreeTable, TURSO_NAMESPACES_TABLE_NAME, TURSO_TYPES_TABLE_NAME};
 use crate::storage::pager::CreateBTreeFlags;
 use crate::sync::Arc;
+use crate::translate::ProgramBuilder;
 use crate::translate::collate::CollationSeq;
 use crate::translate::emitter::{
-    emit_cdc_autocommit_commit, emit_cdc_full_record, emit_cdc_insns, prepare_cdc_if_necessary,
-    OperationMode, Resolver,
+    OperationMode, Resolver, emit_cdc_autocommit_commit, emit_cdc_full_record, emit_cdc_insns,
+    prepare_cdc_if_necessary,
 };
 use crate::translate::index::canonical_create_index_sql;
 use crate::translate::schema::sqlite_schema_alter_rows::{
     emit_add_column_rows, emit_alter_column_rows, emit_drop_column_rows, emit_rename_column_rows,
     emit_rename_table_rows,
 };
-use crate::translate::schema::{emit_schema_cookie, SQLITE_TABLEID};
+use crate::translate::schema::{SQLITE_TABLEID, emit_schema_cookie};
 use crate::translate::sequence::{sequence_backing_table_name, sequence_backing_table_sql};
-use crate::translate::ProgramBuilder;
 use crate::vdbe::builder::CursorType;
-use crate::vdbe::insn::{to_u32, CmpInsFlags, InsertFlags, Insn, RegisterOrLiteral};
-use crate::{CaptureDataChangesExt, Result, MAIN_DB_ID};
+use crate::vdbe::insn::{CmpInsFlags, InsertFlags, Insn, RegisterOrLiteral, to_u32};
+use crate::{CaptureDataChangesExt, MAIN_DB_ID, Result};
 
 /// The catalog of a SQLite database: a row of `sqlite_schema` per object,
 /// with the SQL text that creates it.
@@ -991,20 +991,23 @@ fn emit_create_type_row(
     let resolver = ctx.resolver;
     let types_table: Arc<BTreeTable>;
     let types_root_page: RegisterOrLiteral<i64>;
-    if let Some(existing) = resolver
+    match resolver
         .schema()
         .get_btree_table(NamespaceId::ROOT, TURSO_TYPES_TABLE_NAME)
     {
-        types_root_page = RegisterOrLiteral::Literal(existing.root_page);
-        types_table = existing;
-    } else {
-        let created = emit_create_internal_table(
-            program,
-            resolver,
-            TURSO_TYPES_TABLE_NAME,
-            &format!("CREATE TABLE {TURSO_TYPES_TABLE_NAME}(name TEXT PRIMARY KEY, sql TEXT)"),
-        )?;
-        (types_table, types_root_page) = (created.table, created.root_page);
+        Some(existing) => {
+            types_root_page = RegisterOrLiteral::Literal(existing.root_page);
+            types_table = existing;
+        }
+        _ => {
+            let created = emit_create_internal_table(
+                program,
+                resolver,
+                TURSO_TYPES_TABLE_NAME,
+                &format!("CREATE TABLE {TURSO_TYPES_TABLE_NAME}(name TEXT PRIMARY KEY, sql TEXT)"),
+            )?;
+            (types_table, types_root_page) = (created.table, created.root_page);
+        }
     }
 
     let types_cursor_id = program.alloc_cursor_id(CursorType::BTreeTable(types_table));

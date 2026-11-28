@@ -125,10 +125,11 @@ fn schema_is_read_again_after_enabling_row_security() {
     // database's shared schema, which still has the table.
     let schema = conn.inner().current_schema();
     let public = schema.namespace_named("public").unwrap();
-    assert!(conn
-        .inner()
-        .dialect()
-        .table_rls_enabled(&schema, public, "t"));
+    assert!(
+        conn.inner()
+            .dialect()
+            .table_rls_enabled(&schema, public, "t")
+    );
 }
 
 #[test]
@@ -284,11 +285,13 @@ fn left_join_shows_the_hidden_rows_as_nulls() {
         ),
         vec![vec!["1", ""], vec!["2", ""]]
     );
-    assert!(rows(
-        &conn,
-        "SELECT n.id FROM notes n JOIN documents d ON d.id = n.id"
-    )
-    .is_empty());
+    assert!(
+        rows(
+            &conn,
+            "SELECT n.id FROM notes n JOIN documents d ON d.id = n.id"
+        )
+        .is_empty()
+    );
 }
 
 #[test]
@@ -336,11 +339,13 @@ fn right_and_full_join_show_no_hidden_rows() {
     conn.execute("GRANT SELECT ON notes TO alice").unwrap();
     conn.execute("SET ROLE alice").unwrap();
 
-    assert!(rows(
-        &conn,
-        "SELECT d.id FROM notes n RIGHT JOIN documents d ON d.id = n.id"
-    )
-    .is_empty());
+    assert!(
+        rows(
+            &conn,
+            "SELECT d.id FROM notes n RIGHT JOIN documents d ON d.id = n.id"
+        )
+        .is_empty()
+    );
     assert_eq!(
         rows(
             &conn,

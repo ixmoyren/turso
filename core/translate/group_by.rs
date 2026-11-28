@@ -4,13 +4,13 @@ use crate::translate::expr_context::ExprContext;
 
 use super::{
     emitter::TranslateCtx,
-    expr::{translate_condition_expr, translate_expr, ConditionMetadata},
+    expr::{ConditionMetadata, translate_condition_expr, translate_expr},
     plan::{Distinctness, GroupBy, SelectPlan, SubqueryEvalPhase, SubqueryOrigin},
     result_row::emit_select_result,
 };
 use crate::translate::{
     aggregation::{
-        emit_aggregate_final, emit_aggregate_step, AggArgumentSource, BareColumnRowCheck,
+        AggArgumentSource, BareColumnRowCheck, emit_aggregate_final, emit_aggregate_step,
     },
     expression_index::selected_expression_index,
     order_by::EmitOrderBy,
@@ -19,20 +19,19 @@ use crate::translate::{
 };
 use crate::translate::{
     emitter::Resolver,
-    expr::{walk_expr, WalkControl},
+    expr::{WalkControl, walk_expr},
     optimizer::Optimizable,
 };
 use crate::{
-    emit_explain,
+    Result, emit_explain,
     schema::PseudoCursorType,
     translate::collate::CollationSeq,
     util::exprs_are_equivalent,
     vdbe::{
+        BranchOffset,
         builder::{CursorType, ProgramBuilder},
         insn::{Insn, SorterOpenData},
-        BranchOffset,
     },
-    Result,
 };
 use crate::{translate::plan::ResultSetColumn, types::KeyInfo};
 
@@ -510,7 +509,7 @@ fn collect_result_columns<'a>(
                 if is_deferred_grouped_output_subquery(plan, *subquery_id) {
                     return Ok(WalkControl::Continue);
                 }
-                if let Some(ref lhs) = lhs {
+                if let Some(lhs) = lhs {
                     let mut lhs_contains_agg = false;
                     walk_expr(lhs, &mut |expr: &ast::Expr| -> Result<WalkControl> {
                         if plan.aggregates.iter().any(|a| a.original_expr == *expr) {

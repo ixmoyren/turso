@@ -1,31 +1,31 @@
-use super::{cost_params::CostModelParams, AvailableIndexes};
+use super::{AvailableIndexes, cost_params::CostModelParams};
 use crate::alloc::TursoIteratorExt;
 use crate::ast::{self, SortOrder, TableInternalId};
 use crate::translate::expr::comparison_affinity;
 use crate::translate::expr_context::{ExprContext, ExprProperties, TableMetadata};
 use crate::{
+    Result,
     schema::{Column, Index, IndexColumn, Schema, Table},
     translate::{
-        collate::{comparison_collation, in_list_collation, CollationSeq},
+        Resolver,
+        collate::{CollationSeq, comparison_collation, in_list_collation},
         expr::{
-            as_binary_components, get_expr_affinity, truth_test_rhs, unwrap_parens, walk_expr_mut,
-            WalkControl,
+            WalkControl, as_binary_components, get_expr_affinity, truth_test_rhs, unwrap_parens,
+            walk_expr_mut,
         },
         expression_index::normalize_expr_for_index_matching,
         plan::{
-            is_non_null_literal, JoinInfo, JoinOrderMember, JoinOrigin, JoinedTable,
-            NonFromClauseSubquery, Plan, QueryDestination, SubqueryState, TableReferences,
-            WhereTerm, WhereTermOrigin,
+            JoinInfo, JoinOrderMember, JoinOrigin, JoinedTable, NonFromClauseSubquery, Plan,
+            QueryDestination, SubqueryState, TableReferences, WhereTerm, WhereTermOrigin,
+            is_non_null_literal,
         },
         planner::{
-            break_predicate_at_and_boundaries, rewrite_between_exprs, table_mask_from_expr,
-            TableMask, ROWID_STRS,
+            ROWID_STRS, TableMask, break_predicate_at_and_boundaries, rewrite_between_exprs,
+            table_mask_from_expr,
         },
-        Resolver,
     },
     util::exprs_are_equivalent,
     vdbe::affinity::Affinity,
-    Result,
 };
 use crate::{turso_assert, turso_debug_assert};
 use smallvec::SmallVec;

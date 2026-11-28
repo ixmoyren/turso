@@ -8,9 +8,9 @@ use crate::alloc::*;
 use crate::error::LimboError;
 use crate::ext::{ExtValue, ExtValueType};
 use crate::index_method::IndexMethodCursor;
-use crate::numeric::nonnan::NonNan;
 use crate::numeric::Numeric;
-use crate::numeric::{format_float, IntegerText};
+use crate::numeric::nonnan::NonNan;
+use crate::numeric::{IntegerText, format_float};
 use crate::pseudo::PseudoCursor;
 use crate::schema::Index;
 use crate::storage::btree::{BTreeCursor, CursorTrait};
@@ -20,10 +20,10 @@ use crate::storage::sqlite3_ondisk::{
 };
 use crate::translate::collate::CollationSeq;
 use crate::translate::plan::IterationDirection;
-use crate::vdbe::sorter::Sorter;
 use crate::vdbe::Register;
+use crate::vdbe::sorter::Sorter;
 use crate::vtab::VirtualTableCursor;
-use crate::{Completion, CompletionError, Result, IO};
+use crate::{Completion, CompletionError, IO, Result};
 use std::borrow::{Borrow, Cow};
 use std::cell::Cell;
 use std::cmp::Ordering;
@@ -3926,7 +3926,7 @@ impl<T> IOResult<T> {
 /// Evaluate a [`IOResultOr<T>`], if IO return IO.
 #[macro_export]
 macro_rules! return_if_io {
-    ($expr:expr) => {
+    ($expr:expr_2021) => {
         match $expr {
             Ok(IOResult::Done(v)) => v,
             Ok(IOResult::IO(io)) => return Ok(IOResult::IO(io)),
@@ -3941,7 +3941,7 @@ macro_rules! return_if_io {
 
 #[macro_export]
 macro_rules! return_and_restore_if_io {
-    ($field:expr, $saved_state:expr, $e:expr) => {
+    ($field:expr_2021, $saved_state:expr_2021, $e:expr_2021) => {
         match $e {
             Ok(IOResult::Done(v)) => v,
             Ok(IOResult::IO(io)) => {
@@ -5192,7 +5192,7 @@ mod tests {
     fn test_serialize_blob() {
         let blob = std::vec![1, 2, 3, 4, 5];
         let record = Record::new(vec![
-            Value::from_slice(&blob).expect(crate::alloc::ALLOC_ERR_MSG)
+            Value::from_slice(&blob).expect(crate::alloc::ALLOC_ERR_MSG),
         ]);
         let mut buf = std::vec::Vec::new();
         record.serialize(&mut buf);

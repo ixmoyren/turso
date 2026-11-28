@@ -1,7 +1,7 @@
 use rand::RngExt;
 use turso_stress::ThreadId;
 
-use crate::{conn::StressConn, sql_logging::SqlLogger, ThreadRng};
+use crate::{ThreadRng, conn::StressConn, sql_logging::SqlLogger};
 
 pub const TOKENS: &[&str] = &["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
 
@@ -10,8 +10,12 @@ pub fn schema(tables: usize) -> Vec<String> {
     (0..tables)
         .flat_map(|table| {
             [
-                format!("CREATE TABLE IF NOT EXISTS fts_docs_{table}(id INTEGER PRIMARY KEY, body TEXT)"),
-                format!("CREATE INDEX IF NOT EXISTS fts_idx_{table} ON fts_docs_{table} USING fts(body)"),
+                format!(
+                    "CREATE TABLE IF NOT EXISTS fts_docs_{table}(id INTEGER PRIMARY KEY, body TEXT)"
+                ),
+                format!(
+                    "CREATE INDEX IF NOT EXISTS fts_idx_{table} ON fts_docs_{table} USING fts(body)"
+                ),
             ]
         })
         .collect()

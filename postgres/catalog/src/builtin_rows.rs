@@ -9,8 +9,8 @@ use turso_core::Value;
 
 use crate::builtin_catalog::BuiltinRows;
 
-use crate::text_out::{float4_as_f64, push_array, push_vector, Float4};
 use crate::Oid;
+use crate::text_out::{Float4, float4_as_f64, push_array, push_vector};
 
 /// A row of the table of a catalog.
 pub(crate) trait CatalogRow: Sync + 'static {

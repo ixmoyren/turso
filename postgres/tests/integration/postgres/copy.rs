@@ -136,11 +136,12 @@ fn test_copy_from_writes_always_identity_values(db: TempDatabase) {
     conn.execute(format!("COPY t FROM '{}'", positional.path().display()))
         .unwrap();
     conn.execute("INSERT INTO t (v) VALUES ('c')").unwrap();
-    assert!(conn
-        .execute("INSERT INTO t (id, v) VALUES (12, 'd')")
-        .unwrap_err()
-        .to_string()
-        .contains("cannot insert a non-DEFAULT value into column \"id\""));
+    assert!(
+        conn.execute("INSERT INTO t (id, v) VALUES (12, 'd')")
+            .unwrap_err()
+            .to_string()
+            .contains("cannot insert a non-DEFAULT value into column \"id\"")
+    );
 
     let rows = query_all(&conn, "SELECT id, v FROM t ORDER BY v");
     assert_eq!(rows.len(), 3);
@@ -588,7 +589,7 @@ fn test_copy_from_escaped_backslash_n_is_not_null(db: TempDatabase) {
     assert_int(&rows[0][0], 1);
     assert_null(&rows[0][1]); // \N → NULL
     assert_text(&rows[0][2], "\\N"); // \\N → \\ unescapes to \, N is literal → "\N"
-                                     // \NN: doesn't match null marker (exact \N required), unescape: \N is unknown escape → "N", then "N" → "NN"
+    // \NN: doesn't match null marker (exact \N required), unescape: \N is unknown escape → "N", then "N" → "NN"
     assert_text(&rows[0][3], "NN");
 }
 

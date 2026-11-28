@@ -1,7 +1,7 @@
 use super::*;
 use crate::ast::{self, NullsOrder};
 use crate::schema::Column;
-use crate::translate::expr::expr_type::{column_type, ExprType, TypeEnv};
+use crate::translate::expr::expr_type::{ExprType, TypeEnv, column_type};
 use crate::translate::expr_context::TableMetadata;
 use crate::translate::plan::BitSet;
 use crate::vdbe::insn::NullMatchingMask;

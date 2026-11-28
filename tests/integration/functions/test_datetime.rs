@@ -1,12 +1,12 @@
 use std::sync::{
-    atomic::{AtomicI64, Ordering},
     Arc,
+    atomic::{AtomicI64, Ordering},
 };
 
 use crate::common::ExecRows;
 use turso_core::{
-    Clock, Completion, ConnectOpts, Database, File, MemoryIO, MonotonicInstant, OpenFlags,
-    SessionRole, WallClockInstant, IO,
+    Clock, Completion, ConnectOpts, Database, File, IO, MemoryIO, MonotonicInstant, OpenFlags,
+    SessionRole, WallClockInstant,
 };
 use turso_sqlite::SqliteDialect;
 

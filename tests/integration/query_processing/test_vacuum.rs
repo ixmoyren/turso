@@ -1,8 +1,8 @@
 use crate::assertions::{AssertQueryPlan, NULL};
 use crate::common::{
-    compute_dbhash, compute_dbhash_with_database_opts, compute_dbhash_with_options,
-    compute_dbhash_with_options_and_database_opts, do_flush, limbo_exec_rows, ExecRows,
-    SyncCountingIo, TempDatabase,
+    ExecRows, SyncCountingIo, TempDatabase, compute_dbhash, compute_dbhash_with_database_opts,
+    compute_dbhash_with_options, compute_dbhash_with_options_and_database_opts, do_flush,
+    limbo_exec_rows,
 };
 use crate::queued_io::{QueuedIo, QueuedIoOpKind};
 use asserting::prelude::*;
@@ -19,7 +19,7 @@ use turso_core::{
     ConnectOpts, Connection, Database, DatabaseOpts, EncryptionOpts, LimboError, SessionRole,
     StepResult, Value,
 };
-use turso_core::{MemoryIO, OpenFlags, IO};
+use turso_core::{IO, MemoryIO, OpenFlags};
 use turso_parser::parser::Parser;
 use turso_sqlite::SqliteDialect;
 
@@ -6854,8 +6854,8 @@ fn populate_queued_multibatch(conn: &Arc<Connection>) -> anyhow::Result<()> {
 }
 
 #[test]
-fn test_plain_vacuum_reset_during_checkpoint_io_cleans_up_checkpoint_and_vacuum_locks(
-) -> anyhow::Result<()> {
+fn test_plain_vacuum_reset_during_checkpoint_io_cleans_up_checkpoint_and_vacuum_locks()
+-> anyhow::Result<()> {
     // Park plain VACUUM after copy-back has committed but while the final
     // TRUNCATE checkpoint is still yielding I/O. Resetting the statement from
     // that state exercises the fallback `AbortCheckpoint` cleanup path in

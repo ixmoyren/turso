@@ -5,8 +5,8 @@ use crate::schema::{
 };
 use crate::translate::catalog::CatalogContext;
 use crate::translate::plan::{
-    is_schema_table, merge_columns, resolve_unqualified_column_except, unqualified_column_sources,
-    ColumnLookup, OuterQueryReference, ResolvedColumn,
+    ColumnLookup, OuterQueryReference, ResolvedColumn, is_schema_table, merge_columns,
+    resolve_unqualified_column_except, unqualified_column_sources,
 };
 
 /// The precedence of binding identifiers to columns.

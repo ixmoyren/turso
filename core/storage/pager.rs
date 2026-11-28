@@ -11,25 +11,25 @@ use crate::storage::{
     buffer_pool::BufferPool,
     database::DatabaseStorage,
     sqlite3_ondisk::{
-        self, parse_wal_frame_header, DatabaseHeader, OverflowCell, PageSize, PageType,
-        CELL_PTR_SIZE_BYTES, INTERIOR_PAGE_HEADER_SIZE_BYTES, LEAF_PAGE_HEADER_SIZE_BYTES,
-        MINIMUM_CELL_SIZE,
+        self, CELL_PTR_SIZE_BYTES, DatabaseHeader, INTERIOR_PAGE_HEADER_SIZE_BYTES,
+        LEAF_PAGE_HEADER_SIZE_BYTES, MINIMUM_CELL_SIZE, OverflowCell, PageSize, PageType,
+        parse_wal_frame_header,
     },
-    wal::{CheckpointResult, RollbackTo, Wal, IOV_MAX},
-};
-use crate::sync::atomic::{
-    AtomicBool, AtomicIsize, AtomicU16, AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering,
+    wal::{CheckpointResult, IOV_MAX, RollbackTo, Wal},
 };
 use crate::sync::Arc;
+use crate::sync::atomic::{
+    AtomicBool, AtomicIsize, AtomicU8, AtomicU16, AtomicU32, AtomicU64, AtomicUsize, Ordering,
+};
 use crate::sync::{Mutex, RwLock};
 use crate::types::IOResultOr;
 use crate::types::{IOCompletions, WalState};
 use crate::util::IOExt as _;
+use crate::{Buffer, CompletionError, IO, IOContext, OpenFlags, PageCodec, SyncMode, io_yield_one};
 use crate::{
-    io::CompletionGroup, return_if_io, types::WalFrameInfo, Completion, Connection, IOResult,
-    LimboError, Result, TransactionState,
+    Completion, Connection, IOResult, LimboError, Result, TransactionState, io::CompletionGroup,
+    return_if_io, types::WalFrameInfo,
 };
-use crate::{io_yield_one, Buffer, CompletionError, IOContext, OpenFlags, PageCodec, SyncMode, IO};
 #[allow(unused_imports)]
 use crate::{
     turso_assert, turso_assert_eq, turso_assert_greater_than, turso_assert_greater_than_or_equal,
@@ -39,20 +39,20 @@ use arc_swap::ArcSwapOption;
 use roaring::RoaringBitmap;
 use std::cell::UnsafeCell;
 use std::collections::HashMap;
-use tracing::{instrument, trace, Level};
+use tracing::{Level, instrument, trace};
 
 use super::btree::offset::{
     BTREE_CELL_CONTENT_AREA, BTREE_CELL_COUNT, BTREE_FIRST_FREEBLOCK, BTREE_FRAGMENTED_BYTES_COUNT,
     BTREE_PAGE_TYPE, BTREE_RIGHTMOST_PTR,
 };
 use super::btree::{
-    btree_init_page, payload_overflow_threshold_max, payload_overflow_threshold_min, PayloadLimits,
+    PayloadLimits, btree_init_page, payload_overflow_threshold_max, payload_overflow_threshold_min,
 };
 use super::page_cache::{CacheError, CacheResizeResult, PageCache, PageCacheKey, SpillResult};
 use super::sqlite3_ondisk::{
-    begin_write_btree_page, read_btree_cell, read_u32, BTreeCell, FREELIST_LEAF_PTR_SIZE,
-    FREELIST_TRUNK_OFFSET_FIRST_LEAF_PTR, FREELIST_TRUNK_OFFSET_LEAF_COUNT,
-    FREELIST_TRUNK_OFFSET_NEXT_TRUNK_PTR,
+    BTreeCell, FREELIST_LEAF_PTR_SIZE, FREELIST_TRUNK_OFFSET_FIRST_LEAF_PTR,
+    FREELIST_TRUNK_OFFSET_LEAF_COUNT, FREELIST_TRUNK_OFFSET_NEXT_TRUNK_PTR, begin_write_btree_page,
+    read_btree_cell, read_u32,
 };
 use super::sqlite3_ondisk::{read_varint, read_varint_len, split_varint};
 use super::wal::{CheckpointMode, WalAutoActions};
@@ -1205,7 +1205,8 @@ impl Page {
         if current == TAG_UNSET {
             tracing::debug!(
                 "try_set_wal_tag(page={}, frame={}) SKIPPED: wal_tag is TAG_UNSET (page was modified)",
-                page_id, frame
+                page_id,
+                frame
             );
             return false;
         }
@@ -3049,15 +3050,19 @@ impl Pager {
                         };
                         match btree_create_vacuum_full_state {
                             BtreeCreateVacuumFullState::Start => {
-                                let (mut root_page_num, page_size) = return_if_io!(self
-                                    .with_header(|header| {
+                                let (mut root_page_num, page_size) =
+                                    return_if_io!(self.with_header(|header| {
                                         (
                                             header.vacuum_mode_largest_root_page.get(),
                                             header.page_size.get(),
                                         )
                                     }));
 
-                                turso_assert_greater_than!(root_page_num, 0, "Largest root page number cannot be 0 because that is set to 1 when creating the database with autovacuum enabled");
+                                turso_assert_greater_than!(
+                                    root_page_num,
+                                    0,
+                                    "Largest root page number cannot be 0 because that is set to 1 when creating the database with autovacuum enabled"
+                                );
                                 root_page_num += 1;
                                 turso_assert_greater_than_or_equal!(
                                     root_page_num,
@@ -3802,7 +3807,11 @@ impl Pager {
         page_idx: i64,
         group: Option<&mut CompletionGroup>,
     ) -> IOResultOr<(PageRef, Option<Completion>)> {
-        turso_assert_greater_than_or_equal!(page_idx, 0, "pages in pager should be positive, negative might indicate unallocated pages from mvcc or any other nasty bug");
+        turso_assert_greater_than_or_equal!(
+            page_idx,
+            0,
+            "pages in pager should be positive, negative might indicate unallocated pages from mvcc or any other nasty bug"
+        );
         tracing::debug!("read_page_nonblock(page_idx = {})", page_idx);
         #[cfg(any(test, feature = "test_helper"))]
         if self.spill_yield.should_yield_for(page_idx) {
@@ -4016,7 +4025,7 @@ impl Pager {
     #[cfg(feature = "aristo-instr")]
     #[aristo::instrument::expose_pub(as = "inspect_new_test_pager_with_capacity")]
     fn new_for_differential_test_with_capacity(cache_capacity: usize) -> Self {
-        use crate::io::{MemoryIO, OpenFlags, IO};
+        use crate::io::{IO, MemoryIO, OpenFlags};
         use crate::storage::database::DatabaseFile;
 
         let page_size: u32 = 4096;
@@ -4470,17 +4479,17 @@ impl Pager {
                             } else {
                                 // Page was modified during write, it will need to be re-spilled
                                 tracing::debug!(
-                                "try_spill_dirty_pages: page {} modified during write, not marking as spilled",
-                                page.get().id()
-                            );
+                                    "try_spill_dirty_pages: page {} modified during write, not marking as spilled",
+                                    page.get().id()
+                                );
                             }
                         }
                     }
                     if spilled_count == 0 && !pages.is_empty() {
                         tracing::warn!(
-                        "try_spill_dirty_pages: no pages marked as spilled out of {}, all were modified during write",
-                        pages.len()
-                    );
+                            "try_spill_dirty_pages: no pages marked as spilled out of {}, all were modified during write",
+                            pages.len()
+                        );
                     }
                     *self.spill_state.write() = SpillState::Idle;
                     trace!(
@@ -4680,7 +4689,12 @@ impl Pager {
     }
 
     #[instrument(skip_all, level = Level::DEBUG)]
-    #[aristo::intent("A commit frame must reach stable storage via fsync before the transaction is reported as durable\n", id = "aristos:wal_commit_requires_fsync", verify = "full", parent = "wal_protocol_correctness")]
+    #[aristo::intent(
+        "A commit frame must reach stable storage via fsync before the transaction is reported as durable\n",
+        id = "aristos:wal_commit_requires_fsync",
+        verify = "full",
+        parent = "wal_protocol_correctness"
+    )]
     fn commit_wal_inner(
         &self,
         allowed_auto_actions: WalAutoActions,
@@ -5246,7 +5260,12 @@ impl Pager {
         )
     }
 
-    #[aristo::intent("The nbackfills counter advances after frames are durable, so recovery never replays already-checkpointed frames\n", id = "aristos:wal_nbackfills_orders_with_recovery", verify = "full", parent = "wal_protocol_correctness")]
+    #[aristo::intent(
+        "The nbackfills counter advances after frames are durable, so recovery never replays already-checkpointed frames\n",
+        id = "aristos:wal_nbackfills_orders_with_recovery",
+        verify = "full",
+        parent = "wal_protocol_correctness"
+    )]
     fn checkpoint_inner(
         &self,
         mode: CheckpointMode,
@@ -5585,14 +5604,16 @@ impl Pager {
                     }
 
                     // Call WAL truncate
-                    return_if_io!(wal.truncate_wal(
-                        self.checkpoint_state
-                            .write()
-                            .result
-                            .as_mut()
-                            .expect("result should be set"),
-                        self.get_sync_type(),
-                    ));
+                    return_if_io!(
+                        wal.truncate_wal(
+                            self.checkpoint_state
+                                .write()
+                                .result
+                                .as_mut()
+                                .expect("result should be set"),
+                            self.get_sync_type(),
+                        )
+                    );
                 }
                 CheckpointPhase::Finalize { clear_page_cache } => {
                     let mut state = self.checkpoint_state.write();
@@ -6579,7 +6600,7 @@ impl CreateBTreeFlags {
 #[cfg(feature = "autovacuum")]
 pub(crate) mod ptrmap {
     #[allow(unused_imports)]
-    use crate::{storage::sqlite3_ondisk::PageSize, LimboError, Result};
+    use crate::{LimboError, Result, storage::sqlite3_ondisk::PageSize};
     use crate::{turso_assert_greater_than_or_equal, turso_soft_unreachable};
 
     // Constants
@@ -6728,7 +6749,7 @@ mod tests {
 
     use crate::sync::RwLock;
 
-    use crate::io::{MemoryIO, OpenFlags, IO};
+    use crate::io::{IO, MemoryIO, OpenFlags};
     use crate::storage::buffer_pool::BufferPool;
     use crate::storage::database::DatabaseFile;
     use crate::storage::page_cache::{PageCache, PageCacheKey};
@@ -6736,7 +6757,7 @@ mod tests {
     use crate::util::IOExt;
 
     use super::{
-        default_page1, CacheFlushState, CollectingState, Page, PageRef, Pager, SharedPagerState,
+        CacheFlushState, CollectingState, Page, PageRef, Pager, SharedPagerState, default_page1,
     };
     use crate::{Buffer, Completion, CompletionError, LimboError};
 
@@ -6945,11 +6966,11 @@ mod ptrmap_tests {
     use crate::sync::Arc;
 
     use super::*;
-    use crate::io::{MemoryIO, OpenFlags, IO};
+    use crate::io::{IO, MemoryIO, OpenFlags};
     use crate::storage::buffer_pool::BufferPool;
     use crate::storage::database::DatabaseFile;
     use crate::storage::page_cache::PageCache;
-    use crate::storage::pager::{default_page1, Pager};
+    use crate::storage::pager::{Pager, default_page1};
     use crate::storage::sqlite3_ondisk::PageSize;
     use crate::storage::wal::{WalFile, WalFileShared};
 
@@ -7386,16 +7407,16 @@ mod ptrmap_tests {
 #[cfg(all(test, feature = "fs", host_shared_wal))]
 mod checkpoint_phase_tests {
     use super::*;
+    use crate::ConnectOpts;
+    use crate::Database;
     use crate::dialect::cannot_parse::DialectThatCannotParse;
-    use crate::io::{PlatformIO, IO};
+    use crate::io::{IO, PlatformIO};
     use crate::security::roles::SessionRole;
     use crate::storage::pager::test_writes::commit_new_pages;
     use crate::storage::sqlite3_ondisk::DatabaseHeader;
     use crate::storage::wal::CheckpointMode;
     use crate::sync::atomic::Ordering;
     use crate::types::IOResult;
-    use crate::ConnectOpts;
-    use crate::Database;
 
     /// Returns an IO backend that supports shared WAL coordination on the host.
     /// On Windows the default `PlatformIO` (`WindowsIO`) lacks the byte-locking

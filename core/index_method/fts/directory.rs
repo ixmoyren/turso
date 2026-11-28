@@ -28,16 +28,16 @@ use std::ops::{Deref, Range};
 use std::path::{Path, PathBuf};
 
 use parking_lot::RwLock;
+use tantivy::HasLen;
 use tantivy::directory::error::{DeleteError, LockError, OpenReadError, OpenWriteError};
 use tantivy::directory::{
     Directory, DirectoryLock, FileHandle, Lock, OwnedBytes, TerminatingWrite, WatchCallback,
     WatchHandle,
 };
-use tantivy::HasLen;
 use tantivy_common::StableDeref;
 
 use crate::alloc::{
-    try_arc_slice_from_slice_in, ArcSlice, DynAllocator, DynVec, TursoFromIterator, TursoVecInExt,
+    ArcSlice, DynAllocator, DynVec, TursoFromIterator, TursoVecInExt, try_arc_slice_from_slice_in,
 };
 use crate::sync::Arc;
 

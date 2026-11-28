@@ -1,7 +1,7 @@
 use std::num::NonZero;
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
     Arc,
+    atomic::{AtomicBool, Ordering},
 };
 use std::task::Waker;
 use std::time::Duration;
@@ -10,9 +10,9 @@ use turso_core::{
     Connection, IOResult, LimboError, Row, StatementStatusCounter, StepResult, Value,
 };
 
+use crate::Result;
 use crate::error::in_failed_sql_transaction_error;
 use crate::session::DeferredExecution;
-use crate::Result;
 
 /// How a statement interacts with PostgreSQL's aborted-transaction state.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

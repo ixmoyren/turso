@@ -1,45 +1,3 @@
-use crate::alloc::{
-    ConcurrentAllocator, DynAllocator, DynVec, TryReserveError, TursoAllocator, TursoVecInExt,
-    ALLOC_ERR_MSG,
-};
-use crate::ast::SortOrder;
-use crate::mvcc::clock::LogicalClock;
-use crate::mvcc::cursor::{counted_mvcc_iterator, static_iterator_hack, MvccIterator};
-use crate::mvcc::sqlite_schema_row::{types_table_root_page, SqliteSchemaRow};
-#[cfg(any(test, injected_yields))]
-use crate::mvcc::yield_hooks::{ProvidesYieldContext, YieldContext, YieldPointMarker};
-use crate::mvcc::yield_points::{inject_transition_failure, inject_transition_yield};
-use crate::namespace::NamespaceId;
-use crate::schema::{Schema, Sequence, Table};
-use crate::skiplist::comparator::BasicComparator;
-use crate::skiplist::map::Entry;
-use crate::skiplist::SkipMap;
-use crate::state_machine::StateMachine;
-use crate::state_machine::StateTransition;
-use crate::state_machine::TransitionResult;
-use crate::storage::btree::BTreeCursor;
-use crate::storage::btree::BTreeKey;
-use crate::storage::btree::CursorTrait;
-use crate::storage::btree::CursorValidState;
-use crate::storage::pager::SavepointResult;
-use crate::storage::sqlite3_ondisk::{try_read_integer, DatabaseHeader};
-use crate::storage::wal::{CheckpointMode, CheckpointResult, TursoRwLock};
-use crate::sync::atomic::{fence, AtomicBool, AtomicI64};
-use crate::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use crate::sync::Arc;
-use crate::sync::{Mutex, RwLock};
-use crate::translate::collate::CollationSeq;
-use crate::translate::plan::IterationDirection;
-use crate::types::cmp_in_column;
-use crate::types::compare_immutable;
-use crate::types::IOCompletions;
-use crate::types::IOResult;
-use crate::types::IOResultOr;
-use crate::types::ImmutableRecord;
-use crate::types::ImmutableRecordRef;
-use crate::types::IndexInfo;
-use crate::types::SeekResult;
-use crate::vdbe::metrics::CursorWorkRef;
 use crate::Completion;
 use crate::File;
 use crate::IOExt;
@@ -48,9 +6,51 @@ use crate::PageSize;
 use crate::Result;
 #[cfg(feature = "conn_raw_api")]
 use crate::Value;
+use crate::alloc::{
+    ALLOC_ERR_MSG, ConcurrentAllocator, DynAllocator, DynVec, TryReserveError, TursoAllocator,
+    TursoVecInExt,
+};
+use crate::ast::SortOrder;
+use crate::mvcc::clock::LogicalClock;
+use crate::mvcc::cursor::{MvccIterator, counted_mvcc_iterator, static_iterator_hack};
+use crate::mvcc::sqlite_schema_row::{SqliteSchemaRow, types_table_root_page};
+#[cfg(any(test, injected_yields))]
+use crate::mvcc::yield_hooks::{ProvidesYieldContext, YieldContext, YieldPointMarker};
+use crate::mvcc::yield_points::{inject_transition_failure, inject_transition_yield};
+use crate::namespace::NamespaceId;
+use crate::schema::{Schema, Sequence, Table};
+use crate::skiplist::SkipMap;
+use crate::skiplist::comparator::BasicComparator;
+use crate::skiplist::map::Entry;
+use crate::state_machine::StateMachine;
+use crate::state_machine::StateTransition;
+use crate::state_machine::TransitionResult;
+use crate::storage::btree::BTreeCursor;
+use crate::storage::btree::BTreeKey;
+use crate::storage::btree::CursorTrait;
+use crate::storage::btree::CursorValidState;
+use crate::storage::pager::SavepointResult;
+use crate::storage::sqlite3_ondisk::{DatabaseHeader, try_read_integer};
+use crate::storage::wal::{CheckpointMode, CheckpointResult, TursoRwLock};
+use crate::sync::Arc;
+use crate::sync::atomic::{AtomicBool, AtomicI64, fence};
+use crate::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use crate::sync::{Mutex, RwLock};
+use crate::translate::collate::CollationSeq;
+use crate::translate::plan::IterationDirection;
+use crate::types::IOCompletions;
+use crate::types::IOResult;
+use crate::types::IOResultOr;
+use crate::types::ImmutableRecord;
+use crate::types::ImmutableRecordRef;
+use crate::types::IndexInfo;
+use crate::types::SeekResult;
+use crate::types::cmp_in_column;
+use crate::types::compare_immutable;
+use crate::vdbe::metrics::CursorWorkRef;
+use crate::{Connection, Pager, SyncMode};
 use crate::{io::FileSyncType, io_yield_one, return_if_io};
 use crate::{turso_assert, turso_assert_eq, turso_assert_less_than, turso_assert_reachable};
-use crate::{Connection, Pager, SyncMode};
 use rustc_hash::FxHashMap as HashMap;
 use rustc_hash::FxHashSet as HashSet;
 use std::collections::{BTreeMap, HashMap as StdHashMap};
@@ -59,29 +59,29 @@ use std::marker::PhantomData;
 use std::ops::Bound;
 #[cfg(any(test, injected_yields))]
 use strum::EnumCount;
-use tracing::instrument;
 use tracing::Level;
+use tracing::instrument;
 
 pub mod checkpoint;
 #[cfg(not(nightly))]
 mod version_chain;
-pub use checkpoint::{sqlite_schema_btree_identity, CheckpointState, CheckpointStateMachine};
+pub use checkpoint::{CheckpointState, CheckpointStateMachine, sqlite_schema_btree_identity};
 
 mod group_commit;
 pub(crate) use group_commit::{CommitCoordinator, GroupBatch, GroupWork};
 
+use super::persistent_storage::logical_log::{
+    HeaderReadResult, IndexOpKind, LOG_HDR_SIZE, ParsedOp, StreamingLogicalLogReader,
+    StreamingResult,
+};
 #[cfg(feature = "conn_raw_api")]
 use super::persistent_storage::logical_log::{
-    parse_ops_from_plaintext, LogSerializer, LOG_RECORD_PREFIX_SIZE,
-};
-use super::persistent_storage::logical_log::{
-    HeaderReadResult, IndexOpKind, ParsedOp, StreamingLogicalLogReader, StreamingResult,
-    LOG_HDR_SIZE,
+    LOG_RECORD_PREFIX_SIZE, LogSerializer, parse_ops_from_plaintext,
 };
 #[cfg(feature = "conn_raw_api")]
 use super::portable_logical::{
-    is_portable_logical_name, is_portable_schema_row, is_portable_table_schema_row,
-    PortableLogicalBuilder, PortableObjectMapEntry,
+    PortableLogicalBuilder, PortableObjectMapEntry, is_portable_logical_name,
+    is_portable_schema_row, is_portable_table_schema_row,
 };
 
 #[cfg(test)]
@@ -2017,8 +2017,13 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> CommitStateMachine<Clock, A> {
             if let Some(tx) = self.committing_tx(mvcc_store) {
                 tx.log_appended.store(true, Ordering::Release);
             }
-        } else if let Some(tx) = mvcc_store.txs.get(&owner_tx) {
-            tx.value().log_appended.store(true, Ordering::Release);
+        } else {
+            match mvcc_store.txs.get(&owner_tx) {
+                Some(tx) => {
+                    tx.value().log_appended.store(true, Ordering::Release);
+                }
+                _ => {}
+            }
         }
         self.commit_coordinator.clear_issued();
         if owner_tx != self.tx_id && self.commit_coordinator.take_abandoned(owner_tx) {
@@ -5293,13 +5298,18 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                         *st = BootstrapState::Recover {
                             recover_st: RecoverLogicalLogState::default(),
                         };
-                    } else if let Some(next) = self.bootstrap_issue_metadata_io(bootstrap_conn)? {
-                        *st = BootstrapState::MetadataIo(next);
                     } else {
-                        self.bootstrap_map_root_pages(bootstrap_conn)?;
-                        *st = BootstrapState::Recover {
-                            recover_st: RecoverLogicalLogState::default(),
-                        };
+                        match self.bootstrap_issue_metadata_io(bootstrap_conn)? {
+                            Some(next) => {
+                                *st = BootstrapState::MetadataIo(next);
+                            }
+                            _ => {
+                                self.bootstrap_map_root_pages(bootstrap_conn)?;
+                                *st = BootstrapState::Recover {
+                                    recover_st: RecoverLogicalLogState::default(),
+                                };
+                            }
+                        }
                     }
                 }
                 BootstrapState::MetadataIo(phase) => {
@@ -5399,8 +5409,12 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                     // already on disk, so it propagates as a bootstrap failure.
                     // Rows whose name is not text name no table and are logged
                     // and skipped inside the sync, as WAL mode does.
-                    return_if_io!(bootstrap_conn
-                        .sync_autoincrement_backing_tables_from_sqlite_sequence_nonblock(sync_st));
+                    return_if_io!(
+                        bootstrap_conn
+                            .sync_autoincrement_backing_tables_from_sqlite_sequence_nonblock(
+                                sync_st
+                            )
+                    );
                     *bootstrap_conn.db.schema.lock() = bootstrap_conn.schema.read().clone();
                     *st = BootstrapState::AwaitingGlobalHeader;
                 }
@@ -5730,12 +5744,15 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                     panic!("Index deletes must have a record row_id");
                 };
                 loop {
-                    let row_versions_entry = if let Some(entry) = rows.get(&sortable_key) {
-                        entry
-                    } else if btree_record.is_some() {
-                        self.get_or_create_index_key_entry(rows, sortable_key.clone())?
-                    } else {
-                        return Ok(false);
+                    let row_versions_entry = match rows.get(&sortable_key) {
+                        Some(entry) => entry,
+                        _ => {
+                            if btree_record.is_some() {
+                                self.get_or_create_index_key_entry(rows, sortable_key.clone())?
+                            } else {
+                                return Ok(false);
+                            }
+                        }
                     };
                     // Get the Arc key from the map entry for savepoint tracking
                     let arc_key = row_versions_entry.key().clone();
@@ -5773,12 +5790,15 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                 }
             }
             None => loop {
-                let row_versions = if let Some(entry) = self.rows.get(&id) {
-                    entry.value().clone()
-                } else if btree_record.is_some() {
-                    self.get_or_create_table_row_versions(id.clone())?
-                } else {
-                    return Ok(false);
+                let row_versions = match self.rows.get(&id) {
+                    Some(entry) => entry.value().clone(),
+                    _ => {
+                        if btree_record.is_some() {
+                            self.get_or_create_table_row_versions(id.clone())?
+                        } else {
+                            return Ok(false);
+                        }
+                    }
                 };
                 let mut locked_row_versions = row_versions.write();
                 if !self.table_versions_still_mapped(&id, &row_versions) {
@@ -6901,9 +6921,10 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                 // Read-only transactions cannot leave row versions with stale TxID
                 // references, so they do not need finalized-state caching.
                 if !tx.write_set.lock().is_empty() {
-                    crate::without_allocation_faults!(self
-                        .insert_finalized_tx_state(tx_id, commit_ts)
-                        .expect(ALLOC_ERR_MSG));
+                    crate::without_allocation_faults!(
+                        self.insert_finalized_tx_state(tx_id, commit_ts)
+                            .expect(ALLOC_ERR_MSG)
+                    );
                 }
             }
             let dep_set = std::mem::take(&mut *tx.commit_dep_set.lock());
@@ -10344,13 +10365,14 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                                     Row::new_table_row_in(rowid.clone(), &[], self.alloc.clone())?
                                 }
                             );
-                            if let Some(versions) = self.rows.get(&rowid) {
-                                // Row exists in memory — try to find the current (non-ended) version
-                                // that was committed before this delete, and mark it as ended. If no
-                                // such version exists (e.g. it was already GC'd or this is a B-tree
-                                // resident row not yet in memory), insert a tombstone instead.
-                                let mut versions = versions.value().write();
-                                if let Some(existing) = versions.iter_mut().rev().find(|rv| {
+                            match self.rows.get(&rowid) {
+                                Some(versions) => {
+                                    // Row exists in memory — try to find the current (non-ended) version
+                                    // that was committed before this delete, and mark it as ended. If no
+                                    // such version exists (e.g. it was already GC'd or this is a B-tree
+                                    // resident row not yet in memory), insert a tombstone instead.
+                                    let mut versions = versions.value().write();
+                                    if let Some(existing) = versions.iter_mut().rev().find(|rv| {
                                     rv.end().is_none()
                                         && matches!(rv.begin(), Some(TxTimestampOrID::Timestamp(b)) if b < commit_ts)
                                 }) {
@@ -10374,24 +10396,26 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
                                     };
                                     self.insert_version_raw(&mut versions, row_version)?;
                                 }
-                            } else {
-                                let version_id = self.get_version_id();
-                                let row_version = RowVersion {
-                                    id: version_id,
-                                    begin: crate::mvcc::database::PackedTs::pack(None),
-                                    end: crate::mvcc::database::PackedTs::pack(Some(
-                                        TxTimestampOrID::Timestamp(commit_ts),
-                                    )),
-                                    data: tombstone_row.data,
-                                    // Same invariant as above: no replayed version means the
-                                    // deleted row is already durable in the DB file.
-                                    btree_resident: true,
-                                    materialized_at: crate::mvcc::database::WalPos::ORIGIN,
-                                };
-                                let versions =
-                                    self.get_or_create_table_row_versions(rowid.clone())?;
-                                let mut versions = versions.write();
-                                self.insert_version_raw(&mut versions, row_version)?;
+                                }
+                                _ => {
+                                    let version_id = self.get_version_id();
+                                    let row_version = RowVersion {
+                                        id: version_id,
+                                        begin: crate::mvcc::database::PackedTs::pack(None),
+                                        end: crate::mvcc::database::PackedTs::pack(Some(
+                                            TxTimestampOrID::Timestamp(commit_ts),
+                                        )),
+                                        data: tombstone_row.data,
+                                        // Same invariant as above: no replayed version means the
+                                        // deleted row is already durable in the DB file.
+                                        btree_resident: true,
+                                        materialized_at: crate::mvcc::database::WalPos::ORIGIN,
+                                    };
+                                    let versions =
+                                        self.get_or_create_table_row_versions(rowid.clone())?;
+                                    let mut versions = versions.write();
+                                    self.insert_version_raw(&mut versions, row_version)?;
+                                }
                             }
                             if rowid.table_id == SQLITE_SCHEMA_MVCC_TABLE_ID {
                                 let rowid_int = rowid.row_id.to_int_or_panic();
@@ -10710,10 +10734,9 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> MvStore<Clock, A> {
     }
 
     pub fn tx_should_abort(&self, tx_id: u64) -> bool {
-        if let Some(tx) = self.txs.get(&tx_id) {
-            tx.value().abort_now.load(Ordering::Acquire)
-        } else {
-            false
+        match self.txs.get(&tx_id) {
+            Some(tx) => tx.value().abort_now.load(Ordering::Acquire),
+            _ => false,
         }
     }
 }

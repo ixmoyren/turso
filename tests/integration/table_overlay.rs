@@ -264,14 +264,15 @@ impl VirtualTableCursor for NotesCursor {
             self.statement = Some(self.conn.prepare_internal("SELECT id, body FROM notes")?);
         }
         let rows = &mut self.rows;
-        turso_core::return_if_io!(self
-            .statement
-            .as_mut()
-            .expect("the statement is prepared")
-            .run_with_row_callback_nonblock(|row| {
-                rows.push((row.get_value(0).clone(), row.get_value(1).clone(), false));
-                Ok(())
-            }));
+        turso_core::return_if_io!(
+            self.statement
+                .as_mut()
+                .expect("the statement is prepared")
+                .run_with_row_callback_nonblock(|row| {
+                    rows.push((row.get_value(0).clone(), row.get_value(1).clone(), false));
+                    Ok(())
+                })
+        );
         self.statement = None;
         Ok(IOResult::Done(!self.rows.is_empty()))
     }

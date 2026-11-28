@@ -1,6 +1,6 @@
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{parse_macro_input, Data, DeriveInput, Fields, Type};
+use syn::{Data, DeriveInput, Fields, Type, parse_macro_input};
 
 pub(crate) fn derive_atomic_enum_inner(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
@@ -100,7 +100,7 @@ pub(crate) fn derive_atomic_enum_inner(input: TokenStream) -> TokenStream {
                         // Pack as: [discriminant_byte | bool_as_byte]
                         // Example: Write {true} with disc=3 becomes: b100000011
                         quote! {
-                            #name::#var_name { ref #field_name } => {
+                            #name::#var_name { #field_name } => {
                                 (#disc as u16) | ((*#field_name as u16) << 8)
                             }
                         }
@@ -108,7 +108,7 @@ pub(crate) fn derive_atomic_enum_inner(input: TokenStream) -> TokenStream {
                         // Same as above but with u8, so only 1 bit for bool
                         // Example: Write{true} with disc=3 becomes: b10000011
                         quote! {
-                            #name::#var_name { ref #field_name } => {
+                            #name::#var_name { #field_name } => {
                                 #disc | ((*#field_name as u8) << 7)
                             }
                         }
@@ -117,7 +117,7 @@ pub(crate) fn derive_atomic_enum_inner(input: TokenStream) -> TokenStream {
                     // u8/i8 field always uses u16 to have enough bits
                     // Pack as: [discriminant_byte | value_byte]
                     quote! {
-                        #name::#var_name { ref #field_name } => {
+                        #name::#var_name { #field_name } => {
                             (#disc as u16) | ((*#field_name as u16) << 8)
                         }
                     }
@@ -129,20 +129,20 @@ pub(crate) fn derive_atomic_enum_inner(input: TokenStream) -> TokenStream {
                 if is_bool_type(&field.ty) {
                     if use_u16 {
                         quote! {
-                            #name::#var_name(ref val) => {
+                            #name::#var_name(val) => {
                                 (#disc as u16) | ((*val as u16) << 8)
                             }
                         }
                     } else {
                         quote! {
-                            #name::#var_name(ref val) => {
+                            #name::#var_name(val) => {
                                 #disc | ((*val as u8) << 7)
                             }
                         }
                     }
                 } else {
                     quote! {
-                        #name::#var_name(ref val) => {
+                        #name::#var_name(val) => {
                             (#disc as u16) | ((*val as u16) << 8)
                         }
                     }
@@ -239,7 +239,7 @@ pub(crate) fn derive_atomic_enum_inner(input: TokenStream) -> TokenStream {
             #[inline]
             pub const fn new(val: #name) -> Self {
                 // Can't call to_storage in const context, so inline it
-                let storage = match val {
+                let storage = match &val {
                     #(#to_storage),*
                 };
                 Self(#atomic_type::new(storage))

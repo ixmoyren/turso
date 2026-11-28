@@ -1,7 +1,7 @@
 use std::ops::{Deref, Sub};
 
 use chrono::{self, DateTime, Timelike, Utc};
-use chrono::{prelude::*, DurationRound};
+use chrono::{DurationRound, prelude::*};
 
 use turso_ext::Value;
 
@@ -638,38 +638,54 @@ mod tests {
     #[test]
     fn time_date_out_of_range_returns_none() {
         // make_date(1, 4, 1453556443)
-        assert!(Time::time_date(1, 4, 1453556443, 0, 0, 0, 0, utc())
-            .unwrap()
-            .is_none());
+        assert!(
+            Time::time_date(1, 4, 1453556443, 0, 0, 0, 0, utc())
+                .unwrap()
+                .is_none()
+        );
         // make_timestamp(2024, 1, 1453556443, 0, 0, 0)
-        assert!(Time::time_date(2024, 1, 1453556443, 0, 0, 0, 0, utc())
-            .unwrap()
-            .is_none());
+        assert!(
+            Time::time_date(2024, 1, 1453556443, 0, 0, 0, 0, utc())
+                .unwrap()
+                .is_none()
+        );
         // make_date(40, 1, -2147483648)
-        assert!(Time::time_date(40, 1, -2147483648, 0, 0, 0, 0, utc())
-            .unwrap()
-            .is_none());
+        assert!(
+            Time::time_date(40, 1, -2147483648, 0, 0, 0, 0, utc())
+                .unwrap()
+                .is_none()
+        );
         // make_date(-2147483648, 1, 1) and make_date(2000, -2147483648, 1)
-        assert!(Time::time_date(i32::MIN, 1, 1, 0, 0, 0, 0, utc())
-            .unwrap()
-            .is_none());
-        assert!(Time::time_date(2000, i32::MIN, 1, 0, 0, 0, 0, utc())
-            .unwrap()
-            .is_none());
-        assert!(Time::time_date(2000, 1, i64::MIN, 0, 0, 0, 0, utc())
-            .unwrap()
-            .is_none());
+        assert!(
+            Time::time_date(i32::MIN, 1, 1, 0, 0, 0, 0, utc())
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            Time::time_date(2000, i32::MIN, 1, 0, 0, 0, 0, utc())
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            Time::time_date(2000, 1, i64::MIN, 0, 0, 0, 0, utc())
+                .unwrap()
+                .is_none()
+        );
         // the same overflow through the hour argument
-        assert!(Time::time_date(2024, 1, 1, 24 * 1453556443, 0, 0, 0, utc())
-            .unwrap()
-            .is_none());
+        assert!(
+            Time::time_date(2024, 1, 1, 24 * 1453556443, 0, 0, 0, utc())
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
     fn time_date_large_day_in_range() {
-        assert!(Time::time_date(1, 4, 3_000_000, 0, 0, 0, 0, utc())
-            .unwrap()
-            .is_some());
+        assert!(
+            Time::time_date(1, 4, 3_000_000, 0, 0, 0, 0, utc())
+                .unwrap()
+                .is_some()
+        );
     }
 
     #[test]
@@ -696,9 +712,10 @@ mod tests {
         let t = Time::time_date(-262143, 1, 1, 0, 0, 0, 0, utc())
             .unwrap()
             .unwrap();
-        assert!(t
-            .add_duration(Duration::from(-9223372036854775807))
-            .is_none());
+        assert!(
+            t.add_duration(Duration::from(-9223372036854775807))
+                .is_none()
+        );
         assert!(t.add_duration(Duration::from(1)).is_some());
     }
 }

@@ -1,10 +1,10 @@
 use super::helpers;
 use core_tester::common::{
-    limbo_exec_rows, maybe_setup_tracing, ExecRows, TempDatabase, TempDatabaseBuilder,
+    ExecRows, TempDatabase, TempDatabaseBuilder, limbo_exec_rows, maybe_setup_tracing,
 };
-use rand::distr::weighted::WeightedIndex;
-use rand::distr::Distribution;
 use rand::RngExt;
+use rand::distr::Distribution;
+use rand::distr::weighted::WeightedIndex;
 use std::sync::Arc;
 use tempfile::TempDir;
 

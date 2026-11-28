@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
+use crate::Result;
 use crate::dialect::Dialect;
 use crate::numeric::Numeric;
 use crate::types::{ImmutableRecord, Value, ValueIterator};
-use crate::Result;
 
 /// Extract values from a record-format array blob.
 /// Returns Err if the blob is not a valid record.

@@ -4,31 +4,30 @@ use std::{
     fmt::Display,
     ops::Deref,
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex, Once, RwLock, Weak,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     task::Waker,
     time::Duration,
 };
 use tracing::level_filters::LevelFilter;
 use tracing_subscriber::{
+    EnvFilter, Layer,
     fmt::{self, format::Writer},
     layer::{Context, SubscriberExt},
     util::SubscriberInitExt,
-    EnvFilter, Layer,
 };
 use turso_core::{
-    storage::database::DatabaseFile, types::AsValueRef, ConnectOpts, Connection, Database,
-    DatabaseOpts, DatabaseStorage, EncryptionKey, IOResult, LimboError, OpenDbAsyncState,
-    OpenFlags, OpenOptions, PageCodec, PageCodecContext, PageCodecHeaderInfo, PageCodecId,
-    PageLocation, QueryMode, Statement, StepResult, IO,
+    ConnectOpts, Connection, Database, DatabaseOpts, DatabaseStorage, EncryptionKey, IO, IOResult,
+    LimboError, OpenDbAsyncState, OpenFlags, OpenOptions, PageCodec, PageCodecContext,
+    PageCodecHeaderInfo, PageCodecId, PageLocation, QueryMode, Statement, StepResult,
+    storage::database::DatabaseFile, types::AsValueRef,
 };
 use turso_sqlite::SqliteDialect;
 
 use crate::{
-    assert_send, assert_sync,
+    ConcurrentGuard, IoBackend, assert_send, assert_sync,
     capi::{self, c},
-    ConcurrentGuard, IoBackend,
 };
 
 assert_send!(TursoDatabase, TursoConnection, TursoStatement);
@@ -66,8 +65,8 @@ impl Drop for SyncBusyGuard {
     }
 }
 
-pub use turso_core::types::FromValue;
 use turso_core::SessionRole;
+pub use turso_core::types::FromValue;
 pub use turso_ext::{
     AggCtx, ContextDestructor, FinalizeFunction, InitAggFunction, ResultCode, ScalarFunction,
     StepFunction, Value as ExtensionValue, ValueDestructor,
@@ -130,24 +129,26 @@ impl TursoSetupConfig {
     /// # Safety
     /// [c::turso_config_t::log_level] field must be valid C-string pointer or null
     pub unsafe fn from_capi(config: *const c::turso_config_t) -> Result<Self, TursoError> {
-        if config.is_null() {
-            return Err(TursoError::Misuse(
-                "config pointer must be not null".to_string(),
-            ));
+        unsafe {
+            if config.is_null() {
+                return Err(TursoError::Misuse(
+                    "config pointer must be not null".to_string(),
+                ));
+            }
+            let config = *config;
+            Ok(Self {
+                log_level: if !config.log_level.is_null() {
+                    Some(str_from_c_str(config.log_level)?.to_string())
+                } else {
+                    None
+                },
+                logger: if let Some(logger) = config.logger {
+                    Some(Box::new(move |log| logger_wrap(log, logger)))
+                } else {
+                    None
+                },
+            })
         }
-        let config = *config;
-        Ok(Self {
-            log_level: if !config.log_level.is_null() {
-                Some(str_from_c_str(config.log_level)?.to_string())
-            } else {
-                None
-            },
-            logger: if let Some(logger) = config.logger {
-                Some(Box::new(move |log| logger_wrap(log, logger)))
-            } else {
-                None
-            },
-        })
     }
 }
 
@@ -428,17 +429,19 @@ pub fn turso_slice_null() -> capi::c::turso_slice_ref_t {
 /// # Safety
 /// ptr must be valid C-string pointer or null
 pub unsafe fn str_from_c_str<'a>(ptr: *const std::ffi::c_char) -> Result<&'a str, TursoError> {
-    if ptr.is_null() {
-        return Err(TursoError::Misuse(
-            "expected zero terminated c string, got null pointer".to_string(),
-        ));
-    }
-    let c_str = std::ffi::CStr::from_ptr(ptr);
-    match c_str.to_str() {
-        Ok(s) => Ok(s),
-        Err(err) => Err(TursoError::Misuse(format!(
-            "expected zero terminated c-string representing utf-8 value: {err}"
-        ))),
+    unsafe {
+        if ptr.is_null() {
+            return Err(TursoError::Misuse(
+                "expected zero terminated c string, got null pointer".to_string(),
+            ));
+        }
+        let c_str = std::ffi::CStr::from_ptr(ptr);
+        match c_str.to_str() {
+            Ok(s) => Ok(s),
+            Err(err) => Err(TursoError::Misuse(format!(
+                "expected zero terminated c-string representing utf-8 value: {err}"
+            ))),
+        }
     }
 }
 
@@ -448,12 +451,14 @@ pub unsafe fn str_from_slice<'a>(
     ptr: *const std::ffi::c_char,
     len: usize,
 ) -> Result<&'a str, TursoError> {
-    let slice = bytes_from_slice(ptr, len)?;
-    match std::str::from_utf8(slice) {
-        Ok(s) => Ok(s),
-        Err(err) => Err(TursoError::Misuse(format!(
-            "expected string slice representing utf-8 value: {err}"
-        ))),
+    unsafe {
+        let slice = bytes_from_slice(ptr, len)?;
+        match std::str::from_utf8(slice) {
+            Ok(s) => Ok(s),
+            Err(err) => Err(TursoError::Misuse(format!(
+                "expected string slice representing utf-8 value: {err}"
+            ))),
+        }
     }
 }
 
@@ -463,15 +468,17 @@ pub unsafe fn bytes_from_slice<'a>(
     ptr: *const std::ffi::c_char,
     len: usize,
 ) -> Result<&'a [u8], TursoError> {
-    if len == 0 {
-        return Ok(&[]);
+    unsafe {
+        if len == 0 {
+            return Ok(&[]);
+        }
+        if ptr.is_null() {
+            return Err(TursoError::Misuse(
+                "expected slice, got null pointer".to_string(),
+            ));
+        }
+        Ok(std::slice::from_raw_parts(ptr.cast::<u8>(), len))
     }
-    if ptr.is_null() {
-        return Err(TursoError::Misuse(
-            "expected slice, got null pointer".to_string(),
-        ));
-    }
-    Ok(std::slice::from_raw_parts(ptr.cast::<u8>(), len))
 }
 
 /// SAFETY: slice must points to the valid memory
@@ -510,59 +517,62 @@ impl TursoDatabaseConfig {
     /// [c::turso_database_config_t::path] field must be valid C-string pointer
     /// [c::turso_database_config_t::experimental_features] field must be valid C-string pointer or null
     pub unsafe fn from_capi(config: *const c::turso_database_config_t) -> Result<Self, TursoError> {
-        if config.is_null() {
-            return Err(TursoError::Misuse(
-                "config pointer must be not null".to_string(),
-            ));
-        }
-        let config = *config;
-        let encryption_cipher = if !config.encryption_cipher.is_null() {
-            Some(str_from_c_str(config.encryption_cipher)?.to_string())
-        } else {
-            None
-        };
-        let encryption_hexkey = if !config.encryption_hexkey.is_null() {
-            Some(str_from_c_str(config.encryption_hexkey)?.to_string())
-        } else {
-            None
-        };
-        if encryption_cipher.is_some() != encryption_hexkey.is_some() {
-            return Err(TursoError::Misuse(
-                "either both encryption cipher and key must be set or no".to_string(),
-            ));
-        }
-        if encryption_cipher.is_some() && !config.page_codec.is_null() {
-            return Err(TursoError::Misuse(
-                "built-in encryption cannot be combined with an external page codec".to_string(),
-            ));
-        }
-        let open_flags = open_flags_from_capi(config.open_flags)?;
-        Ok(Self {
-            path: str_from_c_str(config.path)?.to_string(),
-            experimental_features: if !config.experimental_features.is_null() {
-                Some(str_from_c_str(config.experimental_features)?.to_string())
+        unsafe {
+            if config.is_null() {
+                return Err(TursoError::Misuse(
+                    "config pointer must be not null".to_string(),
+                ));
+            }
+            let config = *config;
+            let encryption_cipher = if !config.encryption_cipher.is_null() {
+                Some(str_from_c_str(config.encryption_cipher)?.to_string())
             } else {
                 None
-            },
-            async_io: config.async_io != 0,
-            encryption: encryption_cipher.map(|encryption_cipher| EncryptionOpts {
-                cipher: encryption_cipher,
-                hexkey: encryption_hexkey.unwrap(),
-            }),
-            vfs: if !config.vfs.is_null() {
-                str_from_c_str(config.vfs)?.into()
-            } else {
-                IoBackend::Default
-            },
-            io: None,
-            db_file: None,
-            page_codec: if !config.page_codec.is_null() {
-                Some(Arc::new(CApiPageCodec::from_capi(config.page_codec)?))
+            };
+            let encryption_hexkey = if !config.encryption_hexkey.is_null() {
+                Some(str_from_c_str(config.encryption_hexkey)?.to_string())
             } else {
                 None
-            },
-            open_flags,
-        })
+            };
+            if encryption_cipher.is_some() != encryption_hexkey.is_some() {
+                return Err(TursoError::Misuse(
+                    "either both encryption cipher and key must be set or no".to_string(),
+                ));
+            }
+            if encryption_cipher.is_some() && !config.page_codec.is_null() {
+                return Err(TursoError::Misuse(
+                    "built-in encryption cannot be combined with an external page codec"
+                        .to_string(),
+                ));
+            }
+            let open_flags = open_flags_from_capi(config.open_flags)?;
+            Ok(Self {
+                path: str_from_c_str(config.path)?.to_string(),
+                experimental_features: if !config.experimental_features.is_null() {
+                    Some(str_from_c_str(config.experimental_features)?.to_string())
+                } else {
+                    None
+                },
+                async_io: config.async_io != 0,
+                encryption: encryption_cipher.map(|encryption_cipher| EncryptionOpts {
+                    cipher: encryption_cipher,
+                    hexkey: encryption_hexkey.unwrap(),
+                }),
+                vfs: if !config.vfs.is_null() {
+                    str_from_c_str(config.vfs)?.into()
+                } else {
+                    IoBackend::Default
+                },
+                io: None,
+                db_file: None,
+                page_codec: if !config.page_codec.is_null() {
+                    Some(Arc::new(CApiPageCodec::from_capi(config.page_codec)?))
+                } else {
+                    None
+                },
+                open_flags,
+            })
+        }
     }
 }
 
@@ -1124,10 +1134,12 @@ impl TursoDatabase {
     pub unsafe fn ref_from_capi<'a>(
         value: *const capi::c::turso_database_t,
     ) -> Result<&'a Self, TursoError> {
-        if value.is_null() {
-            Err(TursoError::Misuse("got null pointer".to_string()))
-        } else {
-            Ok(&*(value as *const Self))
+        unsafe {
+            if value.is_null() {
+                Err(TursoError::Misuse("got null pointer".to_string()))
+            } else {
+                Ok(&*(value as *const Self))
+            }
         }
     }
 
@@ -1137,7 +1149,7 @@ impl TursoDatabase {
     /// # Safety
     /// value must be a pointer returned from [Self::to_capi] method
     pub unsafe fn arc_from_capi(value: *const capi::c::turso_database_t) -> Arc<Self> {
-        Arc::from_raw(value as *const Self)
+        unsafe { Arc::from_raw(value as *const Self) }
     }
 }
 
@@ -1504,10 +1516,12 @@ impl TursoConnection {
     pub unsafe fn ref_from_capi<'a>(
         value: *const capi::c::turso_connection_t,
     ) -> Result<&'a Self, TursoError> {
-        if value.is_null() {
-            Err(TursoError::Misuse("got null pointer".to_string()))
-        } else {
-            Ok(&*(value as *const Self))
+        unsafe {
+            if value.is_null() {
+                Err(TursoError::Misuse("got null pointer".to_string()))
+            } else {
+                Ok(&*(value as *const Self))
+            }
         }
     }
 
@@ -1517,7 +1531,7 @@ impl TursoConnection {
     /// # Safety
     /// value must be a pointer returned from [Self::to_capi] method
     pub unsafe fn arc_from_capi(value: *const capi::c::turso_connection_t) -> Arc<Self> {
-        Arc::from_raw(value as *const Self)
+        unsafe { Arc::from_raw(value as *const Self) }
     }
 
     /// Register a statement handle and return its ID. The statement removes
@@ -1858,10 +1872,12 @@ impl TursoStatement {
     pub unsafe fn ref_from_capi<'a>(
         value: *const capi::c::turso_statement_t,
     ) -> Result<&'a mut Self, TursoError> {
-        if value.is_null() {
-            Err(TursoError::Misuse("got null pointer".to_string()))
-        } else {
-            Ok(&mut *(value as *mut Self))
+        unsafe {
+            if value.is_null() {
+                Err(TursoError::Misuse("got null pointer".to_string()))
+            } else {
+                Ok(&mut *(value as *mut Self))
+            }
         }
     }
 
@@ -1871,19 +1887,19 @@ impl TursoStatement {
     /// # Safety
     /// value must be a pointer returned from [Self::to_capi] method
     pub unsafe fn box_from_capi(value: *const capi::c::turso_statement_t) -> Box<Self> {
-        Box::from_raw(value as *mut Self)
+        unsafe { Box::from_raw(value as *mut Self) }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{c, CApiPageCodec};
+    use super::{CApiPageCodec, c};
     use crate::{
-        rsapi::{
-            OpenFlags, TursoDatabase, TursoDatabaseConfig, TursoError, TursoStatusCode,
-            FINALIZED_ERR,
-        },
         IoBackend,
+        rsapi::{
+            FINALIZED_ERR, OpenFlags, TursoDatabase, TursoDatabaseConfig, TursoError,
+            TursoStatusCode,
+        },
     };
     use std::{
         ffi::{c_char, c_void},

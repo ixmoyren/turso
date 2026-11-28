@@ -3,36 +3,36 @@ mod dynamic;
 mod function;
 mod vtab;
 mod vtab_xconnect;
+#[cfg(all(target_os = "linux", feature = "io_uring", not(miri)))]
+use crate::UringIO;
+#[cfg(all(target_os = "windows", feature = "experimental_win_iocp", not(miri)))]
+use crate::WindowsIOCP;
 use crate::index_method::backing_btree::BackingBtreeIndexMethod;
 #[cfg(all(feature = "fts", not(target_family = "wasm")))]
-use crate::index_method::fts::{FtsIndexMethod, FTS_INDEX_METHOD_NAME};
+use crate::index_method::fts::{FTS_INDEX_METHOD_NAME, FtsIndexMethod};
 use crate::index_method::toy_vector_sparse_ivf::VectorSparseInvertedIndexMethod;
 use crate::index_method::{
     BACKING_BTREE_INDEX_METHOD_NAME, TOY_VECTOR_SPARSE_IVF_INDEX_METHOD_NAME,
 };
 use crate::namespace::NamespaceId;
 use crate::schema::{Schema, Table};
-use crate::sync::atomic::{AtomicU64, Ordering};
 use crate::sync::Mutex;
-#[cfg(all(target_os = "linux", feature = "io_uring", not(miri)))]
-use crate::UringIO;
-#[cfg(all(target_os = "windows", feature = "experimental_win_iocp", not(miri)))]
-use crate::WindowsIOCP;
+use crate::sync::atomic::{AtomicU64, Ordering};
 pub(crate) use vtab::{
-    create_virtual_table, ExtensionCursor, ExtensionTable, ModuleImplementation,
+    ExtensionCursor, ExtensionTable, ModuleImplementation, create_virtual_table,
 };
 
 use crate::{
-    function::{ExternalFunc, ReturnType},
     Connection, Database,
+    function::{ExternalFunc, ReturnType},
 };
-use crate::{vtab::VirtualTable, SymbolTable};
 #[cfg(feature = "fs")]
-use crate::{LimboError, IO};
+use crate::{IO, LimboError};
+use crate::{SymbolTable, vtab::VirtualTable};
 #[cfg(feature = "fs")]
-pub use dynamic::{add_builtin_vfs_extensions, add_vfs_module, list_vfs_modules, VfsMod};
+pub use dynamic::{VfsMod, add_builtin_vfs_extensions, add_vfs_module, list_vfs_modules};
 use std::{
-    ffi::{c_char, c_void, CStr, CString},
+    ffi::{CStr, CString, c_char, c_void},
     sync::Arc,
 };
 use turso_ext::{
@@ -87,16 +87,19 @@ pub(crate) unsafe extern "C" fn register_vtab_module(
         }
 
         if kind == VTabKind::TableValuedFunction {
-            if let Ok(vtab) = VirtualTable::function(ext_ctx.dialect.as_ref(), &name_str, syms) {
-                let table = Arc::new(Table::Virtual(vtab));
-                let mutex = &*(ext_ctx.schema as *mut Mutex<Arc<Schema>>);
-                let mut guard = mutex.lock();
-                let Ok(schema) = Schema::try_make_mut(&mut guard) else {
+            match VirtualTable::function(ext_ctx.dialect.as_ref(), &name_str, syms) {
+                Ok(vtab) => {
+                    let table = Arc::new(Table::Virtual(vtab));
+                    let mutex = &*(ext_ctx.schema as *mut Mutex<Arc<Schema>>);
+                    let mut guard = mutex.lock();
+                    let Ok(schema) = Schema::try_make_mut(&mut guard) else {
+                        return ResultCode::Error;
+                    };
+                    schema.insert_table(NamespaceId::ROOT, name_str, table);
+                }
+                _ => {
                     return ResultCode::Error;
-                };
-                schema.insert_table(NamespaceId::ROOT, name_str, table);
-            } else {
-                return ResultCode::Error;
+                }
             }
         }
     }

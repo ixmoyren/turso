@@ -1,14 +1,14 @@
 use crate::ast::{self, QualifiedName};
 use crate::dialect::{CatalogCmd, CmdContext, CreateTrigger, DropTrigger};
-use crate::namespace::is_reserved_object_name;
 use crate::namespace::NamespaceRef;
+use crate::namespace::is_reserved_object_name;
 use crate::sync::Arc;
-use crate::translate::emitter::Resolver;
 use crate::translate::ProgramBuilder;
 use crate::translate::ProgramBuilderOpts;
+use crate::translate::emitter::Resolver;
 use crate::util::{escape_sql_string_literal, normalize_ident};
 use crate::vdbe::insn::{Cookie, Insn};
-use crate::{bail_parse_error, Connection, Result};
+use crate::{Connection, Result, bail_parse_error};
 
 /// Reconstruct SQL string from CREATE TRIGGER AST
 #[allow(clippy::too_many_arguments)]

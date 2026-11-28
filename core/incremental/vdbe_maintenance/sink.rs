@@ -1,11 +1,11 @@
 use super::consolidate::ConsolidatedDelta;
-use super::stream::{synthesized_view_table, DeltaIdentity};
+use super::stream::{DeltaIdentity, synthesized_view_table};
+use crate::Result;
 use crate::sync::Arc;
 use crate::translate::collate::CollationSeq;
 use crate::turso_assert;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
-use crate::vdbe::insn::{to_u32, CmpInsFlags, InsertFlags, Insn, RegisterOrLiteral};
-use crate::Result;
+use crate::vdbe::insn::{CmpInsFlags, InsertFlags, Insn, RegisterOrLiteral, to_u32};
 
 /// Persistent materialized-view table at the root of a maintenance circuit.
 pub(super) struct ViewSink {

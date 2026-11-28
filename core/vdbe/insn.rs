@@ -9,18 +9,18 @@ pub fn to_u32(v: usize) -> u32 {
     v.try_into().expect("value exceeds u32::MAX")
 }
 
-use super::{execute, BranchOffset, CursorID, FuncCtx, InsnFunction, PageIdx};
+use super::{BranchOffset, CursorID, FuncCtx, InsnFunction, PageIdx, execute};
 use crate::ast::{ResolveType, SortOrder};
 use crate::function::AccumulatorFunc;
 use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::{
+    PreparedProgram, Value,
     schema::{BTreeTable, CheckConstraint, Column, ForeignKey, Index},
     storage::{pager::CreateBTreeFlags, wal::CheckpointMode},
     sync::{Arc, OnceLock, Weak},
     translate::{collate::CollationSeq, emitter::TransactionMode, plan::BitSet},
     types::KeyInfo,
     vdbe::affinity::Affinity,
-    PreparedProgram, Value,
 };
 use strum::EnumCount;
 use strum_macros::{EnumDiscriminants, FromRepr, VariantArray};

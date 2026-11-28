@@ -14,7 +14,7 @@ pub(crate) mod btree;
 #[cfg(feature = "test_helper")]
 pub use btree::CursorTrait;
 #[cfg(injected_yields)]
-pub use btree::{BTreeWriteYieldPoint, BTREE_WRITE_YIELD_FAMILY};
+pub use btree::{BTREE_WRITE_YIELD_FAMILY, BTreeWriteYieldPoint};
 pub(crate) mod buffer_pool;
 pub(crate) mod checksum;
 pub mod database;

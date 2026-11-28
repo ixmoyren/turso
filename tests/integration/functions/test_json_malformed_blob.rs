@@ -8,7 +8,7 @@
 //! key that is not UTF-8, where Turso returns U+FFFD.
 
 use crate::assertions::NULL;
-use crate::common::{limbo_exec_rows, limbo_exec_rows_fallible, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows, limbo_exec_rows_fallible};
 use asserting::prelude::*;
 use std::sync::Arc;
 

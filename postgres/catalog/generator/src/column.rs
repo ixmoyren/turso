@@ -6,9 +6,9 @@ use std::fmt::Display;
 use proc_macro2::{Ident, Literal, Span, TokenStream};
 use quote::quote;
 
-use crate::bki::{Catalog, Nullness, Token};
-use crate::text_out::{float4_as_f64, is_array_space, push_array, push_vector, Float4};
 use crate::SqlValue;
+use crate::bki::{Catalog, Nullness, Token};
+use crate::text_out::{Float4, float4_as_f64, is_array_space, push_array, push_vector};
 
 pub(crate) struct Field<'a> {
     pub(crate) name: &'a str,
@@ -237,7 +237,7 @@ impl ColumnKind {
             Self::Unread => {
                 return Err(format!(
                     "the generator does not read values of this type, such as \"{text}\""
-                ))
+                ));
             }
             Self::Oids => ColumnValue::Oids(
                 elements(token)?

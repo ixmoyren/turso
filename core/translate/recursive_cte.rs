@@ -2,14 +2,13 @@ use crate::alloc::TursoVecExt;
 use crate::ast::{NullsOrder, SortOrder};
 use crate::schema::{BTreeCharacteristics, BTreeTable, Index, IndexColumn, PseudoCursorType};
 use crate::sync::Arc;
-use crate::translate::collate::{first_collation, CollationSeq};
+use crate::translate::collate::{CollationSeq, first_collation};
 use crate::translate::compound_select::{
     emit_program_for_compound_select, set_select_plan_destination,
 };
 use crate::translate::emitter::{
-    init_limit,
+    Resolver, TranslateCtx, init_limit,
     select::{emit_materialized_build_inputs, emit_query},
-    Resolver, TranslateCtx,
 };
 use crate::translate::eqp::EqpDetail;
 use crate::translate::expr_context::ExprContext;
@@ -17,10 +16,10 @@ use crate::translate::plan::{
     Plan, QueryDestination, RecursiveCtePlan, RecursiveCteQueue, RecursiveCteQueueKey, SelectPlan,
 };
 use crate::translate::result_row::{emit_columns_to_destination, emit_offset};
-use crate::vdbe::builder::{CursorKey, CursorType, ProgramBuilder};
-use crate::vdbe::insn::{to_u32, Insn};
 use crate::vdbe::CursorID;
-use crate::{emit_explain, LimboError, Result};
+use crate::vdbe::builder::{CursorKey, CursorType, ProgramBuilder};
+use crate::vdbe::insn::{Insn, to_u32};
+use crate::{LimboError, Result, emit_explain};
 
 /// Emits a recursive CTE, and returns the first register of its result columns.
 ///
@@ -374,7 +373,7 @@ fn recursive_cte_result_column_collation(
             Plan::RecursiveCte(_) | Plan::Delete(_) | Plan::Update(_) => {
                 return Err(LimboError::InternalError(
                     "recursive CTE query is not a SELECT".to_string(),
-                ))
+                ));
             }
         };
         for select in selects {

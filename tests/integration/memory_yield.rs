@@ -1,19 +1,19 @@
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
-use std::sync::Arc;
-use turso_core::io::clock::MonotonicInstant;
-use turso_core::io::clock::WallClockInstant;
-use turso_core::io::Clock;
-use turso_core::io::File;
-use turso_core::io::IO;
-use turso_core::security::roles::SessionRole;
-use turso_core::vdbe::StepResult;
 use turso_core::ConnectOpts;
 use turso_core::Database;
 use turso_core::IOResult;
 use turso_core::MemoryYieldIO;
 use turso_core::OpenFlags;
 use turso_core::Result;
+use turso_core::io::Clock;
+use turso_core::io::File;
+use turso_core::io::IO;
+use turso_core::io::clock::MonotonicInstant;
+use turso_core::io::clock::WallClockInstant;
+use turso_core::security::roles::SessionRole;
+use turso_core::vdbe::StepResult;
 use turso_sqlite::SqliteDialect;
 
 struct StepGuardedIO {
@@ -234,9 +234,10 @@ fn fresh_mvcc_attach_yields_without_internal_step() {
         "MemoryYieldIO should force ATTACH through cooperative yields"
     );
     assert!(conn.get_database_id_by_name("aux").is_ok());
-    assert!(conn
-        .mv_store_for_db(conn.get_database_id_by_name("aux").unwrap())
-        .is_some());
+    assert!(
+        conn.mv_store_for_db(conn.get_database_id_by_name("aux").unwrap())
+            .is_some()
+    );
 }
 
 #[test]

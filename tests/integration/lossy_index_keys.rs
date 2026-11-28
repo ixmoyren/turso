@@ -87,8 +87,8 @@ use std::sync::Arc;
 use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use turso_core::{
-    ConnectOpts, Connection, Database, DatabaseOpts, MemoryIO, Numeric, OpenFlags, SessionRole,
-    Value, IO,
+    ConnectOpts, Connection, Database, DatabaseOpts, IO, MemoryIO, Numeric, OpenFlags, SessionRole,
+    Value,
 };
 use turso_sqlite::SqliteDialect;
 
@@ -156,8 +156,7 @@ const NEG_T: &str =
 const UPPER_LT: &str =
     "CREATE TYPE upper_lt(value text) BASE text ENCODE upper(value) OPERATOR '<'";
 const UPPER_PLAIN: &str = "CREATE TYPE upper_plain(value text) BASE text ENCODE upper(value)";
-const DECODE_VALUE_LT: &str =
-    "CREATE TYPE decode_value_lt(value text) BASE text ENCODE upper(value) DECODE value OPERATOR '<'";
+const DECODE_VALUE_LT: &str = "CREATE TYPE decode_value_lt(value text) BASE text ENCODE upper(value) DECODE value OPERATOR '<'";
 const DECODE_VALUE: &str =
     "CREATE TYPE decode_value(value text) BASE text ENCODE upper(value) DECODE value";
 
@@ -833,7 +832,9 @@ fn expectation(form: Form, ty: &TypeSpec, generated: Generated) -> Expect {
         Form::ColPk | Form::TblPk | Form::TblPkMulti | Form::FkReferenced
             if generated == Generated::Virtual =>
         {
-            Expect::RefuseExisting("generated column \"c\" cannot be part of the PRIMARY KEY".into())
+            Expect::RefuseExisting(
+                "generated column \"c\" cannot be part of the PRIMARY KEY".into(),
+            )
         }
         // No key on `c`, or a key on an expression whose value is what the
         // query sees (explicit conversions stay allowed on every type). A

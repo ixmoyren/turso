@@ -1,4 +1,4 @@
-use crate::common::{limbo_exec_rows_fallible, sqlite_exec_rows, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, limbo_exec_rows_fallible, sqlite_exec_rows};
 use asserting::prelude::*;
 use turso_core::LimboError;
 
@@ -32,9 +32,9 @@ fn sum_errors_on_integer_overflow(tmp_db: TempDatabase) {
         .expect_err("SUM should report integer overflow");
     assert!(matches!(err, LimboError::IntegerOverflow));
 
-    use rusqlite::ffi::Error as FfiError;
     use rusqlite::Error::SqliteFailure;
     use rusqlite::ErrorCode;
+    use rusqlite::ffi::Error as FfiError;
 
     let mut stmt = sqlite_conn
         .prepare("SELECT sum(a) FROM t")

@@ -3,7 +3,7 @@ use std::{
     sync::{Arc, Mutex, MutexGuard},
 };
 
-use turso_sdk_kit::rsapi::{turso_slice_from_bytes, turso_slice_null, TursoError};
+use turso_sdk_kit::rsapi::{TursoError, turso_slice_from_bytes, turso_slice_null};
 
 use crate::capi::c::{self};
 
@@ -248,10 +248,12 @@ impl<TBytes: AsRef<[u8]>> SyncEngineIoQueueItem<TBytes> {
     pub unsafe fn ref_from_capi<'a>(
         value: *const c::turso_sync_io_item_t,
     ) -> Result<&'a Self, TursoError> {
-        if value.is_null() {
-            Err(TursoError::Misuse("got null pointer".to_string()))
-        } else {
-            Ok(&*(value as *const Self))
+        unsafe {
+            if value.is_null() {
+                Err(TursoError::Misuse("got null pointer".to_string()))
+            } else {
+                Ok(&*(value as *const Self))
+            }
         }
     }
     /// helper method to restore [SyncEngineIoQueueItem] instance from C raw container
@@ -260,7 +262,7 @@ impl<TBytes: AsRef<[u8]>> SyncEngineIoQueueItem<TBytes> {
     /// # Safety
     /// value must be a pointer returned from [Self::to_capi] method
     pub unsafe fn box_from_capi(value: *const c::turso_sync_io_item_t) -> Box<Self> {
-        Box::from_raw(value as *mut Self)
+        unsafe { Box::from_raw(value as *mut Self) }
     }
 }
 

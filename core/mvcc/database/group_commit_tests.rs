@@ -1,5 +1,5 @@
-use crate::mvcc::database::{CommitCoordinator, GroupWork, LogRecord};
 use crate::SyncMode;
+use crate::mvcc::database::{CommitCoordinator, GroupWork, LogRecord};
 
 fn empty_record(end_ts: u64) -> LogRecord {
     LogRecord::empty(end_ts, crate::alloc::DynAllocator::default())

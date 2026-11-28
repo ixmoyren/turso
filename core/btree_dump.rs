@@ -7,7 +7,7 @@ use crate::storage::pager::Pager;
 use crate::sync::Arc;
 use crate::sync::RwLock;
 use crate::util::IOExt;
-use crate::vtab::{column_definition, InternalVirtualTable, InternalVirtualTableCursor};
+use crate::vtab::{InternalVirtualTable, InternalVirtualTableCursor, column_definition};
 use crate::{Connection, Result, Value};
 use turso_ext::{
     ConstraintInfo, ConstraintOp, ConstraintUsage, IndexInfo, OrderByInfo, ResultCode,

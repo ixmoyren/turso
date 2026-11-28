@@ -1,11 +1,11 @@
 use super::alter_table::{column_names, schema_with_a_table_t_in_two_namespaces, select};
 use super::common::{ExecRows, TempDatabase};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use turso_core::namespace::NamespaceId;
-use turso_core::schema::view::{extract_view_columns, referenced_tables};
+use std::sync::atomic::{AtomicBool, Ordering};
 use turso_core::ConnectOpts;
 use turso_core::SessionRole;
+use turso_core::namespace::NamespaceId;
+use turso_core::schema::view::{extract_view_columns, referenced_tables};
 
 #[test]
 fn concurrent_view_expansion_is_not_spuriously_circular() {

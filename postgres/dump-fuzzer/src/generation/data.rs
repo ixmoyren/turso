@@ -1,7 +1,7 @@
 use super::model::*;
 use hegel::{
-    generators::{self as gs, Generator, PrintableGenerator},
     TestCase,
+    generators::{self as gs, Generator, PrintableGenerator},
 };
 
 #[hegel::composite]

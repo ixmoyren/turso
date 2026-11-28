@@ -1,6 +1,6 @@
 use std::{fmt, ptr::NonNull, sync::OnceLock};
 
-use super::{api, AllocError, Layout, TursoAllocator};
+use super::{AllocError, Layout, TursoAllocator, api};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SetAllocatorError {

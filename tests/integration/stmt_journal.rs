@@ -3,8 +3,8 @@
 ///
 /// These tests mirror SQLite's usesStmtJournal = isMultiWrite && mayAbort (vdbeaux.c:2685).
 use crate::common::TempDatabase;
-use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 /// Returns true if the statement will need a statement subtransaction
 /// if the statement is part of an interactive transaction.

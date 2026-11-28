@@ -1,10 +1,10 @@
+use crate::ThreadRng;
 use crate::opts::TxMode;
 use crate::sql_logging::SqlLogger;
-use crate::ThreadRng;
 use turso::{Builder, Connection, IntoParams, Row, Rows};
+use turso_stress::ThreadId;
 use turso_stress::sync::Arc;
 use turso_stress::sync::AsyncMutex as Mutex;
-use turso_stress::ThreadId;
 
 /// A wrapper around `Database` that simplifies dropping the db.
 pub struct StressDb {

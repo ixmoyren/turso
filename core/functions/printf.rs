@@ -1,12 +1,12 @@
 use std::fmt::Write;
-use std::iter::{repeat_n, Peekable};
+use std::iter::{Peekable, repeat_n};
 use std::str;
 use std::str::Chars;
 
-use crate::numeric::{format_float, str_to_i64, Numeric};
+use crate::numeric::{Numeric, format_float, str_to_i64};
 use crate::types::Value;
-use crate::vdbe::value::sqlite_text_prefix;
 use crate::vdbe::Register;
+use crate::vdbe::value::sqlite_text_prefix;
 
 #[derive(Default, Clone)]
 struct FormatFlags {
@@ -75,11 +75,7 @@ fn parse_number(chars: &mut Peekable<Chars>) -> Option<usize> {
             break;
         }
     }
-    if found {
-        Some(n)
-    } else {
-        None
-    }
+    if found { Some(n) } else { None }
 }
 
 /// Maximum width/precision to prevent OOM from adversarial format strings.

@@ -1,7 +1,8 @@
 use crate::namespace::NamespaceId;
 use crate::types::IOResultOr;
-use std::sync::{atomic::Ordering, Arc};
+use std::sync::{Arc, atomic::Ordering};
 
+use crate::Result;
 use crate::error::LimboError;
 use crate::io::{Buffer, Completion, CompletionGroup, WriteBatch as IOWriteBatch};
 use crate::schema::{BTreeTable, Schema, SequencesByNamespace, TypeDef};
@@ -13,7 +14,6 @@ use crate::storage::sqlite3_ondisk::{
 use crate::types::{IOCompletions, IOResult};
 use crate::util::IOExt;
 use crate::vdbe::Row;
-use crate::Result;
 use crate::{
     ConnectOpts, Connection, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, MvStore,
     OpenFlags, SyncMode,
@@ -390,15 +390,18 @@ fn finalize_vacuum_target_header(
     target_conn: &Arc<Connection>,
     header_meta: &VacuumDbHeaderMeta,
 ) -> crate::types::IOResultOr<()> {
-    if let Some(mv_store) = target_conn.mv_store_for_db(crate::MAIN_DB_ID) {
-        let tx_id = target_conn.get_mv_tx_id_for_db(crate::MAIN_DB_ID);
-        mv_store.with_header_mut(|header| header_meta.apply_to(header), tx_id.as_ref())?;
-    } else {
-        let pager = target_conn.pager.load();
-        if let crate::IOResult::IO(io) =
-            pager.with_header_mut(|header| header_meta.apply_to(header))?
-        {
-            return Ok(crate::IOResult::IO(io));
+    match target_conn.mv_store_for_db(crate::MAIN_DB_ID) {
+        Some(mv_store) => {
+            let tx_id = target_conn.get_mv_tx_id_for_db(crate::MAIN_DB_ID);
+            mv_store.with_header_mut(|header| header_meta.apply_to(header), tx_id.as_ref())?;
+        }
+        _ => {
+            let pager = target_conn.pager.load();
+            if let crate::IOResult::IO(io) =
+                pager.with_header_mut(|header| header_meta.apply_to(header))?
+            {
+                return Ok(crate::IOResult::IO(io));
+            }
         }
     }
     set_schema_version_from_header_cookie(target_conn, header_meta.schema_cookie)?;
@@ -1364,15 +1367,14 @@ pub(crate) fn build_copy_sql(
 
     let select_sql =
         format!("SELECT {select_cols} FROM \"{escaped_schema_name}\".\"{escaped_table_name}\"");
-    let insert_sql =
-        match target_schema_name {
-            Some(schema) => format!(
-                "INSERT INTO \"{schema}\".\"{escaped_table_name}\" ({insert_cols}) VALUES ({placeholders})"
-            ),
-            None => format!(
-                "INSERT INTO \"{escaped_table_name}\" ({insert_cols}) VALUES ({placeholders})"
-            ),
-        };
+    let insert_sql = match target_schema_name {
+        Some(schema) => format!(
+            "INSERT INTO \"{schema}\".\"{escaped_table_name}\" ({insert_cols}) VALUES ({placeholders})"
+        ),
+        None => {
+            format!("INSERT INTO \"{escaped_table_name}\" ({insert_cols}) VALUES ({placeholders})")
+        }
+    };
 
     Ok((select_sql, insert_sql))
 }
@@ -2621,12 +2623,12 @@ mod tests {
     use crate::schema::Schema;
     use crate::security::roles::SessionRole;
     use crate::storage::encryption::{CipherMode, EncryptionKey};
-    use crate::storage::pager::test_writes::{commit_new_pages, commit_write_tx};
     use crate::storage::pager::Page;
+    use crate::storage::pager::test_writes::{commit_new_pages, commit_write_tx};
     use crate::util::IOExt;
     use crate::{
-        Buffer, Clock, Completion, ConnectOpts, DatabaseOpts, File, MemoryIO, MonotonicInstant,
-        OpenFlags, WallClockInstant, IO,
+        Buffer, Clock, Completion, ConnectOpts, DatabaseOpts, File, IO, MemoryIO, MonotonicInstant,
+        OpenFlags, WallClockInstant,
     };
     use std::sync::atomic::{AtomicUsize, Ordering as StdOrdering};
 

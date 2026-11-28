@@ -6,17 +6,16 @@ use crate::namespace::NamespaceRef;
 use crate::schema::{EXPR_INDEX_SENTINEL, ROWID_SENTINEL};
 use crate::security::policy::Command;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{bind_and_rewrite_expr, BindingBehavior};
+use crate::translate::expr::{BindingBehavior, bind_and_rewrite_expr};
 use crate::translate::expression_index::expression_index_column_usage;
 use crate::translate::plan::{ColumnMask, Operation};
 use crate::translate::planner::ROWID_STRS;
 use crate::translate::{roles, row_security};
 use crate::{
-    bail_parse_error,
+    CaptureDataChangesExt, Connection, bail_parse_error,
     schema::Table,
     util::normalize_ident,
     vdbe::builder::{ProgramBuilder, ProgramBuilderOpts},
-    CaptureDataChangesExt, Connection,
 };
 
 use super::emitter::emit_program;

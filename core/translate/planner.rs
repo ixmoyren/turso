@@ -6,11 +6,11 @@ use super::plan::NamedWindowBound;
 use super::{
     expr::{walk_expr, walk_expr_mut},
     plan::{
-        alias_or_stored_name, left_using_column_sources, merge_columns, query_output_columns,
-        resolve_unqualified_column, Aggregate, ColumnUsedMask, Distinctness, EvalAt,
-        IterationDirection, JoinInfo, JoinOrderMember, JoinOrigin, JoinType as PlanJoinType,
-        JoinedTable, Operation, OuterQueryReference, Plan, QueryDestination, ResolvedColumn,
-        ResultSetColumn, Scan, TableReferences, WhereTerm, WhereTermOrigin,
+        Aggregate, ColumnUsedMask, Distinctness, EvalAt, IterationDirection, JoinInfo,
+        JoinOrderMember, JoinOrigin, JoinType as PlanJoinType, JoinedTable, Operation,
+        OuterQueryReference, Plan, QueryDestination, ResolvedColumn, ResultSetColumn, Scan,
+        TableReferences, WhereTerm, WhereTermOrigin, alias_or_stored_name,
+        left_using_column_sources, merge_columns, query_output_columns, resolve_unqualified_column,
     },
     select::{prepare_select_plan, prepare_select_plan_from_arms},
 };
@@ -25,15 +25,15 @@ use crate::translate::plan::BitSet;
 use crate::translate::{
     emitter::Resolver,
     expr::{
-        expr_contains_function_that_changes_within_statement,
-        expr_contains_nondeterministic_scalar_function, expr_vector_size, BindingBehavior,
-        WalkControl,
+        BindingBehavior, WalkControl, expr_contains_function_that_changes_within_statement,
+        expr_contains_nondeterministic_scalar_function, expr_vector_size,
     },
     plan::{NonFromClauseSubquery, SubqueryState},
     subquery::outer_query_refs_for_correlated_subquery,
 };
 use crate::translate::{roles, row_security};
 use crate::{
+    Result,
     ast::Limit,
     function::Func,
     incremental::view::IncrementalView,
@@ -43,7 +43,6 @@ use crate::{
     },
     util::{exprs_are_equivalent, normalize_ident},
     vtab::VirtualTableType,
-    Result,
 };
 use crate::{
     function::{AccumulatorFunc, AggFunc, WindowFunc},
@@ -761,39 +760,42 @@ pub fn resolve_window_and_aggregate_functions(
                         }
                     }
                     None => {
-                        if let Some(f) = resolver
+                        match resolver
                             .catalog
                             .symbol_table
                             .resolve_function(name.as_str(), 0)
                         {
-                            let func = AggFunc::External(f.func.clone().into());
-                            if f.func.is_aggregate() {
-                                if let Some(over_clause) = filter_over.over_clause.as_ref() {
-                                    link_with_window(
-                                        windows.as_deref_mut(),
-                                        named_windows,
-                                        resolver,
-                                        expr,
-                                        AccumulatorFunc::Agg(func),
-                                        over_clause,
-                                        filter_over.filter_clause.as_deref(),
-                                        Distinctness::NonDistinct,
-                                    )?;
-                                } else {
-                                    add_aggregate_if_not_exists(
-                                        aggs,
-                                        expr,
-                                        &[],
-                                        Distinctness::NonDistinct,
-                                        func,
-                                        filter_over.filter_clause.as_deref().cloned(),
-                                    )?;
-                                    contains_aggregates = true;
+                            Some(f) => {
+                                let func = AggFunc::External(f.func.clone().into());
+                                if f.func.is_aggregate() {
+                                    if let Some(over_clause) = filter_over.over_clause.as_ref() {
+                                        link_with_window(
+                                            windows.as_deref_mut(),
+                                            named_windows,
+                                            resolver,
+                                            expr,
+                                            AccumulatorFunc::Agg(func),
+                                            over_clause,
+                                            filter_over.filter_clause.as_deref(),
+                                            Distinctness::NonDistinct,
+                                        )?;
+                                    } else {
+                                        add_aggregate_if_not_exists(
+                                            aggs,
+                                            expr,
+                                            &[],
+                                            Distinctness::NonDistinct,
+                                            func,
+                                            filter_over.filter_clause.as_deref().cloned(),
+                                        )?;
+                                        contains_aggregates = true;
+                                    }
+                                    return Ok(WalkControl::SkipChildren);
                                 }
-                                return Ok(WalkControl::SkipChildren);
                             }
-                        } else {
-                            crate::bail_parse_error!("no such function: {}", name.as_str());
+                            _ => {
+                                crate::bail_parse_error!("no such function: {}", name.as_str());
+                            }
                         }
                     }
                 }

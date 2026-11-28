@@ -242,21 +242,21 @@ use crate::sync::RwLock;
 use crate::turso_assert;
 use crate::types::IOResultOr;
 use crate::{
+    Buffer, Completion, CompletionError, LimboError, Result,
     alloc::{ConcurrentAllocator, TursoAllocator},
-    io::{start_in_group, CompletionGroup, ReadComplete},
+    io::{CompletionGroup, ReadComplete, start_in_group},
     io_yield_one,
     mvcc::database::{LogRecord, MVTableId, Row, RowID, RowKey, RowVersion, SortableIndexKey},
     return_if_io,
     storage::sqlite3_ondisk::{
-        read_varint, read_varint_partial, varint_len, write_varint, DatabaseHeader,
+        DatabaseHeader, read_varint, read_varint_partial, varint_len, write_varint,
     },
     types::{IOCompletions, IOResult, IndexInfo},
     util::IOExt as _,
-    Buffer, Completion, CompletionError, LimboError, Result,
 };
 
-use crate::storage::encryption::EncryptionContext;
 use crate::File;
+use crate::storage::encryption::EncryptionContext;
 
 #[cfg(feature = "conn_raw_api")]
 pub mod frame_codec;
@@ -264,12 +264,12 @@ mod serializer;
 use serializer::EncryptedPayload;
 #[cfg(feature = "conn_raw_api")]
 use serializer::{
-    extension_record_len, ExtensionRecord, PortableChangePayload, PortableEndOffsetCtx,
+    ExtensionRecord, PortableChangePayload, PortableEndOffsetCtx, extension_record_len,
 };
-pub(crate) use serializer::{log_write, LogBufferWrite, LogChunkStream, LogSerializer};
+pub(crate) use serializer::{LogBufferWrite, LogChunkStream, LogSerializer, log_write};
 #[cfg(feature = "conn_raw_api")]
 pub(crate) use serializer::{
-    ProtoKey, ProtoSint64, ProtoVarint, PROTO_WIRE_LENGTH_DELIMITED, PROTO_WIRE_VARINT,
+    PROTO_WIRE_LENGTH_DELIMITED, PROTO_WIRE_VARINT, ProtoKey, ProtoSint64, ProtoVarint,
 };
 
 /// Logical log size in bytes at which a committing transaction will trigger a checkpoint.
@@ -972,7 +972,11 @@ impl LogicalLog {
         self.frame_and_pwrite_tx(tx, false, on_serialization_complete)
     }
 
-    #[aristo::intent("the in-memory log offset advances only after the corresponding frame pwrite has completed durably", id = "aristos:logical_log_inmemory_offset_advances_after_durable_write", verify = "full")]
+    #[aristo::intent(
+        "the in-memory log offset advances only after the corresponding frame pwrite has completed durably",
+        id = "aristos:logical_log_inmemory_offset_advances_after_durable_write",
+        verify = "full"
+    )]
     pub fn advance_offset_after_success(&mut self, bytes: u64) {
         self.offset = self
             .offset
@@ -1071,7 +1075,11 @@ impl LogicalLog {
         self.write_header_and_publish_on_success(header, None)
     }
 
-    #[aristo::intent("the running CRC of the log is reseeded only after the truncate operation has completed durably", id = "aristos:logical_log_truncate_crc_reseed_after_completion", verify = "full")]
+    #[aristo::intent(
+        "the running CRC of the log is reseeded only after the truncate operation has completed durably",
+        id = "aristos:logical_log_truncate_crc_reseed_after_completion",
+        verify = "full"
+    )]
     fn truncate_to_zero(&mut self) -> Result<Completion> {
         // The truncate supersedes a header write still in flight.
         self.pending_header_change = None;
@@ -1166,7 +1174,11 @@ impl LogicalLog {
     /// operation leaves the log state as it was, so no later frame is chained
     /// against a header or offset the file does not have. An operation still
     /// in flight stays pending.
-    #[aristo::intent("the in-memory log header is published only after the on-disk header pwrite has completed durably", id = "aristos:logical_log_header_publish_after_fsync", verify = "full")]
+    #[aristo::intent(
+        "the in-memory log header is published only after the on-disk header pwrite has completed durably",
+        id = "aristos:logical_log_header_publish_after_fsync",
+        verify = "full"
+    )]
     pub fn publish_finished_header_change(&mut self) {
         let Some(pending) = self.pending_header_change.take() else {
             return;
@@ -3981,30 +3993,30 @@ mod tests {
     use std::sync::Once;
 
     use quickcheck_macros::quickcheck;
-    use rand::{random_range, rng, Rng, RngExt};
-    use rand_chacha::{rand_core::SeedableRng, ChaCha8Rng};
+    use rand::{Rng, RngExt, random_range, rng};
+    use rand_chacha::{ChaCha8Rng, rand_core::SeedableRng};
 
     use crate::io::MemoryIO;
     use crate::sync::Arc;
     use crate::{
+        Buffer, Completion, SharedBufferData, Value,
         mvcc::database::{
-            tests::generate_simple_string_row, MVTableId, Row, RowID, RowKey, SortableIndexKey,
+            MVTableId, Row, RowID, RowKey, SortableIndexKey, tests::generate_simple_string_row,
         },
         storage::sqlite3_ondisk::{
-            read_varint, read_varint_partial, varint_len, write_varint, DatabaseHeader,
+            DatabaseHeader, read_varint, read_varint_partial, varint_len, write_varint,
         },
         types::{ImmutableRecord, IndexInfo, Text},
-        Buffer, Completion, SharedBufferData, Value,
     };
 
     use super::{
-        build_encrypted_chunk_aad, derive_initial_crc, encrypted_chunk_blob_size,
-        encrypted_chunk_plaintext_len, encrypted_payload_blob_size, encrypted_payload_chunk_count,
-        HeaderReadResult, LogHeader, LogSerializer, LogTxFrameInfo, LogicalLog, ParseResult,
-        ParsedOp, StreamingLogicalLogReader, ENCRYPTED_CHUNK_AAD_SIZE,
-        ENCRYPTED_PAYLOAD_CHUNK_SIZE, END_MAGIC, EXT_FRAME_MAGIC, FRAME_MAGIC, LOG_HDR_CRC_START,
-        LOG_HDR_RESERVED_START, LOG_HDR_SIZE, LOG_VERSION, LOG_VERSION_V2, TX_EXT_HEADER_SIZE,
-        TX_HEADER_SIZE, TX_HEADER_SIZE_V2, TX_TRAILER_SIZE,
+        ENCRYPTED_CHUNK_AAD_SIZE, ENCRYPTED_PAYLOAD_CHUNK_SIZE, END_MAGIC, EXT_FRAME_MAGIC,
+        FRAME_MAGIC, HeaderReadResult, LOG_HDR_CRC_START, LOG_HDR_RESERVED_START, LOG_HDR_SIZE,
+        LOG_VERSION, LOG_VERSION_V2, LogHeader, LogSerializer, LogTxFrameInfo, LogicalLog,
+        ParseResult, ParsedOp, StreamingLogicalLogReader, TX_EXT_HEADER_SIZE, TX_HEADER_SIZE,
+        TX_HEADER_SIZE_V2, TX_TRAILER_SIZE, build_encrypted_chunk_aad, derive_initial_crc,
+        encrypted_chunk_blob_size, encrypted_chunk_plaintext_len, encrypted_payload_blob_size,
+        encrypted_payload_chunk_count,
     };
     #[cfg(feature = "conn_raw_api")]
     use super::{EXTENSION_RECORD_HEADER_SIZE, EXTENSION_TYPE_PORTABLE_CHANGES, OP_UPSERT_TABLE};
@@ -6280,27 +6292,31 @@ mod tests {
         let frame = &stored[LOG_HDR_SIZE..];
         let mut output = Vec::new();
         for length in [0, 3, 23, 39, 40, 32768, frame.len() - 1] {
-            assert!(validate_frame_into(
+            assert!(
+                validate_frame_into(
+                    &header,
+                    56,
+                    &frame[..length],
+                    header.initial_crc(),
+                    Some(&crypto),
+                    &mut output
+                )
+                .is_err()
+            );
+        }
+        let mut corrupt = frame.to_vec();
+        corrupt[TX_EXT_HEADER_SIZE] ^= 1;
+        assert!(
+            validate_frame_into(
                 &header,
                 56,
-                &frame[..length],
+                &corrupt,
                 header.initial_crc(),
                 Some(&crypto),
                 &mut output
             )
-            .is_err());
-        }
-        let mut corrupt = frame.to_vec();
-        corrupt[TX_EXT_HEADER_SIZE] ^= 1;
-        assert!(validate_frame_into(
-            &header,
-            56,
-            &corrupt,
-            header.initial_crc(),
-            Some(&crypto),
-            &mut output
-        )
-        .is_err());
+            .is_err()
+        );
         let trailer = corrupt.len() - TX_TRAILER_SIZE;
         let crc = crc32c::crc32c_append(header.initial_crc(), &corrupt[..trailer]);
         corrupt[trailer..trailer + 4].copy_from_slice(&crc.to_le_bytes());
@@ -6315,30 +6331,34 @@ mod tests {
         .expect_err("recomputed CRC must not bypass authentication");
         assert!(error.to_string().contains("authentication"));
         assert!(output.is_empty());
-        assert!(validate_frame_into(
-            &header,
-            56,
-            frame,
-            header.initial_crc(),
-            Some(&wrong_key_enc_ctx()),
-            &mut output
-        )
-        .is_err());
+        assert!(
+            validate_frame_into(
+                &header,
+                56,
+                frame,
+                header.initial_crc(),
+                Some(&wrong_key_enc_ctx()),
+                &mut output
+            )
+            .is_err()
+        );
         let mut other_header = stored[..LOG_HDR_SIZE].to_vec();
         other_header[8] ^= 1;
         other_header[52..].fill(0);
         let crc = crc32c::crc32c(&other_header);
         other_header[52..].copy_from_slice(&crc.to_le_bytes());
         let other_header = validate_log_header(&other_header).expect("valid different salt");
-        assert!(validate_frame_into(
-            &other_header,
-            56,
-            frame,
-            header.initial_crc(),
-            Some(&crypto),
-            &mut output
-        )
-        .is_err());
+        assert!(
+            validate_frame_into(
+                &other_header,
+                56,
+                frame,
+                header.initial_crc(),
+                Some(&crypto),
+                &mut output
+            )
+            .is_err()
+        );
         let mut overflow = frame[..TX_EXT_HEADER_SIZE].to_vec();
         overflow[4..12].copy_from_slice(&u64::MAX.to_le_bytes());
         assert!(inspect_frame_prefix(&overflow, Some(&crypto)).is_err());
@@ -7523,10 +7543,11 @@ mod tests {
             .unwrap()
             .unwrap();
         io.wait_for_completion(c).unwrap();
-        assert!(log
-            .upgrade_header_for_log_tx(&portable_tx)
-            .unwrap()
-            .is_none());
+        assert!(
+            log.upgrade_header_for_log_tx(&portable_tx)
+                .unwrap()
+                .is_none()
+        );
         let c = log.log_tx(portable_tx).unwrap();
         io.wait_for_completion(c).unwrap();
 
@@ -7597,10 +7618,11 @@ mod tests {
             .unwrap()
             .unwrap();
         io.wait_for_completion(c).unwrap();
-        assert!(log
-            .upgrade_header_for_log_tx(&portable_tx)
-            .unwrap()
-            .is_none());
+        assert!(
+            log.upgrade_header_for_log_tx(&portable_tx)
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(log.header().unwrap().version, LOG_VERSION);
 
         let bytes = read_file_bytes(inner, &io);
@@ -7895,10 +7917,11 @@ mod tests {
         assert!(!second.payload.is_empty());
         assert_eq!(second.end_offset, reader.last_valid_offset() as u64);
 
-        assert!(io
-            .block(|| reader.next_portable_change_frame())
-            .unwrap()
-            .is_none());
+        assert!(
+            io.block(|| reader.next_portable_change_frame())
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[cfg(feature = "conn_raw_api")]
@@ -7977,10 +8000,11 @@ mod tests {
         let mut reader = StreamingLogicalLogReader::new(file, None);
         reader.read_header(&io).unwrap();
         assert_eq!(reader.last_valid_offset(), LOG_HDR_SIZE);
-        assert!(io
-            .block(|| reader.next_portable_change_frame())
-            .unwrap()
-            .is_none());
+        assert!(
+            io.block(|| reader.next_portable_change_frame())
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(reader.last_valid_offset(), LOG_HDR_SIZE);
     }
 

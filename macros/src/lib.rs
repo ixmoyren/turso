@@ -92,14 +92,14 @@ mod assert;
 mod trace_stack_impl;
 
 use assert::{
+    BooleanGuidanceInput, ComparisonAssertInput, ConditionAssertInput, MessageAssertInput,
     comparison_auto_message, details_debug_check, details_format_args, details_json,
-    expr_to_lit_str, BooleanGuidanceInput, ComparisonAssertInput, ConditionAssertInput,
-    MessageAssertInput,
+    expr_to_lit_str,
 };
-use proc_macro::{token_stream::IntoIter, Group, TokenStream, TokenTree};
+use proc_macro::{Group, TokenStream, TokenTree, token_stream::IntoIter};
 use quote::quote;
 use std::collections::HashMap;
-use syn::{parse_macro_input, LitStr};
+use syn::{LitStr, parse_macro_input};
 
 /// Generate a runtime check that panics if `ANTITHESIS_OUTPUT_DIR` is not set.
 /// Uses `std::sync::Once` so the actual env var lookup only happens once per call site.
@@ -1700,10 +1700,9 @@ pub fn turso_assert_sometimes_less_than_or_equal(input: TokenStream) -> TokenStr
 
 fn get_caller_file(input: &TokenStream) -> String {
     let mut iter = input.clone().into_iter();
-    if let Some(first_token) = iter.next() {
-        first_token.span().start().file()
-    } else {
-        "unknown".to_string()
+    match iter.next() {
+        Some(first_token) => first_token.span().start().file(),
+        _ => "unknown".to_string(),
     }
 }
 

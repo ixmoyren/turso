@@ -2,12 +2,12 @@ use crate::ast::{Expr, Operator, TableInternalId, UnaryOperator};
 use crate::{turso_assert, turso_assert_greater_than};
 
 use crate::{
+    Result,
     translate::{
         expr::{unwrap_parens, unwrap_parens_owned},
         plan::WhereTerm,
     },
     util::exprs_are_equivalent,
-    Result,
 };
 
 use super::AvailableIndexes;
@@ -403,15 +403,15 @@ mod tests {
 
         // Create (a = 1 AND x = 1 AND b = 1) OR (a = 1 AND y = 1 AND b = 1)
         let or_expr = Expr::Binary(
-            Box::new(ast::Expr::Parenthesized(vec![rebuild_and_expr_from_list(
-                vec![a_expr.clone(), x_expr.clone(), b_expr.clone()],
-            )
-            .into()])),
+            Box::new(ast::Expr::Parenthesized(vec![
+                rebuild_and_expr_from_list(vec![a_expr.clone(), x_expr.clone(), b_expr.clone()])
+                    .into(),
+            ])),
             Operator::Or,
-            Box::new(ast::Expr::Parenthesized(vec![rebuild_and_expr_from_list(
-                vec![a_expr.clone(), y_expr.clone(), b_expr.clone()],
-            )
-            .into()])),
+            Box::new(ast::Expr::Parenthesized(vec![
+                rebuild_and_expr_from_list(vec![a_expr.clone(), y_expr.clone(), b_expr.clone()])
+                    .into(),
+            ])),
         );
 
         let mut where_clause = vec![WhereTerm {
@@ -499,21 +499,18 @@ mod tests {
         // Create (a = 1 AND x = 1) OR (a = 1 AND y = 1) OR (a = 1 AND z = 1)
         let or_expr = Expr::Binary(
             Box::new(Expr::Binary(
-                Box::new(ast::Expr::Parenthesized(vec![rebuild_and_expr_from_list(
-                    vec![a_expr.clone(), x_expr.clone()],
-                )
-                .into()])),
+                Box::new(ast::Expr::Parenthesized(vec![
+                    rebuild_and_expr_from_list(vec![a_expr.clone(), x_expr.clone()]).into(),
+                ])),
                 Operator::Or,
-                Box::new(ast::Expr::Parenthesized(vec![rebuild_and_expr_from_list(
-                    vec![a_expr.clone(), y_expr.clone()],
-                )
-                .into()])),
+                Box::new(ast::Expr::Parenthesized(vec![
+                    rebuild_and_expr_from_list(vec![a_expr.clone(), y_expr.clone()]).into(),
+                ])),
             )),
             Operator::Or,
-            Box::new(ast::Expr::Parenthesized(vec![rebuild_and_expr_from_list(
-                vec![a_expr.clone(), z_expr.clone()],
-            )
-            .into()])),
+            Box::new(ast::Expr::Parenthesized(vec![
+                rebuild_and_expr_from_list(vec![a_expr.clone(), z_expr.clone()]).into(),
+            ])),
         );
 
         let mut where_clause = vec![WhereTerm {
@@ -638,15 +635,13 @@ mod tests {
         );
 
         let or_expr = Expr::Binary(
-            Box::new(ast::Expr::Parenthesized(vec![rebuild_and_expr_from_list(
-                vec![a_expr.clone(), x_expr.clone()],
-            )
-            .into()])),
+            Box::new(ast::Expr::Parenthesized(vec![
+                rebuild_and_expr_from_list(vec![a_expr.clone(), x_expr.clone()]).into(),
+            ])),
             Operator::Or,
-            Box::new(ast::Expr::Parenthesized(vec![rebuild_and_expr_from_list(
-                vec![a_expr.clone(), y_expr.clone()],
-            )
-            .into()])),
+            Box::new(ast::Expr::Parenthesized(vec![
+                rebuild_and_expr_from_list(vec![a_expr.clone(), y_expr.clone()]).into(),
+            ])),
         );
 
         let mut where_clause = vec![WhereTerm {
@@ -851,9 +846,11 @@ mod tests {
         assert!(!where_clause
             .iter()
             .any(|term| matches!(&term.expr, Expr::InList { lhs, .. } if matches!(lhs.as_ref(), Expr::Column { column: 0, .. }))));
-        assert!(where_clause
-            .iter()
-            .any(|term| { exprs_are_equivalent(&term.expr, &column_in_literals(1, &["2", "1"])) }));
+        assert!(
+            where_clause.iter().any(|term| {
+                exprs_are_equivalent(&term.expr, &column_in_literals(1, &["2", "1"]))
+            })
+        );
         Ok(())
     }
 

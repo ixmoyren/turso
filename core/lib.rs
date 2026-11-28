@@ -105,14 +105,14 @@ pub use functions::datetime_input::exec_temporal_encode;
 /// The printf engine backing the SQL printf()/format() functions, also used
 /// by the C API's sqlite3_mprintf/sqlite3_snprintf so both share one
 /// formatting implementation.
-pub use functions::printf::{exec_printf_values, printf_c_arg_plan, PrintfCArg};
+pub use functions::printf::{PrintfCArg, exec_printf_values, printf_c_arg_plan};
 
 use crate::ast::Cmd;
 use crate::{
     busy::{BusyHandler, BusyHandlerCallback},
     index_method::IndexMethod,
     schema::Trigger,
-    sync::{atomic::AtomicBool, Arc, RwLock},
+    sync::{Arc, RwLock, atomic::AtomicBool},
     vdbe::metrics::ConnectionMetrics,
 };
 pub use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -129,28 +129,28 @@ use turso_macros::AtomicEnum;
 
 pub use crate::ast::EqpFormat;
 pub use cdc::{
-    CaptureDataChangesExt, CaptureDataChangesInfo, CaptureDataChangesMode, CdcVersion,
-    CDC_VERSION_CURRENT,
+    CDC_VERSION_CURRENT, CaptureDataChangesExt, CaptureDataChangesInfo, CaptureDataChangesMode,
+    CdcVersion,
 };
 #[cfg(feature = "simulator")]
 pub use connection::SubqueryUnnestingMode;
-pub use connection::{
-    resolve_ext_path, Connection, ReparseSchemaState, Row, StepResult, StorageStats,
-    StorageStatsRead, SymbolTable,
-};
 pub(crate) use connection::{AtomicTransactionState, TransactionState};
+pub use connection::{
+    Connection, ReparseSchemaState, Row, StepResult, StorageStats, StorageStatsRead, SymbolTable,
+    resolve_ext_path,
+};
 pub use connection_hooks::{ConnectionHooks, SavepointMemo};
 pub use database::is_memory_like;
-#[cfg(feature = "simulator")]
-pub use database::{clear_database_registry, SharedWalTestingSnapshot};
 pub use database::{
     ConnectAsyncState, ConnectOpts, Database, DatabaseAllocators, DatabaseOpts, EncryptionOpts,
     OpenDbAsyncPhase, OpenDbAsyncState, OpenOptions, SharedWalCoordinationOpenTelemetryMode,
     SharedWalOpenTelemetry,
 };
-pub(crate) use database::{DatabaseCatalog, InitState};
 #[cfg(test)]
-pub(crate) use database::{DatabaseKey, RegistryEntry, DATABASE_MANAGER};
+pub(crate) use database::{DATABASE_MANAGER, DatabaseKey, RegistryEntry};
+pub(crate) use database::{DatabaseCatalog, InitState};
+#[cfg(feature = "simulator")]
+pub use database::{SharedWalTestingSnapshot, clear_database_registry};
 pub use dialect::{
     AccessStatement, AddColumn, AlterColumn, AutomaticIndex, Catalog, CatalogApply, CatalogCmd,
     CmdContext, CmdOrigin, CreateIndex, CreateMaterializedView, CreateSchema, CreateSequence,
@@ -161,8 +161,8 @@ pub use dialect::{
     TempTriggerOfRenamedTable,
 };
 pub use error::{
-    io_error, CompletionError, ConstraintKind, ConstraintViolation, DialectError, LimboError,
-    SQLITE_CONSTRAINT_UNIQUE, SQLITE_ERROR,
+    CompletionError, ConstraintKind, ConstraintViolation, DialectError, LimboError,
+    SQLITE_CONSTRAINT_UNIQUE, SQLITE_ERROR, io_error,
 };
 pub use function::ContextCollationFunction;
 #[cfg(feature = "io_memory_yield")]
@@ -179,16 +179,16 @@ pub use io::UringIO;
 ))]
 pub use io::WindowsIOCP;
 pub use io::{
+    Buffer, Completion, CompletionType, File, GroupCompletion, IO, MemoryIO, OpenFlags, PlatformIO,
+    SharedBufferData, SyscallIO, WriteCompletion,
     clock::{Clock, MonotonicInstant, WallClockInstant},
-    get_registered_io, list_registered_io, register_io, unregister_io, Buffer, Completion,
-    CompletionType, File, GroupCompletion, MemoryIO, OpenFlags, PlatformIO, SharedBufferData,
-    SyscallIO, WriteCompletion, IO,
+    get_registered_io, list_registered_io, register_io, unregister_io,
 };
 pub use namespace::{NamespaceId, NamespaceRef, Qualifier, Qualifiers};
 pub use numeric::{
-    decimal::{format_numeric_text, Decimal},
-    nonnan::NonNan,
     Numeric,
+    decimal::{Decimal, format_numeric_text},
+    nonnan::NonNan,
 };
 pub use schema::load::{LoadQuery, LoadStep, QueryFailure, SchemaLoad};
 pub use security::roles::SessionRole;
@@ -204,7 +204,7 @@ pub use storage::{
     wal::{CheckpointMode, CheckpointResult, Wal, WalAutoActions, WalFile, WalFileShared},
 };
 pub use translate::collate::CollationSeq;
-pub use translate::expr::{walk_expr_mut, WalkControl};
+pub use translate::expr::{WalkControl, walk_expr_mut};
 pub use translate::sequence::{emit_sqlite_sequence_row_read, emit_sqlite_sequence_row_write};
 pub use turso_ext::ContextDestructor;
 pub use turso_macros::{
@@ -216,17 +216,17 @@ pub use turso_macros::{
     turso_assert_unreachable, turso_debug_assert, turso_soft_unreachable,
 };
 pub use types::{IOResult, Value, ValueBlob, ValueRef};
-pub use util::{database_path_from_uri, IOExt};
+pub use util::{IOExt, database_path_from_uri};
 pub use vdbe::array::{
     array_contains_all, array_values_from_any, parse_text_array_of_texts, text_array_literal,
 };
 pub use vdbe::builder::{CursorType, ProgramBuilder};
-pub use vdbe::insn::{to_u32, CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral};
+pub use vdbe::insn::{CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral, to_u32};
 pub use vdbe::metrics::CursorWork;
 pub use vdbe::{
-    builder::QueryMode, explain::EXPLAIN_COLUMNS, explain::EXPLAIN_QUERY_PLAN_COLUMNS,
-    explain::EXPLAIN_QUERY_PLAN_JSON_COLUMNS, FromValueRow, PrepareContext, PreparedProgram,
-    Program, Register,
+    FromValueRow, PrepareContext, PreparedProgram, Program, Register, builder::QueryMode,
+    explain::EXPLAIN_COLUMNS, explain::EXPLAIN_QUERY_PLAN_COLUMNS,
+    explain::EXPLAIN_QUERY_PLAN_JSON_COLUMNS,
 };
 pub use vtab::{InternalVirtualTable, InternalVirtualTableCursor, VirtualTable};
 

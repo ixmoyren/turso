@@ -1,19 +1,21 @@
 use crate::ast::{self, Expr};
 use crate::{
+    HashMap, HashSet, Result,
     alloc::{TursoFromIterator, TursoIteratorExt},
     emit_explain,
     schema::{BTreeCharacteristics, BTreeTable},
     sync::Arc,
     translate::{
+        ProgramBuilder, Resolver,
         aggregation::{columns_read_after_ungrouped_aggregation, emit_ungrouped_aggregation},
         emitter::{
-            build_rowid_column, init_exists_result_regs, init_limit, Column, CursorID, CursorType,
-            MaterializedBuildInput, MaterializedBuildInputMode, MaterializedColumnRef,
-            OperationMode, ResultSetColumn, TableMask, TranslateCtx,
+            Column, CursorID, CursorType, MaterializedBuildInput, MaterializedBuildInputMode,
+            MaterializedColumnRef, OperationMode, ResultSetColumn, TableMask, TranslateCtx,
+            build_rowid_column, init_exists_result_regs, init_limit,
         },
         expr::expr_references_subquery_id,
-        group_by::{group_by_agg_phase, group_by_emit_row_phase, EmitGroupBy, GroupByRowSource},
-        main_loop::{init_distinct, CloseLoop, InitLoop, LoopBodyEmitter, OpenLoop},
+        group_by::{EmitGroupBy, GroupByRowSource, group_by_agg_phase, group_by_emit_row_phase},
+        main_loop::{CloseLoop, InitLoop, LoopBodyEmitter, OpenLoop, init_distinct},
         optimizer::{constraints::partial_index, mark_partial_index_predicate_terms_consumed},
         order_by::EmitOrderBy,
         plan::{
@@ -29,13 +31,11 @@ use crate::{
             emit_non_from_clause_subqueries_for_phase,
         },
         values::emit_values,
-        window::{emit_window_flush, EmitWindow},
-        ProgramBuilder, Resolver,
+        window::{EmitWindow, emit_window_flush},
     },
-    vdbe::{insn::Insn, BranchOffset},
-    HashMap, HashSet, Result,
+    vdbe::{BranchOffset, insn::Insn},
 };
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 use turso_macros::turso_assert;
 
 #[instrument(skip_all, level = Level::DEBUG)]

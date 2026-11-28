@@ -5,12 +5,12 @@ use std::{
     sync::Arc,
 };
 
-use rand::{seq::SliceRandom, Rng, SeedableRng};
+use rand::{Rng, SeedableRng, seq::SliceRandom};
 use rand_chacha::ChaCha8Rng;
-use turso_core::{Buffer, Completion, File, OpenFlags, PlatformIO, IO};
+use turso_core::{Buffer, Completion, File, IO, OpenFlags, PlatformIO};
 use zerocopy::big_endian::{U16, U32, U64};
 
-use crate::common::{limbo_exec_rows, sqlite_exec_rows, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows, sqlite_exec_rows};
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum BTreePageType {

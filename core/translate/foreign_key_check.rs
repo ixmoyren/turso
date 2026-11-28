@@ -1,7 +1,7 @@
-use crate::alloc::{vec, Arc, TursoIteratorExt, Vec};
+use crate::alloc::{Arc, TursoIteratorExt, Vec, vec};
 use crate::namespace::NamespaceId;
 use crate::schema::{BTreeTable, FkCheckItem, FkCheckParent, Index, Schema, Table};
-use crate::translate::emitter::{emit_columns_and_dependencies, Resolver};
+use crate::translate::emitter::{Resolver, emit_columns_and_dependencies};
 use crate::translate::fkeys::{
     copy_context_columns_with_affinity, open_read_index, open_read_table,
 };
@@ -48,7 +48,7 @@ fn children_of_table(
         None => {
             return Err(LimboError::ParseError(format!(
                 "no such table: {table_name}"
-            )))
+            )));
         }
     };
     let Some(table) = table else {

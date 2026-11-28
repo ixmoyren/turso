@@ -12,49 +12,48 @@ use crate::stats::AnalyzeStats;
 use crate::translate::collate::comparison_collation;
 use crate::translate::emitter::Resolver;
 use crate::translate::expr::{
-    as_binary_components, do_comparison_affinity, walk_expr, WalkControl,
+    WalkControl, as_binary_components, do_comparison_affinity, walk_expr,
 };
 use crate::translate::expr_context::ExprContext;
 use crate::translate::optimizer::constraints::{
-    convert_to_vtab_constraint, ordered_ephemeral_key_columns, partial_index,
-    partial_index_predicate_terms, BinaryExprSide, Constraint, ConstraintOperator,
-    RangeConstraintRef,
+    BinaryExprSide, Constraint, ConstraintOperator, RangeConstraintRef, convert_to_vtab_constraint,
+    ordered_ephemeral_key_columns, partial_index, partial_index_predicate_terms,
 };
-use crate::translate::optimizer::cost::{rows_per_leaf_page_for_index, RowCountEstimate};
+use crate::translate::optimizer::cost::{RowCountEstimate, rows_per_leaf_page_for_index};
 use crate::translate::optimizer::cost_params::CostModelParams;
 use crate::translate::plan::{
-    plan_has_outer_scope_dependency, BitSet, HashJoinKey, HashJoinType, JoinInfo, JoinOrigin,
-    NonFromClauseSubquery, Plan, SetOperation, SubqueryState, TableReferences, WhereTerm,
+    BitSet, HashJoinKey, HashJoinType, JoinInfo, JoinOrigin, NonFromClauseSubquery, Plan,
+    SetOperation, SubqueryState, TableReferences, WhereTerm, plan_has_outer_scope_dependency,
 };
 use crate::translate::planner::table_mask_from_expr;
 use crate::util::exprs_are_equivalent;
 use crate::vdbe::affinity::Affinity;
 use crate::vdbe::hash_table::DEFAULT_MEM_BUDGET;
 use crate::{
+    LimboError, Result,
     schema::{FromClauseSubquery, Index, IndexColumn, Table},
     translate::plan::{IndexMethodQuery, IterationDirection, JoinOrderMember, JoinedTable},
     vtab::VirtualTable,
-    LimboError, Result,
 };
 
 use super::{
+    AvailableIndexes,
     constraints::{
-        usable_constraints_for_join_order, usable_constraints_for_lhs_mask, TableConstraints,
+        TableConstraints, usable_constraints_for_join_order, usable_constraints_for_lhs_mask,
     },
     cost::{
-        estimate_btree_depth, estimate_cost_for_scan_or_seek, estimate_ephemeral_index_build_cost,
-        estimate_index_cost, estimate_rows_per_seek, estimate_scan_cost, estimate_sort_cpu_cost,
-        AnalyzeCtx, Cost, IndexInfo,
+        AnalyzeCtx, Cost, IndexInfo, estimate_btree_depth, estimate_cost_for_scan_or_seek,
+        estimate_ephemeral_index_build_cost, estimate_index_cost, estimate_rows_per_seek,
+        estimate_scan_cost, estimate_sort_cpu_cost,
     },
     join::JoinPlanningContext,
     multi_index::{
-        consider_multi_index_intersection, consider_multi_index_union, MultiIndexBranchParams,
-        MultiIndexTableWork,
+        MultiIndexBranchParams, MultiIndexTableWork, consider_multi_index_intersection,
+        consider_multi_index_union,
     },
     order::{
-        btree_access_order_consumed, subquery_intrinsic_order_consumed, ColumnTarget, OrderTarget,
+        ColumnTarget, OrderTarget, btree_access_order_consumed, subquery_intrinsic_order_consumed,
     },
-    AvailableIndexes,
 };
 use crate::translate::planner::TableMask;
 

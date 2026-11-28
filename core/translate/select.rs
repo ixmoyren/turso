@@ -1,9 +1,9 @@
-use super::emitter::{emit_program, TranslateCtx};
+use super::emitter::{TranslateCtx, emit_program};
 use super::expr_context::ExprContext;
 use super::plan::{
-    expand_star, expand_table_star, Distinctness, InSeekSource, JoinOrderMember, NamedWindowBound,
-    NamedWindowDef, Operation, OuterQueryReference, QueryDestination, Search, TableReferences,
-    Window,
+    Distinctness, InSeekSource, JoinOrderMember, NamedWindowBound, NamedWindowDef, Operation,
+    OuterQueryReference, QueryDestination, Search, TableReferences, Window, expand_star,
+    expand_table_star,
 };
 use crate::ast::ResultColumn;
 use crate::ast::SortOrder;
@@ -13,15 +13,16 @@ use crate::schema::{Column, Table};
 use crate::security::policy::Command;
 use crate::stack::trace_stack;
 use crate::sync::Arc;
-use crate::translate::collate::{compound_order_by_collation, CollationSeq, TextCollation};
+use crate::translate::collate::{CollationSeq, TextCollation, compound_order_by_collation};
 use crate::translate::emitter::{OperationMode, Resolver};
 use crate::translate::expr::expr_type::select_column_type;
 use crate::translate::expr::{
-    bind_and_rewrite_expr, expr_contains_function_that_changes_within_statement, expr_vector_size,
-    walk_expr, walk_expr_mut, BindingBehavior, WalkControl,
+    BindingBehavior, WalkControl, bind_and_rewrite_expr,
+    expr_contains_function_that_changes_within_statement, expr_vector_size, walk_expr,
+    walk_expr_mut,
 };
 use crate::translate::group_by::compute_group_by_sort_order;
-use crate::translate::optimizer::{optimize_plan, Optimizable};
+use crate::translate::optimizer::{Optimizable, optimize_plan};
 use crate::translate::plan::{
     GroupBy, Plan, ResultSetColumn, SelectPlan, SubqueryState, WhereTerm,
 };
@@ -39,7 +40,7 @@ use crate::translate::window::plan_windows;
 use crate::util::{exprs_are_equivalent, exprs_are_equivalent_as_written, normalize_ident};
 use crate::vdbe::builder::ProgramBuilderOpts;
 use crate::vdbe::insn::Insn;
-use crate::{vdbe::builder::ProgramBuilder, Result};
+use crate::{Result, vdbe::builder::ProgramBuilder};
 use std::borrow::Cow;
 
 #[turso_macros::trace_stack]
@@ -249,7 +250,7 @@ fn select_plan_first_virtual_table_name(select_plan: &SelectPlan) -> Option<Stri
     for joined_table in select_plan.joined_tables() {
         match &joined_table.table {
             Table::Virtual(virtual_table) if !virtual_table.innocuous => {
-                return Some(virtual_table.name.clone())
+                return Some(virtual_table.name.clone());
             }
             Table::FromClauseSubquery(from_clause_subquery) => {
                 if let Some(name) = plan_first_virtual_table_name(&from_clause_subquery.plan) {
@@ -2308,7 +2309,7 @@ fn check_aliased_aggregate_misuse(
     expr: &ast::Expr,
     result_columns: &[ResultSetColumn],
 ) -> Result<()> {
-    use crate::translate::expr::{walk_expr, WalkControl};
+    use crate::translate::expr::{WalkControl, walk_expr};
 
     walk_expr(expr, &mut |e| {
         match e {
@@ -2432,7 +2433,7 @@ fn is_constant_or_group_by(
 /// Check if an expression (inside an aggregate's arguments) contains an identifier
 /// that matches an alias of an aggregate result column.
 fn find_aliased_aggregate_ref(expr: &ast::Expr, result_columns: &[ResultSetColumn]) -> Result<()> {
-    use crate::translate::expr::{walk_expr, WalkControl};
+    use crate::translate::expr::{WalkControl, walk_expr};
 
     walk_expr(expr, &mut |e| {
         if let Expr::Id(id) = e {

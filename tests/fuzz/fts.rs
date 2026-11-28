@@ -2,10 +2,10 @@
 mod tests {
     use std::{collections::BTreeMap, sync::Arc};
 
-    use core_tester::common::{limbo_exec_rows, TempDatabase};
+    use core_tester::common::{TempDatabase, limbo_exec_rows};
     use rand::{
-        seq::{IndexedRandom, IteratorRandom},
         RngExt,
+        seq::{IndexedRandom, IteratorRandom},
     };
     use rand_chacha::ChaCha8Rng;
     use rusqlite::types::Value;

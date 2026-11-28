@@ -1,5 +1,5 @@
 use crate::errors::{Result, SQLITE_ERROR, SQLITE_OK};
-use crate::errors::{TursoError, TURSO_ETC};
+use crate::errors::{TURSO_ETC, TursoError};
 use crate::turso_connection::TursoConnection;
 use crate::utils::native_method;
 use crate::utils::set_err_msg_and_throw_exception;
@@ -45,7 +45,7 @@ pub fn to_turso_statement(ptr: jlong) -> Result<&'static mut TursoStatement> {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_step<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -87,7 +87,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_step<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement__1close<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -137,7 +137,7 @@ fn row_to_obj_array<'local>(
     Ok(obj_array.into())
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_columns<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -170,7 +170,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_columns<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_bindNull<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -199,7 +199,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_bindNull<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_bindLong<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -229,7 +229,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_bindLong<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_bindDouble<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -259,7 +259,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_bindDouble<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_bindText<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -294,7 +294,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_bindText<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_bindBlob<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -329,7 +329,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_bindBlob<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_totalChanges<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -348,7 +348,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_totalChanges<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_changes<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -367,7 +367,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_changes<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_parameterCount<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -386,7 +386,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_parameterCount<'local
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoStatement_reset<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,

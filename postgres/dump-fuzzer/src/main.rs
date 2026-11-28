@@ -5,12 +5,12 @@ use clap::{Parser, Subcommand, ValueEnum};
 use hegel::TestCase;
 use std::{
     fs,
-    panic::{catch_unwind, resume_unwind, AssertUnwindSafe},
+    panic::{AssertUnwindSafe, catch_unwind, resume_unwind},
     path::{Path, PathBuf},
 };
 use turso_pg_dump_fuzzer::{
-    generation::{self, workload, Feature, Profile},
-    runner::{compare_files, Runner},
+    generation::{self, Feature, Profile, workload},
+    runner::{Runner, compare_files},
 };
 
 #[derive(Parser)]
@@ -72,7 +72,9 @@ enum Mode {
 fn main() -> Result<()> {
     let args = Args::parse();
     if cfg!(panic = "abort") && matches!(args.command, Mode::Fuzz { .. }) {
-        anyhow::bail!("fuzzing requires panic unwinding; build with cargo build -p turso_pg_dump_fuzzer --profile pg-dump-fuzzer and use target/pg-dump-fuzzer/pg-dump-fuzzer");
+        anyhow::bail!(
+            "fuzzing requires panic unwinding; build with cargo build -p turso_pg_dump_fuzzer --profile pg-dump-fuzzer and use target/pg-dump-fuzzer/pg-dump-fuzzer"
+        );
     }
     if let Mode::Compare { reference, actual } = &args.command {
         let mut progress = progress::Progress::new(!args.no_progress);
@@ -130,7 +132,9 @@ fn main() -> Result<()> {
     if matches!(profile, Profile::Compatible)
         && url::Url::parse(&runner.reference)?.username() != "postgres"
     {
-        anyhow::bail!("Compatible default privileges include their creating role: use PG_DSN with role postgres, or --profile tables");
+        anyhow::bail!(
+            "Compatible default privileges include their creating role: use PG_DSN with role postgres, or --profile tables"
+        );
     }
     match args.command {
         Mode::Fuzz {

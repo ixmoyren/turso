@@ -4,22 +4,21 @@ use crate::translate::collate::CollationSeq;
 
 use crate::ast;
 use crate::{
-    bail_parse_error,
+    Result, bail_parse_error,
     function::{Func, FuncCtx, ScalarFunc},
     schema::{BTreeTable, Index, RESERVED_TABLE_PREFIXES},
     storage::pager::CreateBTreeFlags,
     translate::{
         catalog::CatalogContext,
         emitter::Resolver,
-        schema::{emit_schema_entry, open_sqlite_schema_for_write, SchemaEntryType},
+        schema::{SchemaEntryType, emit_schema_entry, open_sqlite_schema_for_write},
     },
     util::normalize_ident,
     vdbe::{
         affinity::Affinity,
         builder::{CursorType, ProgramBuilder},
-        insn::{to_u32, CmpInsFlags, Cookie, Insn, RegisterOrLiteral},
+        insn::{CmpInsFlags, Cookie, Insn, RegisterOrLiteral, to_u32},
     },
-    Result,
 };
 
 /// A table paired with an optional specific index to analyze.
@@ -304,60 +303,63 @@ pub fn translate_analyze(
             collation: CollationSeq::for_internal_values(),
         });
 
-        if let Some(idx) = target_index.clone() {
-            let idx_col_reg = program.alloc_register();
-            program.emit_insn(Insn::Column {
-                cursor_id: stat_cursor,
-                column: 1,
-                dest: idx_col_reg,
-                default: None,
-            });
-            let target_idx_reg = program.alloc_register();
-            program.emit_insn(Insn::String8 {
-                value: idx.name.to_string(),
-                dest: target_idx_reg,
-            });
-            program.mark_last_insn_constant();
-            program.emit_insn(Insn::Ne {
-                lhs: idx_col_reg,
-                rhs: target_idx_reg,
-                target_pc: skip_label,
-                flags: Default::default(),
-                collation: CollationSeq::for_internal_values(),
-            });
-            let rowid_reg = program.alloc_register();
-            program.emit_insn(Insn::RowId {
-                cursor_id: stat_cursor,
-                dest: rowid_reg,
-            });
-            program.emit_insn(Insn::Delete {
-                cursor_id: stat_cursor,
-                table_name: "sqlite_stat1".to_string(),
-                is_part_of_update: false,
-            });
-            program.emit_insn(Insn::Next {
-                cursor_id: stat_cursor,
-                pc_if_next: loop_start,
-                fullscan: false,
-                is_index: false,
-            });
-        } else {
-            let rowid_reg = program.alloc_register();
-            program.emit_insn(Insn::RowId {
-                cursor_id: stat_cursor,
-                dest: rowid_reg,
-            });
-            program.emit_insn(Insn::Delete {
-                cursor_id: stat_cursor,
-                table_name: "sqlite_stat1".to_string(),
-                is_part_of_update: false,
-            });
-            program.emit_insn(Insn::Next {
-                cursor_id: stat_cursor,
-                pc_if_next: loop_start,
-                fullscan: false,
-                is_index: false,
-            });
+        match target_index.clone() {
+            Some(idx) => {
+                let idx_col_reg = program.alloc_register();
+                program.emit_insn(Insn::Column {
+                    cursor_id: stat_cursor,
+                    column: 1,
+                    dest: idx_col_reg,
+                    default: None,
+                });
+                let target_idx_reg = program.alloc_register();
+                program.emit_insn(Insn::String8 {
+                    value: idx.name.to_string(),
+                    dest: target_idx_reg,
+                });
+                program.mark_last_insn_constant();
+                program.emit_insn(Insn::Ne {
+                    lhs: idx_col_reg,
+                    rhs: target_idx_reg,
+                    target_pc: skip_label,
+                    flags: Default::default(),
+                    collation: CollationSeq::for_internal_values(),
+                });
+                let rowid_reg = program.alloc_register();
+                program.emit_insn(Insn::RowId {
+                    cursor_id: stat_cursor,
+                    dest: rowid_reg,
+                });
+                program.emit_insn(Insn::Delete {
+                    cursor_id: stat_cursor,
+                    table_name: "sqlite_stat1".to_string(),
+                    is_part_of_update: false,
+                });
+                program.emit_insn(Insn::Next {
+                    cursor_id: stat_cursor,
+                    pc_if_next: loop_start,
+                    fullscan: false,
+                    is_index: false,
+                });
+            }
+            _ => {
+                let rowid_reg = program.alloc_register();
+                program.emit_insn(Insn::RowId {
+                    cursor_id: stat_cursor,
+                    dest: rowid_reg,
+                });
+                program.emit_insn(Insn::Delete {
+                    cursor_id: stat_cursor,
+                    table_name: "sqlite_stat1".to_string(),
+                    is_part_of_update: false,
+                });
+                program.emit_insn(Insn::Next {
+                    cursor_id: stat_cursor,
+                    pc_if_next: loop_start,
+                    fullscan: false,
+                    is_index: false,
+                });
+            }
         }
 
         program.preassign_label_to_next_insn(skip_label);

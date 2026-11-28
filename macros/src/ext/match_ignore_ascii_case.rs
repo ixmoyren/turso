@@ -2,7 +2,7 @@ use quote::quote;
 use std::collections::BTreeMap;
 
 use proc_macro::TokenStream;
-use syn::{parse_macro_input, spanned::Spanned, Arm, Expr, ExprMatch, Lit, Pat};
+use syn::{Arm, Expr, ExprMatch, Lit, Pat, parse_macro_input, spanned::Spanned};
 
 pub fn match_ignore_ascci_case(input: TokenStream) -> TokenStream {
     let match_block = parse_macro_input!(input as ExprMatch);

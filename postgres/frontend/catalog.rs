@@ -1,6 +1,6 @@
 use crate::functions::validate_pg_input;
-use crate::pg_type::{built_in_type, type_modifier_input, BuiltInType, BUILT_IN_TYPES};
-use crate::roles::{connection_roles, schema_roles, Role, RoleCatalog};
+use crate::pg_type::{BUILT_IN_TYPES, BuiltInType, built_in_type, type_modifier_input};
+use crate::roles::{Role, RoleCatalog, connection_roles, schema_roles};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::borrow::Cow;
 use std::fmt::{self, Debug, Display, Formatter};
@@ -9,21 +9,21 @@ use std::sync::Arc;
 use turso_core::ast::{self, RefAct, SortOrder};
 use turso_core::schema::RelationKind;
 use turso_core::{
+    Connection, Dialect, Func, IOResult, LimboError, MAIN_DB_ID, NamespaceId, NamespaceRef,
+    OpenOptions, Register, Result, ScalarFunc, Statement, Value, WalkControl,
     dialect::{
-        call_builtin_scalar, identity_table_sql_marker, split_identity_table_sql_marker,
-        ScalarFuncContext, SortTermMatching, POSTGRES_TABLE_SQL_PREFIX,
+        POSTGRES_TABLE_SQL_PREFIX, ScalarFuncContext, SortTermMatching, call_builtin_scalar,
+        identity_table_sql_marker, split_identity_table_sql_marker,
     },
     namespace::mangle_name,
     native_ext::{VirtualTable, VirtualTableCursor, VirtualTableModule},
     schema::{
-        generated_expr_with_names, BTreeTable, GeneratedType, Schema, Sequence, Table, UniqueSet,
-        AUTOINCREMENT_SEQ_PREFIX,
+        AUTOINCREMENT_SEQ_PREFIX, BTreeTable, GeneratedType, Schema, Sequence, Table, UniqueSet,
+        generated_expr_with_names,
     },
     security::policy::RowPolicy,
     security::roles::RoleId,
-    text_array_literal, walk_expr_mut, Connection, Dialect, Func, IOResult, LimboError,
-    NamespaceId, NamespaceRef, OpenOptions, Register, Result, ScalarFunc, Statement, Value,
-    WalkControl, MAIN_DB_ID,
+    text_array_literal, walk_expr_mut,
 };
 use turso_core::{Dependent, DependentObject};
 use turso_ext::{ConstraintInfo, IndexInfo, OrderByInfo, ResultCode, VTabKind};
@@ -36,8 +36,8 @@ use turso_pg_parser::sqlstate::{
 use crate::error::{sql_parse_error, sqlstate_error};
 
 use turso_pg_parser::translator::BOOTSTRAP_SUPERUSER_NAME;
-pub use turso_pg_parser::translator::{is_catalog_table_name, is_catalog_view_name};
 use turso_pg_parser::translator::{PG_CLASS_OID, PG_NAMESPACE_OID};
+pub use turso_pg_parser::translator::{is_catalog_table_name, is_catalog_view_name};
 
 /// PostgreSQL uses OID zero when no object is referenced.
 const PG_INVALID_OID: i64 = 0;
@@ -871,7 +871,7 @@ fn ref_act_to_char(act: &RefAct) -> &'static str {
 // identity here. Empty compatibility modules use the separate path below.
 // The OIDs and kinds were checked against PostgreSQL 18 after initdb.
 macro_rules! builtin_catalogs {
-    ($(($oid:expr, $name:literal, $table:ident, $kind:ident, $shared:expr)),* $(,)?) => {
+    ($(($oid:expr_2021, $name:literal, $table:ident, $kind:ident, $shared:expr_2021)),* $(,)?) => {
         $(impl $table {
             const CATALOG_OID: i64 = $oid;
         })*
@@ -3257,7 +3257,7 @@ impl SnapshotRows for PgSettingsTable {
     const ESTIMATED_ROWS: u32 = 1;
 
     fn load_rows(conn: &Connection) -> Vec<Vec<Value>> {
-        use crate::session::{search_path_setting, DEFAULT_SEARCH_PATH};
+        use crate::session::{DEFAULT_SEARCH_PATH, search_path_setting};
 
         let setting = search_path_setting(conn);
         let source = if setting.is_some() {
@@ -4917,9 +4917,11 @@ mod tests {
             error.to_string(),
             "PostgreSQL does not support WITHOUT ROWID table 't'"
         );
-        assert!(PostgresDialect
-            .parse_table_sql("CREATE TABLE t(a TEXT PRIMARY KEY, b)", 2)
-            .is_ok());
+        assert!(
+            PostgresDialect
+                .parse_table_sql("CREATE TABLE t(a TEXT PRIMARY KEY, b)", 2)
+                .is_ok()
+        );
     }
 
     #[test]

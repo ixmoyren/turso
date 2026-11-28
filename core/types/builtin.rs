@@ -9,8 +9,8 @@ use crate::functions::builtin::{
 };
 use crate::functions::datetime_input::exec_temporal_encode;
 use crate::schema::{
-    sqlite_operator, OperatorArg, OperatorSignature, RangeOffsets, BINARY_OPERATORS,
-    PREFIX_OPERATORS,
+    BINARY_OPERATORS, OperatorArg, OperatorSignature, PREFIX_OPERATORS, RangeOffsets,
+    sqlite_operator,
 };
 use crate::type_ordering::TypeOrdering;
 use crate::{LimboError, Result, Value};

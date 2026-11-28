@@ -31,8 +31,8 @@ type ParseError<'src> = extra::Err<Rich<'src, char>>;
 /// The commands of the file, one per line, each with its place in the
 /// file. A line that starts with a word that is not a command of the
 /// format fails the parse, so a malformed `insert` is not skipped.
-pub(crate) fn file_parser<'src>(
-) -> impl Parser<'src, &'src str, Vec<(Statement<'src>, SimpleSpan)>, ParseError<'src>> {
+pub(crate) fn file_parser<'src>()
+-> impl Parser<'src, &'src str, Vec<(Statement<'src>, SimpleSpan)>, ParseError<'src>> {
     let rest_of_line = none_of('\n').repeated();
 
     let open = just("open ").ignore_then(word()).map(Statement::Open);

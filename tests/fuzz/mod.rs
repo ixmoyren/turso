@@ -30,12 +30,12 @@ mod fuzz_tests {
 
     use super::helpers;
     use core_tester::common::{
-        do_flush, limbo_exec_rows, limbo_exec_rows_fallible, limbo_stmt_get_column_names,
-        maybe_setup_tracing, rng_from_time_or_env, rusqlite_integrity_check, sqlite_exec_rows,
-        TempDatabase,
+        TempDatabase, do_flush, limbo_exec_rows, limbo_exec_rows_fallible,
+        limbo_stmt_get_column_names, maybe_setup_tracing, rng_from_time_or_env,
+        rusqlite_integrity_check, sqlite_exec_rows,
     };
 
-    use super::grammar_generator::{const_str, rand_int, rand_str, GrammarGenerator};
+    use super::grammar_generator::{GrammarGenerator, const_str, rand_int, rand_str};
 
     use super::grammar_generator::SymbolHandle;
 
@@ -5544,11 +5544,7 @@ mod fuzz_tests {
                                     ""
                                 }
                             } else if rng.random_bool(0.1) {
-                                if !mvcc {
-                                    " UNIQUE"
-                                } else {
-                                    ""
-                                }
+                                if !mvcc { " UNIQUE" } else { "" }
                             } else {
                                 ""
                             };
@@ -7282,9 +7278,13 @@ mod fuzz_tests {
                         let target = rng.random_range(1..=20i64);
                         let fresh_id = 100 + iter_num as i64;
                         if has_col_c {
-                            format!("INSERT INTO t VALUES({fresh_id}, 'a{target}', 'fresh_b{fresh_id}', 'fresh_c{fresh_id}')")
+                            format!(
+                                "INSERT INTO t VALUES({fresh_id}, 'a{target}', 'fresh_b{fresh_id}', 'fresh_c{fresh_id}')"
+                            )
                         } else if has_col_b {
-                            format!("INSERT INTO t VALUES({fresh_id}, 'a{target}', 'fresh_b{fresh_id}')")
+                            format!(
+                                "INSERT INTO t VALUES({fresh_id}, 'a{target}', 'fresh_b{fresh_id}')"
+                            )
                         } else {
                             format!("INSERT INTO t VALUES({fresh_id}, 'a{target}')")
                         }
@@ -7294,9 +7294,13 @@ mod fuzz_tests {
                         let target = rng.random_range(1..=20i64);
                         let fresh_id = 200 + iter_num as i64;
                         if has_col_c {
-                            format!("INSERT INTO t VALUES({fresh_id}, 'fresh_a{fresh_id}', 'b{target}', 'fresh_c{fresh_id}')")
+                            format!(
+                                "INSERT INTO t VALUES({fresh_id}, 'fresh_a{fresh_id}', 'b{target}', 'fresh_c{fresh_id}')"
+                            )
                         } else {
-                            format!("INSERT INTO t VALUES({fresh_id}, 'fresh_a{fresh_id}', 'b{target}')")
+                            format!(
+                                "INSERT INTO t VALUES({fresh_id}, 'fresh_a{fresh_id}', 'b{target}')"
+                            )
                         }
                     }
                     // INSERT: conflict on both IPK and UNIQUE simultaneously
@@ -7348,7 +7352,9 @@ mod fuzz_tests {
                     8 => {
                         let fresh = 5000 + iter_num as i64;
                         if has_col_c {
-                            format!("INSERT INTO t VALUES({fresh}, 'fa{fresh}', 'fb{fresh}', 'fc{fresh}')")
+                            format!(
+                                "INSERT INTO t VALUES({fresh}, 'fa{fresh}', 'fb{fresh}', 'fc{fresh}')"
+                            )
                         } else if has_col_b {
                             format!("INSERT INTO t VALUES({fresh}, 'fa{fresh}', 'fb{fresh}')")
                         } else {
@@ -7387,7 +7393,9 @@ mod fuzz_tests {
                     _ => {
                         let fresh = 6000 + iter_num as i64;
                         if has_col_c {
-                            format!("INSERT INTO t VALUES({fresh}, 'sa{fresh}', 'sb{fresh}', 'sc{fresh}')")
+                            format!(
+                                "INSERT INTO t VALUES({fresh}, 'sa{fresh}', 'sb{fresh}', 'sc{fresh}')"
+                            )
                         } else if has_col_b {
                             format!("INSERT INTO t VALUES({fresh}, 'sa{fresh}', 'sb{fresh}')")
                         } else {

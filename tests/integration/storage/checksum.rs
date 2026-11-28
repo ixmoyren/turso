@@ -1,5 +1,5 @@
-use crate::common::{do_flush, run_query, run_query_on_row, TempDatabase};
-use rand::{rng, Rng, RngExt};
+use crate::common::{TempDatabase, do_flush, run_query, run_query_on_row};
+use rand::{Rng, RngExt, rng};
 use turso_core::Row;
 use turso_core::{ConnectOpts, SessionRole};
 

@@ -8,7 +8,7 @@
 
 use std::{collections::HashMap, path::Path, sync::LazyLock};
 
-use hegel::{generators as gs, TestCase};
+use hegel::{TestCase, generators as gs};
 use serde_json::Value as JsonValue;
 
 // ---------------------------------------------------------------------------

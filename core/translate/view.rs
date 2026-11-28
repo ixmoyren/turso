@@ -13,14 +13,14 @@ use crate::sync::Arc;
 use crate::translate::collate::CollationSeq;
 use crate::translate::{
     emitter::Resolver,
-    schema::{self, emit_schema_entry, SchemaEntryType},
+    schema::{self, SchemaEntryType, emit_schema_entry},
 };
 use crate::util::{
-    escape_sql_string_literal, normalize_ident, PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX,
+    PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, escape_sql_string_literal, normalize_ident,
 };
 use crate::vdbe::builder::ProgramBuilder;
 use crate::vdbe::insn::{CmpInsFlags, Cookie, Insn, RegisterOrLiteral};
-use crate::{bail_parse_error, Connection, Result};
+use crate::{Connection, Result, bail_parse_error};
 
 fn validate_materialized(
     connection: &Arc<crate::Connection>,
@@ -541,27 +541,32 @@ pub fn translate_drop_view(
     // and also clean up its internal tables (aggregate state, MIN/MAX
     // multiset) — those that exist for its shape.
     let internal_table_names: Vec<String> = if is_materialized_view {
-        if let Some(table) = resolver.with_schema(database_id, |s| {
+        match resolver.with_schema(database_id, |s| {
             s.get_table(namespace.id, &normalized_view_name)
         }) {
-            if let Some(btree_table) = table.btree() {
-                // Destroy the btree for the materialized view
-                program.emit_insn(Insn::Destroy {
-                    db: database_id,
-                    root: btree_table.root_page,
-                    former_root_reg: 0, // No autovacuum
-                    is_temp: 0,
-                });
+            Some(table) => {
+                if let Some(btree_table) = table.btree() {
+                    // Destroy the btree for the materialized view
+                    program.emit_insn(Insn::Destroy {
+                        db: database_id,
+                        root: btree_table.root_page,
+                        former_root_reg: 0, // No autovacuum
+                        is_temp: 0,
+                    });
+                }
             }
-        } else if let Some(root_page) = resolver.with_schema(database_id, |s| {
-            s.incompatible_materialized_view_root(namespace.id, &normalized_view_name)
-        }) {
-            program.emit_insn(Insn::Destroy {
-                db: database_id,
-                root: root_page,
-                former_root_reg: 0,
-                is_temp: 0,
-            });
+            _ => {
+                if let Some(root_page) = resolver.with_schema(database_id, |s| {
+                    s.incompatible_materialized_view_root(namespace.id, &normalized_view_name)
+                }) {
+                    program.emit_insn(Insn::Destroy {
+                        db: database_id,
+                        root: root_page,
+                        former_root_reg: 0,
+                        is_temp: 0,
+                    });
+                }
+            }
         }
 
         // Every node-owned hidden state/multiset table of this view, including

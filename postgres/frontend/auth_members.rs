@@ -23,8 +23,8 @@ use turso_core::namespace::NamespaceId;
 use turso_core::schema::Schema;
 use turso_core::security::roles::RoleId;
 use turso_core::{
-    to_u32, CatalogApply, Connection, CursorType, InsertFlags, Insn, LimboError, Numeric,
-    ProgramBuilder, RegisterOrLiteral, Value, MAIN_DB_ID, SQLITE_ERROR,
+    CatalogApply, Connection, CursorType, InsertFlags, Insn, LimboError, MAIN_DB_ID, Numeric,
+    ProgramBuilder, RegisterOrLiteral, SQLITE_ERROR, Value, to_u32,
 };
 use turso_pg_parser::sqlstate::{
     SQLSTATE_FEATURE_NOT_SUPPORTED, SQLSTATE_INSUFFICIENT_PRIVILEGE,
@@ -32,10 +32,10 @@ use turso_pg_parser::sqlstate::{
     SQLSTATE_UNDEFINED_OBJECT,
 };
 
-use crate::catalog::{pg_role_by_name, PgRole, PG_DATABASE_OWNER_NAME};
+use crate::catalog::{PG_DATABASE_OWNER_NAME, PgRole, pg_role_by_name};
 use crate::error::sqlstate_error;
 use crate::functions::role_name_in;
-use crate::roles::{schema_roles, RoleCatalog};
+use crate::roles::{RoleCatalog, schema_roles};
 use crate::schema_init::TableInit;
 use crate::schema_state::{change_schema_state, emit_catalog_apply};
 use crate::unique_index::emit_unique_index_insert;
@@ -62,8 +62,7 @@ const AUTH_MEMBERS_ROLE_MEMBER_INDEX_NAME: &str = "__turso_internal_auth_members
 /// Keeps a membership unique in the stored table, whatever writes it: the
 /// in-memory catalog refuses a table with a duplicate, which would leave the
 /// database unable to open.
-const CREATE_AUTH_MEMBERS_ROLE_MEMBER_INDEX_SQL: &str =
-    "CREATE UNIQUE INDEX __turso_internal_auth_members_role_member \
+const CREATE_AUTH_MEMBERS_ROLE_MEMBER_INDEX_SQL: &str = "CREATE UNIQUE INDEX __turso_internal_auth_members_role_member \
      ON __turso_internal_auth_members (roleid, member, grantor)";
 
 /// The number of columns of [`AUTH_MEMBERS_TABLE_NAME`].
@@ -196,8 +195,15 @@ fn membership_from_row(row: &[Value]) -> turso_core::Result<Membership> {
         _ => None,
     };
     let membership = (|| {
-        let [Value::Numeric(Numeric::Integer(id)), role, member, grantor, admin_option, inherit_option, set_option] =
-            row
+        let [
+            Value::Numeric(Numeric::Integer(id)),
+            role,
+            member,
+            grantor,
+            admin_option,
+            inherit_option,
+            set_option,
+        ] = row
         else {
             return None;
         };
@@ -694,9 +700,11 @@ mod tests {
 
         let ids: Vec<_> = memberships.iter().map(|membership| membership.id).collect();
         assert_eq!(ids, vec![7]);
-        assert!(memberships
-            .get(RoleId::from_stored(4), RoleId::from_stored(3))
-            .is_some());
+        assert!(
+            memberships
+                .get(RoleId::from_stored(4), RoleId::from_stored(3))
+                .is_some()
+        );
     }
 
     /// Memberships of `(id, role, member, inherit_option)`.

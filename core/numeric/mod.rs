@@ -1,4 +1,4 @@
-use crate::{turso_debug_assert, types::AsValueRef, Value, ValueRef};
+use crate::{Value, ValueRef, turso_debug_assert, types::AsValueRef};
 
 pub mod decimal;
 pub mod nonnan;
@@ -12,11 +12,7 @@ trait SaturatingShl {
 
 impl SaturatingShl for i64 {
     fn saturating_shl(self, rhs: u32) -> Self {
-        if rhs >= Self::BITS {
-            0
-        } else {
-            self << rhs
-        }
+        if rhs >= Self::BITS { 0 } else { self << rhs }
     }
 }
 
@@ -28,11 +24,7 @@ trait SaturatingShr {
 impl SaturatingShr for i64 {
     fn saturating_shr(self, rhs: u32) -> Self {
         if rhs >= Self::BITS {
-            if self >= 0 {
-                0
-            } else {
-                -1
-            }
+            if self >= 0 { 0 } else { -1 }
         } else {
             self >> rhs
         }

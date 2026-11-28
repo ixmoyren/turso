@@ -1,8 +1,8 @@
 use crate::assertions::NULL;
 use crate::common::{
-    self, compute_dbhash, limbo_exec_rows, maybe_setup_tracing, rusqlite_integrity_check, ExecRows,
+    self, ExecRows, compute_dbhash, limbo_exec_rows, maybe_setup_tracing, rusqlite_integrity_check,
 };
-use crate::common::{compare_string, do_flush, TempDatabase};
+use crate::common::{TempDatabase, compare_string, do_flush};
 use asserting::prelude::*;
 use log::debug;
 use rusqlite::types::Value as RValue;
@@ -10,11 +10,11 @@ use std::io::{Read, Seek, Write};
 use std::sync::Arc;
 use turso_core::vdbe::insn::ClearBtreeCount;
 use turso_core::vdbe::insn::Insn;
-use turso_core::{vdbe::StepResult, SessionRole};
 use turso_core::{
     CheckpointMode, ConnectOpts, Connection, LimboError, Numeric, Row, Statement, Value,
 };
 use turso_core::{Database, MemoryIO};
+use turso_core::{SessionRole, vdbe::StepResult};
 use turso_sqlite::SqliteDialect;
 
 const WAL_HEADER_SIZE: usize = 32;
@@ -22,7 +22,7 @@ const WAL_FRAME_HEADER_SIZE: usize = 24;
 
 #[macro_export]
 macro_rules! change_state {
-    ($current:expr, $pattern:pat => $selector:expr) => {
+    ($current:expr_2021, $pattern:pat => $selector:expr_2021) => {
         let state = match std::mem::replace($current, unsafe { std::mem::zeroed() }) {
             $pattern => $selector,
             _ => panic!("unexpected state"),
@@ -204,7 +204,7 @@ fn test_regression_multi_row_insert(tmp_db: TempDatabase) -> anyhow::Result<()> 
     })?;
 
     assert_eq!(current_read_index, 4); // Verify we read all rows
-                                       // sort ids
+    // sort ids
     actual_ids.sort();
     assert_eq!(actual_ids, expected_ids);
     Ok(())
@@ -2005,9 +2005,10 @@ fn test_matview_aborted_statement_deltas_are_rewound(tmp_db: TempDatabase) -> an
 
     // Multi-row INSERT that aborts on the second row's UNIQUE violation:
     // the first row's captured insert must not survive.
-    assert!(conn
-        .execute("INSERT INTO t VALUES (2,'ok'), (1,'conflict')")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO t VALUES (2,'ok'), (1,'conflict')")
+            .is_err()
+    );
     let rows = limbo_exec_rows(&conn, "SELECT a FROM v ORDER BY a");
     assert_eq!(rows, vec![vec![RValue::Integer(1)]]);
 
@@ -2038,9 +2039,10 @@ fn test_matview_rejected_create_leaves_database_intact(tmp_db: TempDatabase) -> 
     conn.execute("INSERT INTO t VALUES (1,'x')")?;
 
     // Rejected by the VDBE maintenance gate.
-    assert!(conn
-        .execute("CREATE MATERIALIZED VIEW bad1 AS SELECT group_concat(a) FROM t GROUP BY b")
-        .is_err());
+    assert!(
+        conn.execute("CREATE MATERIALIZED VIEW bad1 AS SELECT group_concat(a) FROM t GROUP BY b")
+            .is_err()
+    );
 
     conn.execute("CREATE MATERIALIZED VIEW v AS SELECT a, b FROM t")?;
     conn.execute("INSERT INTO t VALUES (2,'y')")?;

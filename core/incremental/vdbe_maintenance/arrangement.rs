@@ -1,13 +1,13 @@
-use super::consolidate::{consolidate_delta, ConsolidatedDelta};
+use super::MaintenanceInput;
+use super::consolidate::{ConsolidatedDelta, consolidate_delta};
 use super::members::emit_exact_value_record;
 use super::output::{DeltaSource, EmittedNodeOutput, NodeOutput};
 use super::plan::OperatorStateDef;
 use super::source::materialize_delta_source;
 use super::stream::{
-    btree_arrangement, open_ephemeral_delta, ArrangementHandle, ArrangementIdentityColumn,
-    DeltaIdentity, EphemeralDelta,
+    ArrangementHandle, ArrangementIdentityColumn, DeltaIdentity, EphemeralDelta, btree_arrangement,
+    open_ephemeral_delta,
 };
-use super::MaintenanceInput;
 use crate::incremental::dag;
 use crate::namespace::NamespaceId;
 use crate::schema::Schema;
@@ -15,7 +15,7 @@ use crate::translate::collate::CollationSeq;
 use crate::turso_assert;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
 use crate::vdbe::insn::{
-    to_u32, CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral,
+    CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral, to_u32,
 };
 use crate::{LimboError, Result};
 

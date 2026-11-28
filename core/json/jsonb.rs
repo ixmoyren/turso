@@ -2,13 +2,13 @@ use crate::alloc::{
     TryClone, TryReserveError, TursoAllocExt, TursoFromIterator, TursoTryWithCapacityExt,
     TursoVecExt,
 };
-use crate::json::error::{Error as PError, Result as PResult};
 use crate::json::Conv;
-use crate::types::{validate_utf8, value_blob_from_slice, ValueBlob, ValueRef};
-use crate::{bail_parse_error, LimboError, Result};
+use crate::json::error::{Error as PError, Result as PResult};
+use crate::types::{ValueBlob, ValueRef, validate_utf8, value_blob_from_slice};
+use crate::{LimboError, Result, bail_parse_error};
 use std::{borrow::Cow, fmt::Write};
 
-use super::path::{bad_path_error, JsonPath, MalformedStep, MalformedStepKind, PathElement};
+use super::path::{JsonPath, MalformedStep, MalformedStepKind, PathElement, bad_path_error};
 
 const SIZE_MARKER_8BIT: u8 = 12;
 const SIZE_MARKER_16BIT: u8 = 13;
@@ -311,7 +311,7 @@ const fn make_character_type_ok_table() -> [u8; 256] {
 
     table[0x20] |= 4; // Space
     table[0x21] |= 4; // !
-                      // Skipping 0x22 (") as it needs escaping
+    // Skipping 0x22 (") as it needs escaping
     table[0x23] |= 4; // #
     table[0x24] |= 4; // $
     table[0x25] |= 4; // %
@@ -369,7 +369,7 @@ const fn make_character_type_ok_table() -> [u8; 256] {
     table[0x59] |= 4; // Y
     table[0x5A] |= 4; // Z
     table[0x5B] |= 4; // [
-                      // Skipping 0x5C (\) as it needs escaping
+    // Skipping 0x5C (\) as it needs escaping
     table[0x5D] |= 4; // ]
     table[0x5E] |= 4; // ^
     table[0x5F] |= 4; // _
@@ -3538,7 +3538,7 @@ impl Jsonb {
             let key_is_escaped = matches!(key_header.0, ElementType::TEXTJ | ElementType::TEXT5);
             let value_idx = patch_cursor + key_header_size + key_header.1;
             let value_end = patch.skip_element(value_idx)?;
-            let value_type = patch.read_header(value_idx)?.0 .0;
+            let value_type = patch.read_header(value_idx)?.0.0;
 
             match self.find_object_member(members_start, members_end, (key_text, key_is_escaped))? {
                 Some((member_start, member_value, member_end)) => {
@@ -4671,11 +4671,7 @@ fn unescape_one_char(z: &[u8]) -> (usize, bool) {
         b'x' => {
             // Like SQLite, the two bytes after \x are consumed without
             // being checked as hex digits.
-            if n < 4 {
-                (n, false)
-            } else {
-                (4, true)
-            }
+            if n < 4 { (n, false) } else { (4, true) }
         }
         0xe2 | b'\r' | b'\n' => {
             let skip = bytes_to_bypass(z);
@@ -5310,9 +5306,11 @@ mod tests {
             let header = header.as_bytes();
             assert_eq!(&jsonb.data[..header.len()], header, "{elements} elements");
             assert_eq!(jsonb.data.len(), header.len() + elements * 2);
-            assert!(jsonb.data[header.len()..]
-                .chunks(2)
-                .all(|element| element == [0x13, b'1']));
+            assert!(
+                jsonb.data[header.len()..]
+                    .chunks(2)
+                    .all(|element| element == [0x13, b'1'])
+            );
 
             // Each member "k":1 is TEXT 0x17 'k' and INT 0x13 '1'.
             let members = elements / 2;
@@ -5322,9 +5320,11 @@ mod tests {
             let header = header.as_bytes();
             assert_eq!(&jsonb.data[..header.len()], header, "{members} members");
             assert_eq!(jsonb.data.len(), header.len() + members * 4);
-            assert!(jsonb.data[header.len()..]
-                .chunks(4)
-                .all(|member| member == [0x17, b'k', 0x13, b'1']));
+            assert!(
+                jsonb.data[header.len()..]
+                    .chunks(4)
+                    .all(|member| member == [0x17, b'k', 0x13, b'1'])
+            );
         }
     }
 

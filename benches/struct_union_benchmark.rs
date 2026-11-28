@@ -7,16 +7,16 @@
 //! Run with: cargo bench --bench struct_union_benchmark
 
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use turso_sqlite::SqliteDialect;
 
 #[cfg(feature = "codspeed")]
-use codspeed_criterion_compat::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use codspeed_criterion_compat::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 use std::hint::black_box;
 use std::sync::Arc;
-use turso_core::{io::MemoryIO, SessionRole};
 use turso_core::{ConnectOpts, Database, DatabaseOpts, OpenFlags, StepResult};
+use turso_core::{SessionRole, io::MemoryIO};
 
 #[cfg(not(target_family = "wasm"))]
 #[global_allocator]

@@ -9,9 +9,9 @@ use super::{
         update::emit_program_for_update,
     },
     expr::{
-        bind_and_rewrite_expr, emit_constraint_values_decode, emit_stored_column,
-        emit_table_column, emit_user_facing_column_value, translate_expr_no_constant_opt,
-        walk_expr, BindingBehavior, NoConstantOptReason, WalkControl,
+        BindingBehavior, NoConstantOptReason, WalkControl, bind_and_rewrite_expr,
+        emit_constraint_values_decode, emit_stored_column, emit_table_column,
+        emit_user_facing_column_value, translate_expr_no_constant_opt, walk_expr,
     },
     group_by::GroupByMetadata,
     main_loop::{LeftJoinMetadata, LoopLabels, RightJoinMetadata, SemiAntiJoinMetadata},
@@ -20,7 +20,7 @@ use super::{
         BitSet, HashJoinType, JoinedTable, NonFromClauseSubquery, Plan, ResultSetColumn,
         TableReferences,
     },
-    planner::{TableMask, ROWID_STRS},
+    planner::{ROWID_STRS, TableMask},
     trigger_exec::{get_triggers_including_temp, has_triggers_including_temp},
     window::WindowMetadata,
 };
@@ -36,25 +36,25 @@ use crate::schema::{
 };
 use crate::security::roles::RoleId;
 use crate::statement::StatementOrigin;
-use crate::translate::expr::expr_type::{column_type, BuiltinType, ExprType};
+use crate::translate::expr::expr_type::{BuiltinType, ExprType, column_type};
 use crate::translate::fkeys::FkActionCompileStack;
 use crate::translate::plan::{Aggregate, ColumnMask};
 use crate::vdbe::{
+    BranchOffset, CursorID,
     affinity::Affinity,
     builder::{
         CursorKey, CursorType, DmlColumnContext, DmlRowForm, ProgramBuilder, SelfTableContext,
     },
-    insn::{to_u32, ConstraintInfo, InsertFlags, Insn},
-    BranchOffset, CursorID,
+    insn::{ConstraintInfo, InsertFlags, Insn, to_u32},
 };
 use crate::{
+    CaptureDataChangesExt, Connection, DatabaseCatalog, LimboError, Result, RwLock, SymbolTable,
     error::SQLITE_CONSTRAINT_CHECK,
     function::Func,
     sync::Arc,
     util::{
         check_expr_references_column, exprs_are_equivalent, normalize_ident, parse_numeric_literal,
     },
-    CaptureDataChangesExt, Connection, DatabaseCatalog, LimboError, Result, RwLock, SymbolTable,
 };
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::borrow::Cow;
@@ -2224,9 +2224,11 @@ pub(crate) fn emit_columns_and_dependencies(
         .iter()
         .all(|&idx| !table.columns()[idx].is_rowid_alias())
     {
-        debug_assert!(targets
-            .windows(2)
-            .all(|w| { dml_ctx.to_column_reg(w[1]) == dml_ctx.to_column_reg(w[0]) + 1 }));
+        debug_assert!(
+            targets
+                .windows(2)
+                .all(|w| { dml_ctx.to_column_reg(w[1]) == dml_ctx.to_column_reg(w[0]) + 1 })
+        );
     }
 
     let table_arc = Arc::new(table.clone());

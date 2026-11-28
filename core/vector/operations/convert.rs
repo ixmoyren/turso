@@ -1,7 +1,7 @@
 use crate::{
+    Result, ValueBlob,
     alloc::{TursoAllocExt, TursoIteratorExt, TursoTryWithCapacityExt, TursoVecExt, Vec},
     vector::vector_types::{Vector, VectorType},
-    Result, ValueBlob,
 };
 
 #[turso_macros::allocation_site(crate::alloc::VectorAllocationSite::Convert)]
@@ -186,13 +186,13 @@ fn convert_floats_to_f8(
 #[cfg(test)]
 mod tests {
     use crate::{
-        alloc::{TursoIteratorExt, ALLOC_ERR_MSG},
+        ValueBlob,
+        alloc::{ALLOC_ERR_MSG, TursoIteratorExt},
         types::value_blob_from_slice,
         vector::{
             operations::convert::vector_convert,
-            vector_types::{tests::ArbitraryVector, Vector, VectorType},
+            vector_types::{Vector, VectorType, tests::ArbitraryVector},
         },
-        ValueBlob,
     };
     use quickcheck_macros::quickcheck;
 

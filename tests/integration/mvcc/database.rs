@@ -6,7 +6,7 @@
 //! `debug_gc_snapshot()`.
 
 use super::checkpoint::{
-    assert_integrity_ok, get_rows, wal_path_for_db, FixedFailureInjector, FixedYieldInjector,
+    FixedFailureInjector, FixedYieldInjector, assert_integrity_ok, get_rows, wal_path_for_db,
 };
 use super::test_db::MvccTestDbNoConn;
 use super::transactions::{generate_simple_string_row, get_record_value, write_synthetic_row};
@@ -17,46 +17,6 @@ use rand_chacha::ChaCha8Rng;
 use rustc_hash::FxHashSet as HashSet;
 use std::fmt::Debug;
 use std::sync::Arc;
-use turso_core::alloc::DynAllocator;
-use turso_core::io::PlatformIO;
-use turso_core::io::IO;
-use turso_core::mvcc::clock::MvccClock;
-use turso_core::mvcc::cursor::CursorYieldPoint;
-use turso_core::mvcc::database::checkpoint::{
-    CheckpointState, CheckpointStateMachine, CheckpointYieldPoint,
-};
-use turso_core::mvcc::database::CommitYieldPoint;
-use turso_core::mvcc::database::CommitYieldPoint::LogRecordPrepared;
-use turso_core::mvcc::database::ExclusiveTxYieldPoint;
-use turso_core::mvcc::database::MvStore;
-use turso_core::mvcc::database::RowID;
-use turso_core::mvcc::database::*;
-#[cfg(feature = "conn_raw_api")]
-use turso_core::mvcc::persistent_storage::logical_log::{
-    LogOpForTesting, StreamingLogicalLogReader,
-};
-use turso_core::mvcc::persistent_storage::logical_log::{
-    LogicalLog, ENCRYPTED_PAYLOAD_CHUNK_SIZE, EXT_FRAME_MAGIC, FRAME_MAGIC, LOG_HDR_SIZE,
-};
-use turso_core::mvcc::yield_hooks::YieldPointMarker;
-use turso_core::mvcc::yield_points::{YieldInjector, YieldPoint};
-use turso_core::namespace::NamespaceId;
-use turso_core::schema::{Schema, Table};
-use turso_core::state_machine::{StateTransition, TransitionResult};
-use turso_core::storage::sqlite3_ondisk::checksum_wal;
-use turso_core::storage::sqlite3_ondisk::read_varint;
-use turso_core::storage::sqlite3_ondisk::write_varint;
-use turso_core::storage::sqlite3_ondisk::DatabaseHeader;
-use turso_core::storage::sqlite3_ondisk::WalHeader;
-use turso_core::storage::sqlite3_ondisk::WAL_FRAME_HEADER_SIZE;
-use turso_core::storage::sqlite3_ondisk::WAL_HEADER_SIZE;
-use turso_core::sync::atomic::AtomicU64;
-use turso_core::sync::atomic::{AtomicBool, Ordering};
-use turso_core::sync::Mutex;
-use turso_core::types::ImmutableRecord;
-use turso_core::types::ImmutableRecordRef;
-use turso_core::types::Text;
-use turso_core::vdbe::execute::TransactionYieldPoint;
 use turso_core::Buffer;
 use turso_core::Completion;
 use turso_core::Database;
@@ -72,6 +32,46 @@ use turso_core::Statement;
 use turso_core::StatementStatusCounter;
 use turso_core::TransactionMode;
 use turso_core::ValueRef;
+use turso_core::alloc::DynAllocator;
+use turso_core::io::IO;
+use turso_core::io::PlatformIO;
+use turso_core::mvcc::clock::MvccClock;
+use turso_core::mvcc::cursor::CursorYieldPoint;
+use turso_core::mvcc::database::CommitYieldPoint;
+use turso_core::mvcc::database::CommitYieldPoint::LogRecordPrepared;
+use turso_core::mvcc::database::ExclusiveTxYieldPoint;
+use turso_core::mvcc::database::MvStore;
+use turso_core::mvcc::database::RowID;
+use turso_core::mvcc::database::checkpoint::{
+    CheckpointState, CheckpointStateMachine, CheckpointYieldPoint,
+};
+use turso_core::mvcc::database::*;
+use turso_core::mvcc::persistent_storage::logical_log::{
+    ENCRYPTED_PAYLOAD_CHUNK_SIZE, EXT_FRAME_MAGIC, FRAME_MAGIC, LOG_HDR_SIZE, LogicalLog,
+};
+#[cfg(feature = "conn_raw_api")]
+use turso_core::mvcc::persistent_storage::logical_log::{
+    LogOpForTesting, StreamingLogicalLogReader,
+};
+use turso_core::mvcc::yield_hooks::YieldPointMarker;
+use turso_core::mvcc::yield_points::{YieldInjector, YieldPoint};
+use turso_core::namespace::NamespaceId;
+use turso_core::schema::{Schema, Table};
+use turso_core::state_machine::{StateTransition, TransitionResult};
+use turso_core::storage::sqlite3_ondisk::DatabaseHeader;
+use turso_core::storage::sqlite3_ondisk::WAL_FRAME_HEADER_SIZE;
+use turso_core::storage::sqlite3_ondisk::WAL_HEADER_SIZE;
+use turso_core::storage::sqlite3_ondisk::WalHeader;
+use turso_core::storage::sqlite3_ondisk::checksum_wal;
+use turso_core::storage::sqlite3_ondisk::read_varint;
+use turso_core::storage::sqlite3_ondisk::write_varint;
+use turso_core::sync::Mutex;
+use turso_core::sync::atomic::AtomicU64;
+use turso_core::sync::atomic::{AtomicBool, Ordering};
+use turso_core::types::ImmutableRecord;
+use turso_core::types::ImmutableRecordRef;
+use turso_core::types::Text;
+use turso_core::vdbe::execute::TransactionYieldPoint;
 use turso_core::{
     CheckpointMode, ConnectOpts, Connection, LimboError, SessionRole, StepResult, Value,
 };
@@ -1504,11 +1504,12 @@ fn dropping_connect_async_state_mid_wait_does_not_block() {
     drop(conn);
     // A fresh blocking connect works once nothing is parked.
     let conn = db.connect();
-    assert!(conn
-        .current_schema()
-        .analyze_stats
-        .table_stats(NamespaceId::ROOT, "t1")
-        .is_some());
+    assert!(
+        conn.current_schema()
+            .analyze_stats
+            .table_stats(NamespaceId::ROOT, "t1")
+            .is_some()
+    );
 }
 
 /// Ignored Truncate-vs-Passive GC metrics harness.
@@ -2436,11 +2437,7 @@ fn read_db_page_size(path: &str) -> usize {
     file.seek(SeekFrom::Start(0)).unwrap();
     file.read_exact(&mut header).unwrap();
     let raw = u16::from_be_bytes([header[16], header[17]]);
-    if raw == 1 {
-        65536
-    } else {
-        raw as usize
-    }
+    if raw == 1 { 65536 } else { raw as usize }
 }
 
 fn page_file_offset(page_no: u32, page_size: usize) -> u64 {
@@ -2448,11 +2445,7 @@ fn page_file_offset(page_no: u32, page_size: usize) -> u64 {
 }
 
 fn page_header_offset(page_no: u32) -> usize {
-    if page_no == 1 {
-        100
-    } else {
-        0
-    }
+    if page_no == 1 { 100 } else { 0 }
 }
 
 fn read_db_page(path: &str, page_no: u32, page_size: usize) -> Vec<u8> {
@@ -5866,11 +5859,13 @@ fn test_tombstone_keeps_deleted_row_only_for_sqlite_schema() {
         get_rows(&db.conn, "SELECT count(*) FROM t"),
         vec![vec![Value::from_i64(0)]]
     );
-    assert!(get_rows(
-        &db.conn,
-        "SELECT name FROM sqlite_schema WHERE name = 'dropped'"
-    )
-    .is_empty());
+    assert!(
+        get_rows(
+            &db.conn,
+            "SELECT name FROM sqlite_schema WHERE name = 'dropped'"
+        )
+        .is_empty()
+    );
 }
 
 /// The `mvcc_gc_threshold` PRAGMA reads back the configured value and feeds
@@ -8002,8 +7997,8 @@ fn test_partial_commit_visibility_bug() {
     use std::collections::HashMap;
     use std::thread;
     use std::time::Duration;
-    use turso_core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use turso_core::sync::Arc;
+    use turso_core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     for _ in 0..10 {
         // Setup: Create a table with batch_id and row_num columns
         let db = Arc::new(MvccTestDbNoConn::new_with_random_db());
@@ -9118,9 +9113,11 @@ fn test_mvcc_portable_changes_contains_user_schema_and_rows() {
     let txns = decode_portable_change_txns(&portable_changes);
     let objects = decoded_object_maps(&txns);
 
-    assert!(objects
-        .iter()
-        .any(|object| object.name == "items" && object.mv_table_id < 0));
+    assert!(
+        objects
+            .iter()
+            .any(|object| object.name == "items" && object.mv_table_id < 0)
+    );
 }
 
 #[cfg(feature = "conn_raw_api")]
@@ -10236,7 +10233,7 @@ fn test_snapshot_stability_full() {
                     continue;
                 }
                 // All samples within one snapshot must be equal.
-                if let Some((i, &c)) = samples.iter().enumerate().find(|(_, &c)| c != samples[0]) {
+                if let Some((i, &c)) = samples.iter().enumerate().find(|&(_, &c)| c != samples[0]) {
                     mismatch_first.store(samples[0], Ordering::Relaxed);
                     mismatch_second.store(c, Ordering::Relaxed);
                     mismatch_idx_a.store(0, Ordering::Relaxed);
@@ -11089,14 +11086,14 @@ fn busy_from_log_tx_does_not_block_subsequent_commit_without_group_commit() {
 
 fn busy_from_log_tx_does_not_block_subsequent_commit(group_commit: bool) {
     use std::time::Duration;
+    use turso_core::EncryptionContext;
     use turso_core::io::FileSyncType;
     use turso_core::mvcc;
     use turso_core::mvcc::database::{LogRecord, RowVersion};
-    use turso_core::mvcc::persistent_storage::logical_log::{LogHeader, OnSerializationComplete};
     use turso_core::mvcc::persistent_storage::DurableStorage;
+    use turso_core::mvcc::persistent_storage::logical_log::{LogHeader, OnSerializationComplete};
     use turso_core::storage::sqlite3_ondisk::DatabaseHeader;
-    use turso_core::EncryptionContext;
-    use turso_core::{CheckpointResult, File, Result, IO};
+    use turso_core::{CheckpointResult, File, IO, Result};
 
     /// BusyOnLogTxStorage is a test double that can be stubbed to return [LimboError::Busy] from log_tx.
     #[derive(Debug)]
@@ -11311,14 +11308,14 @@ fn busy_from_log_tx_does_not_block_subsequent_commit(group_commit: bool) {
 /// finishes.
 #[test]
 fn logical_log_offset_advances_only_after_on_log_write_complete() {
+    use turso_core::EncryptionContext;
     use turso_core::io::FileSyncType;
     use turso_core::mvcc;
     use turso_core::mvcc::database::{LogRecord, RowVersion};
-    use turso_core::mvcc::persistent_storage::logical_log::{LogHeader, OnSerializationComplete};
     use turso_core::mvcc::persistent_storage::DurableStorage;
+    use turso_core::mvcc::persistent_storage::logical_log::{LogHeader, OnSerializationComplete};
     use turso_core::storage::sqlite3_ondisk::DatabaseHeader;
-    use turso_core::EncryptionContext;
-    use turso_core::{CheckpointResult, File, Result, IO};
+    use turso_core::{CheckpointResult, File, IO, Result};
 
     #[derive(Debug)]
     struct DeferredOnLogWriteCompleteStorage {

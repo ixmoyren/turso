@@ -21,7 +21,7 @@ macro_rules! procs {
     ($((
         $oid:literal, $name:literal, $kind:literal, $leakproof:literal, $strict:literal,
         $returns_set:literal, $volatility:literal, $parallel:literal, $cost:literal,
-        $rows:literal, $variadic_type:literal, $arg_types:expr, $result:literal
+        $rows:literal, $variadic_type:literal, $arg_types:expr_2021, $result:literal
     ),)*) => {
         &[$(Proc {
             oid: $oid,

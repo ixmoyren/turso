@@ -5,7 +5,7 @@
 //! prepared statement so CodSpeed simulation measures the steady-state VDBE
 //! path rather than parsing or fixture construction.
 
-use divan::{black_box, AllocProfiler};
+use divan::{AllocProfiler, black_box};
 use mimalloc::MiMalloc;
 use std::sync::Arc;
 use turso_benches::Bencher;

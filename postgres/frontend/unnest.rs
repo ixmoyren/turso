@@ -1,14 +1,13 @@
 use std::sync::Arc;
 use turso_core::{
-    array_values_from_any,
+    Connection, IOResult, LimboError, Result, Value, array_values_from_any,
     native_ext::{VirtualTable, VirtualTableCursor, VirtualTableModule},
     types::IOResultOr,
-    Connection, IOResult, LimboError, Result, Value,
 };
 use turso_ext::{
     ConstraintInfo, ConstraintOp, ConstraintUsage, IndexInfo, OrderByInfo, ResultCode,
 };
-use turso_pg_parser::translator::{unnest_column_name, MAX_UNNEST_ARRAYS};
+use turso_pg_parser::translator::{MAX_UNNEST_ARRAYS, unnest_column_name};
 
 #[derive(Debug)]
 pub(crate) struct Unnest;
@@ -128,9 +127,11 @@ impl VirtualTableCursor for UnnestCursor {
 
 fn flattened_elements(array: &Value) -> Result<Vec<Value>> {
     let mut elements = Vec::new();
-    let mut pending = vec![array_values_from_any(array)
-        .ok_or_else(|| LimboError::InvalidArgument("unnest requires an array".into()))?
-        .into_iter()];
+    let mut pending = vec![
+        array_values_from_any(array)
+            .ok_or_else(|| LimboError::InvalidArgument("unnest requires an array".into()))?
+            .into_iter(),
+    ];
     while let Some(values) = pending.last_mut() {
         match values.next() {
             Some(Value::Blob(blob)) => {

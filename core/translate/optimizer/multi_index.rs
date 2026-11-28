@@ -6,33 +6,33 @@
 //! union/intersection-specific decomposition, costing, and residual handling on
 //! top.
 
+use crate::Result;
 use crate::alloc::{TryClone, TursoIteratorExt};
 use crate::ast;
 use crate::schema::{Index, Schema};
 use crate::stats::AnalyzeStats;
 use crate::translate::emitter::Resolver;
 use crate::translate::expr::expr_references_any_subquery;
+use crate::translate::optimizer::AvailableIndexes;
 use crate::translate::optimizer::access_method::{
-    choose_best_btree_candidate, choose_best_in_seek_candidate, has_in_seek_constraint,
     AccessMethod, AccessMethodParams, BranchReadMode, ChosenInSeekCandidate,
+    choose_best_btree_candidate, choose_best_in_seek_candidate, has_in_seek_constraint,
 };
 use crate::translate::optimizer::constraints::{
-    analyze_binary_term_for_index, can_use_partial_index, partial_index_predicate_terms,
-    summarize_binary_term_for_index, table_constraints_from_where_clause, Constraint,
-    RangeConstraintRef, TableConstraints,
+    Constraint, RangeConstraintRef, TableConstraints, analyze_binary_term_for_index,
+    can_use_partial_index, partial_index_predicate_terms, summarize_binary_term_for_index,
+    table_constraints_from_where_clause,
 };
 use crate::translate::optimizer::cost::{
-    estimate_cost_for_scan_or_seek, estimate_rows_per_seek, rows_per_leaf_page_for_index,
-    where_expr_steps, AnalyzeCtx, Cost, IndexInfo, RowCountEstimate,
+    AnalyzeCtx, Cost, IndexInfo, RowCountEstimate, estimate_cost_for_scan_or_seek,
+    estimate_rows_per_seek, rows_per_leaf_page_for_index, where_expr_steps,
 };
 use crate::translate::optimizer::cost_params::CostModelParams;
-use crate::translate::optimizer::AvailableIndexes;
 use crate::translate::plan::{
     BitSet, InSeekSource, JoinOrigin, JoinedTable, NonFromClauseSubquery, SetOperation,
     TableReferences, UnionBranchPrePostFilters, WhereTerm, WhereTermOrigin,
 };
-use crate::translate::planner::{table_mask_from_expr, TableMask};
-use crate::Result;
+use crate::translate::planner::{TableMask, table_mask_from_expr};
 use std::cell::OnceCell;
 use std::sync::Arc;
 use turso_macros::turso_assert_eq;
@@ -1355,8 +1355,8 @@ pub fn consider_multi_index_intersection(
 #[cfg(test)]
 mod tests {
     use super::{
-        consider_multi_index_intersection, consider_multi_index_union, AnalyzeStats,
-        MultiIndexBranchParams,
+        AnalyzeStats, MultiIndexBranchParams, consider_multi_index_intersection,
+        consider_multi_index_union,
     };
     use crate::alloc::TursoIteratorExt;
     use crate::alloc::TursoSliceExt;
@@ -1364,16 +1364,17 @@ mod tests {
     use crate::namespace::NamespaceRef;
     use crate::translate::emitter::Resolver;
     use crate::{
+        MAIN_DB_ID,
         schema::{
             BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, Index, IndexColumn,
             Schema, Table, Type,
         },
         translate::{
             optimizer::{
+                AvailableIndexes,
                 access_method::AccessMethodParams,
                 cost::{Cost, RowCountEstimate},
                 cost_params::DEFAULT_PARAMS,
-                AvailableIndexes,
             },
             plan::{
                 ColumnUsedMask, JoinInfo, JoinType, JoinedTable, Operation, TableReferences,
@@ -1382,7 +1383,6 @@ mod tests {
             planner::TableMask,
         },
         vdbe::builder::TableRefIdCounter,
-        MAIN_DB_ID,
     };
     use std::{collections::VecDeque, sync::Arc};
 

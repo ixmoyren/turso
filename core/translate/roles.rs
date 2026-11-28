@@ -10,19 +10,19 @@
 //! granted privileges on, which row-level security limits, and switches
 //! roles. It may not use a sequence or change the schema it does not own.
 
+use crate::Connection;
 use crate::ast;
 use crate::namespace::NamespaceRef;
 use crate::sync::Arc;
-use crate::Connection;
 
 use crate::security::permission::{Action, Object, PermissionDenied};
 use crate::security::roles::RoleId;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{walk_expr, WalkControl};
+use crate::translate::expr::{WalkControl, walk_expr};
 use crate::translate::plan::{NonFromClauseSubquery, SubqueryState};
 use crate::translate::row_security::translate_access_statement;
 use crate::vdbe::builder::ProgramBuilder;
-use crate::{bail_parse_error, AccessStatement, LimboError, RelationName, Result, MAIN_DB_ID};
+use crate::{AccessStatement, LimboError, MAIN_DB_ID, RelationName, Result, bail_parse_error};
 
 const MAIN_SCHEMA_NAME: &str = "main";
 
@@ -134,7 +134,7 @@ pub fn check_statement_privileges(
                                 .role_is_superuser(resolver.schema(), new_owner)
                                 || table_owner(resolver, &alter.name) == Some(new_owner) =>
                         {
-                            return Ok(())
+                            return Ok(());
                         }
                         Some(_) => create_in_schema_denial(&alter.name),
                         None => PermissionDenied::privilege(

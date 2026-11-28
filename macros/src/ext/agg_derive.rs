@@ -1,7 +1,7 @@
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
-use syn::parse_macro_input;
 use syn::DeriveInput;
+use syn::parse_macro_input;
 
 pub fn derive_agg_func(input: TokenStream) -> TokenStream {
     let ast = parse_macro_input!(input as DeriveInput);
@@ -14,7 +14,7 @@ pub fn derive_agg_func(input: TokenStream) -> TokenStream {
 
     let expanded = quote! {
         impl #struct_name {
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub extern "C" fn #init_fn_name(_context: usize) -> *mut ::turso_ext::AggCtx {
                 let state = ::std::boxed::Box::new(<#struct_name as ::turso_ext::AggFunc>::State::default());
                 let ctx = ::std::boxed::Box::new(::turso_ext::AggCtx {
@@ -23,7 +23,7 @@ pub fn derive_agg_func(input: TokenStream) -> TokenStream {
                 ::std::boxed::Box::into_raw(ctx)
             }
 
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub extern "C" fn #step_fn_name(
                 _context: usize,
                 ctx: *mut ::turso_ext::AggCtx,
@@ -43,7 +43,7 @@ pub fn derive_agg_func(input: TokenStream) -> TokenStream {
                 ::turso_ext::Value::null()
             }
 
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub extern "C" fn #finalize_fn_name(
                 _context: usize,
                 ctx: *mut ::turso_ext::AggCtx
@@ -60,7 +60,7 @@ pub fn derive_agg_func(input: TokenStream) -> TokenStream {
                 }
             }
 
-            #[no_mangle]
+            #[unsafe(no_mangle)]
             pub unsafe extern "C" fn #register_fn_name(
                 api: *const ::turso_ext::ExtensionApi
             ) -> ::turso_ext::ResultCode {

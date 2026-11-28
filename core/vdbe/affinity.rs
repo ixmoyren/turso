@@ -2,9 +2,9 @@ use crate::ast::{Expr, Literal};
 use either::Either;
 
 use crate::{
-    numeric::{format_float, DoubleDouble, Numeric},
-    types::AsValueRef,
     Value, ValueRef,
+    numeric::{DoubleDouble, Numeric, format_float},
+    types::AsValueRef,
 };
 
 /// # SQLite Column Type Affinities

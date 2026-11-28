@@ -3,14 +3,14 @@ use std::{collections::HashMap, sync::Arc};
 use turso_parser::parser::Parser;
 
 use crate::{
+    Result,
     alloc::{TursoAllocExt, TursoVecExt},
-    database_tape::{run_stmt_once, DatabaseReplaySessionOpts},
+    database_tape::{DatabaseReplaySessionOpts, run_stmt_once},
     errors::Error,
     types::{
         Coro, DatabaseChangeType, DatabaseRowMutation, DatabaseTapeRowChange,
         DatabaseTapeRowChangeType,
     },
-    Result,
 };
 
 pub struct DatabaseReplayGenerator {
@@ -479,7 +479,9 @@ impl DatabaseReplayGenerator {
             if idx >= record_columns.len() {
                 return Err(Error::DatabaseTapeError(format!(
                     "primary key column index {} is outside CDC record with {} columns for table '{}'",
-                    idx, record_columns.len(), table_name
+                    idx,
+                    record_columns.len(),
+                    table_name
                 )));
             }
             pk_predicates.push(identity_predicate(&record_columns[idx]));
@@ -541,7 +543,9 @@ impl DatabaseReplayGenerator {
                 if idx >= record_columns.len() {
                     return Err(Error::DatabaseTapeError(format!(
                         "primary key column index {} is outside CDC record with {} columns for table '{}'",
-                        idx, record_columns.len(), table_name
+                        idx,
+                        record_columns.len(),
+                        table_name
                     )));
                 }
                 pk_column_names.push(quote_ident(&record_columns[idx]));
@@ -643,7 +647,9 @@ impl DatabaseReplayGenerator {
                 "DELETE FROM {quoted_table_name} WHERE {} = ?",
                 quote_ident(rowid_alias)
             );
-            tracing::trace!("delete_query: table_name={table_name}, query={query}, use_implicit_rowid={use_implicit_rowid}");
+            tracing::trace!(
+                "delete_query: table_name={table_name}, query={query}, use_implicit_rowid={use_implicit_rowid}"
+            );
             return Ok(ReplayInfo {
                 change_type: DatabaseChangeType::Delete,
                 query,
@@ -656,7 +662,9 @@ impl DatabaseReplayGenerator {
         let pk_predicates = pk_predicates.join(" AND ");
         let query = format!("DELETE FROM {quoted_table_name} WHERE {pk_predicates}");
 
-        tracing::trace!("delete_query: table_name={table_name}, query={query}, use_implicit_rowid={use_implicit_rowid}");
+        tracing::trace!(
+            "delete_query: table_name={table_name}, query={query}, use_implicit_rowid={use_implicit_rowid}"
+        );
         Ok(ReplayInfo {
             change_type: DatabaseChangeType::Delete,
             query,
@@ -1296,7 +1304,7 @@ mod tests {
         let generator =
             DatabaseReplayGenerator::new(conn, DatabaseReplaySessionOpts { use_implicit_rowid });
         let table = table.to_string();
-        let mut gen = genawaiter::sync::Gen::new(|coro| async move {
+        let mut r#gen = genawaiter::sync::Gen::new(|coro| async move {
             let coro: Coro<()> = coro.into();
             match kind {
                 QueryKind::Delete { use_rowid } => {
@@ -1308,7 +1316,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1511,8 +1519,10 @@ mod tests {
         );
         let text = |value: &str| turso_core::Value::from_text(value.to_string());
 
-        assert!(!generator
-            .upsert_needs_null_safe_predelete(&info, &[text("a1"), text("b1"), text("c1")]));
+        assert!(
+            !generator
+                .upsert_needs_null_safe_predelete(&info, &[text("a1"), text("b1"), text("c1")])
+        );
         // NULL in a key column: ON CONFLICT cannot fire, so the row must be
         // pre-deleted or the upsert duplicates it.
         assert!(generator.upsert_needs_null_safe_predelete(
@@ -1533,8 +1543,12 @@ mod tests {
             false,
         )
         .unwrap();
-        assert!(!generator
-            .upsert_needs_null_safe_predelete(&rowid_alias, &[turso_core::Value::Null, text("v")]));
+        assert!(
+            !generator.upsert_needs_null_safe_predelete(
+                &rowid_alias,
+                &[turso_core::Value::Null, text("v")]
+            )
+        );
     }
 
     /// The remote drops `k` and renames the generated column `g` to `k`. The

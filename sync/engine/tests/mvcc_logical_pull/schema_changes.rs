@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use turso_sync_engine::Result;
 
-use crate::harness::{database_opts, InProcessServer, Remote, Replica};
+use crate::harness::{InProcessServer, Remote, Replica, database_opts};
 
 const TABLE_WITH_INDEXED_GENERATED_COLUMN: &[&str] = &[
     "CREATE TABLE core (id TEXT PRIMARY KEY, sort TEXT, search TEXT AS (CAST (sort AS TEXT)))",

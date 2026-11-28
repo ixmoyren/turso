@@ -3,7 +3,7 @@ use crate::namespace::NamespaceId;
 use crate::translate::roles;
 use crate::translate::sequence::emit_sequence_descriptor_literals;
 use crate::vdbe::builder::CursorType;
-use crate::vdbe::insn::{to_u32, InsertFlags, RegisterOrLiteral};
+use crate::vdbe::insn::{InsertFlags, RegisterOrLiteral, to_u32};
 
 /// The base logic for translating LIKE and GLOB expressions.
 /// The logic for handling "NOT LIKE" is different depending on whether the expression

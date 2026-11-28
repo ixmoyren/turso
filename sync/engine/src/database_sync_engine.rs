@@ -1,8 +1,8 @@
 use std::{
     collections::{BTreeMap, HashSet},
     sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
     },
 };
 use turso_sqlite::SqliteDialect;
@@ -13,36 +13,36 @@ use turso_core::{
 };
 
 use crate::{
+    Result,
     changes_file::ChangesFile,
     database_sync_engine_io::{DataCompletion, SyncEngineIo},
     database_sync_lazy_storage::LazyDatabaseStorage,
     database_sync_operations::{
-        acquire_slot, apply_logical_transactions_staging_without_commit, apply_transformation,
-        bootstrap_db_file, connect_untracked, count_local_changes, has_table,
+        PAGE_SIZE, PullUpdatesV1Result, SyncEngineIoStats, SyncOperationCtx, WAL_FRAME_HEADER,
+        WAL_FRAME_SIZE, acquire_slot, apply_logical_transactions_staging_without_commit,
+        apply_transformation, bootstrap_db_file, connect_untracked, count_local_changes, has_table,
         is_logically_replayable_table, list_user_tables, max_local_change_id,
         pull_updates_to_staging, push_logical_changes, read_last_change_id,
         read_logical_replay_table_map, read_wal_salt, reset_wal_file, should_replay_local_change,
         sync_file, update_last_change_id, wait_all_results, wait_file_completion,
-        wal_apply_from_file, wal_apply_from_staging, wal_pull_to_staging, PullUpdatesV1Result,
-        SyncEngineIoStats, SyncOperationCtx, PAGE_SIZE, WAL_FRAME_HEADER, WAL_FRAME_SIZE,
+        wal_apply_from_file, wal_apply_from_staging, wal_pull_to_staging,
     },
     database_tape::{
-        replay_without_triggers, run_stmt_ignore_rows, try_wal_watermark_read_page,
-        DatabaseChangesIteratorMode, DatabaseChangesIteratorOpts, DatabaseReplaySession,
-        DatabaseReplaySessionOpts, DatabaseTape, DatabaseTapeOpts, DatabaseWalSession,
-        CDC_PRAGMA_NAME,
+        CDC_PRAGMA_NAME, DatabaseChangesIteratorMode, DatabaseChangesIteratorOpts,
+        DatabaseReplaySession, DatabaseReplaySessionOpts, DatabaseTape, DatabaseTapeOpts,
+        DatabaseWalSession, replay_without_triggers, run_stmt_ignore_rows,
+        try_wal_watermark_read_page,
     },
     errors::Error,
     io_operations::IoOperations,
     types::{
-        Coro, DatabaseMetadata, DatabasePullRevision, DatabaseRowTransformResult,
-        DatabaseSavedConfiguration, DatabaseSyncEngineProtocolVersion, DatabaseTapeOperation,
-        DatabaseTapeRowChange, DatabaseTapeRowChangeType, DbChangesStatus, DbChangesStreamKind,
-        PartialSyncOpts, RemotePullProtocol, SyncEngineIoResult, SyncEngineStats,
-        DATABASE_METADATA_VERSION,
+        Coro, DATABASE_METADATA_VERSION, DatabaseMetadata, DatabasePullRevision,
+        DatabaseRowTransformResult, DatabaseSavedConfiguration, DatabaseSyncEngineProtocolVersion,
+        DatabaseTapeOperation, DatabaseTapeRowChange, DatabaseTapeRowChangeType, DbChangesStatus,
+        DbChangesStreamKind, PartialSyncOpts, RemotePullProtocol, SyncEngineIoResult,
+        SyncEngineStats,
     },
     wal_session::WalSession,
-    Result,
 };
 use turso_core::SessionRole;
 
@@ -860,8 +860,8 @@ fn publish_schema_after_sync_checkpoint(conn: &Arc<turso_core::Connection>) -> R
             Ok(()) => Ok(()),
             Err(LimboError::Busy) => {
                 tracing::debug!(
-                        "checkpoint: schema publish after sync checkpoint skipped due to local busy connection"
-                    );
+                    "checkpoint: schema publish after sync checkpoint skipped due to local busy connection"
+                );
                 Ok(())
             }
             Err(error) => Err(Error::DatabaseSyncEngineError(format!(
@@ -1659,9 +1659,9 @@ impl<IO: SyncEngineIo> DatabaseSyncEngine<IO> {
             result
         );
         if result.wal_max_frame < watermark {
-            return Err(Error::DatabaseSyncEngineError(
-                format!("unable to checkpoint synced portion of WAL: result={result:?}, watermark={watermark}"),
-            ));
+            return Err(Error::DatabaseSyncEngineError(format!(
+                "unable to checkpoint synced portion of WAL: result={result:?}, watermark={watermark}"
+            )));
         }
         Ok(SyncedWalCheckpoint {
             main_wal_salt,
@@ -3556,7 +3556,8 @@ async fn bootstrap_file_is_zeroed<Ctx>(
 #[cfg(test)]
 mod tests {
     use super::{
-        create_main_db_log_path, create_main_db_wal_path, create_meta_path,
+        DatabaseSyncEngine, DatabaseSyncEngineOpts, REPLACE_BASE_LOCAL_REPLAY_FAILURE_AFTER,
+        ReplaceBaseApplyGuard, create_main_db_log_path, create_main_db_wal_path, create_meta_path,
         create_replace_base_marker_path, create_revert_db_wal_path,
         ensure_logical_mvcc_pull_supported, ensure_stream_kind_can_use_legacy_page_apply,
         replace_base_backup_path, resolve_local_replay_floor_change_id,
@@ -3564,19 +3565,18 @@ mod tests {
         should_request_logical_pull, stream_kind_applies_remote_pages,
         stream_kind_for_pull_updates_v1_result, sync_database_file_paths,
         synced_change_id_after_remote_apply, use_pushed_change_hint_for_local_replay,
-        DatabaseSyncEngine, DatabaseSyncEngineOpts, ReplaceBaseApplyGuard,
-        REPLACE_BASE_LOCAL_REPLAY_FAILURE_AFTER,
     };
     use crate::{
+        Result,
         client_proto::{
             LogicalOp, LogicalOpType, LogicalSchemaAction, LogicalSchemaKind, LogicalTxnData,
         },
         database_sync_engine_io::{DataCompletion, DataPollResult, SyncEngineIo},
         database_sync_operations::{
-            count_local_changes, max_local_change_id, read_last_change_id, update_last_change_id,
-            MutexSlot, PullUpdatesV1Result, SyncEngineIoStats,
+            MutexSlot, PullUpdatesV1Result, SyncEngineIoStats, count_local_changes,
+            max_local_change_id, read_last_change_id, update_last_change_id,
         },
-        database_tape::{run_stmt_once, DatabaseTape, DatabaseTapeOpts},
+        database_tape::{DatabaseTape, DatabaseTapeOpts, run_stmt_once},
         errors::Error,
         io_operations::IoOperations,
         server_proto::{
@@ -3584,12 +3584,10 @@ mod tests {
             PullUpdatesReqProtoBody, PullUpdatesRespProtoBody, PullUpdatesStreamKind,
         },
         types::{
-            Coro, DatabaseMetadata, DatabasePullRevision, DatabaseSavedConfiguration,
-            DatabaseSyncEngineProtocolVersion, DbChangesStatus, DbChangesStreamKind,
-            PartialSyncOpts, RemotePullProtocol, Secret, SyncEngineIoResult,
-            DATABASE_METADATA_VERSION,
+            Coro, DATABASE_METADATA_VERSION, DatabaseMetadata, DatabasePullRevision,
+            DatabaseSavedConfiguration, DatabaseSyncEngineProtocolVersion, DbChangesStatus,
+            DbChangesStreamKind, PartialSyncOpts, RemotePullProtocol, Secret, SyncEngineIoResult,
         },
-        Result,
     };
     use bytes::Bytes;
     use prost::Message;
@@ -4217,7 +4215,7 @@ mod tests {
             .expect("seal metadata");
         std::fs::write(create_meta_path(&path), &original).expect("write fixture");
         let stats = SyncEngineIoStats::new(Arc::new(NoopSyncEngineIo));
-        let mut gen = genawaiter::sync::Gen::new(|co| async {
+        let mut r#gen = genawaiter::sync::Gen::new(|co| async {
             let coro: Coro<()> = co.into();
             let engine = DatabaseSyncEngine::create_db(
                 &coro,
@@ -4259,9 +4257,11 @@ mod tests {
             let updated = std::fs::read(create_meta_path(&path))?;
             assert_ne!(updated, original);
             for secret in ["private-client", "private-database", "private_table"] {
-                assert!(!updated
-                    .windows(secret.len())
-                    .any(|part| part == secret.as_bytes()));
+                assert!(
+                    !updated
+                        .windows(secret.len())
+                        .any(|part| part == secret.as_bytes())
+                );
             }
             let decoded = DatabaseMetadata::load_with_encryption(&updated, Some(&crypto))?;
             assert_eq!(decoded.last_push_unix_time, Some(123));
@@ -4302,7 +4302,7 @@ mod tests {
             Ok::<_, crate::errors::Error>(())
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(_) => {
                     io.step().expect("drive IO");
                 }
@@ -4327,7 +4327,7 @@ mod tests {
             4096,
         )
         .expect("crypto");
-        let mut gen = genawaiter::sync::Gen::new(|co| async {
+        let mut r#gen = genawaiter::sync::Gen::new(|co| async {
             let coro: Coro<()> = co.into();
             let result = DatabaseSyncEngine::read_db_meta_with_encryption(
                 &coro,
@@ -4340,7 +4340,7 @@ mod tests {
             assert!(result.expect("empty metadata is missing").is_none());
         });
         assert!(matches!(
-            gen.resume_with(Ok(())),
+            r#gen.resume_with(Ok(())),
             genawaiter::GeneratorState::Complete(())
         ));
         assert!(DatabaseMetadata::load_with_encryption(b"TSYNMETA\x01\x00", None).is_err());
@@ -4516,7 +4516,7 @@ mod tests {
 
     #[test]
     fn replace_base_guard_recovers_with_separate_host_storage_and_registered_files() {
-        use turso_core::{Buffer, Completion, OpenFlags, IO};
+        use turso_core::{Buffer, Completion, IO, OpenFlags};
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("replica.db").to_string_lossy().to_string();
         let registered = RegisteredFilesIo(turso_core::MemoryYieldIO::new());
@@ -4542,7 +4542,7 @@ mod tests {
             content: Mutex::new(b"original metadata".to_vec()),
         });
         let stats = SyncEngineIoStats::new(host.clone());
-        let mut gen = genawaiter::sync::Gen::new(|co| async {
+        let mut r#gen = genawaiter::sync::Gen::new(|co| async {
             let coro: Coro<()> = co.into();
             let _guard =
                 ReplaceBaseApplyGuard::create(&coro, io.clone(), stats.clone(), &path, None)
@@ -4586,7 +4586,7 @@ mod tests {
             Ok::<_, Error>(())
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(_) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -4613,7 +4613,7 @@ mod tests {
             revision: "old-revision".to_string(),
         };
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let main_path = main_path.clone();
             move |coro| async move {
@@ -4638,7 +4638,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -4678,7 +4678,7 @@ mod tests {
         });
         let sync_stats = SyncEngineIoStats::new(sync_io);
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let main_path = main_path.clone();
             move |coro| async move {
@@ -4707,7 +4707,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -4738,7 +4738,7 @@ mod tests {
         });
         let sync_stats = SyncEngineIoStats::new(sync_io);
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let main_path = main_path.clone();
             move |coro| async move {
@@ -4752,7 +4752,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -4814,7 +4814,7 @@ mod tests {
         opts.remote_url = Some("https://example.com".to_string());
         opts.logical_mvcc_pull = Some(true);
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let main_db = main_db.clone();
             move |coro| async move {
@@ -4831,7 +4831,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -4985,7 +4985,7 @@ mod tests {
             stream_kind: DbChangesStreamKind::Logical,
         };
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let engine = engine;
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -5035,7 +5035,7 @@ mod tests {
             }
         });
         let (rows, meta, pull_gen, change_id, pending_local_changes) = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -5190,7 +5190,7 @@ mod tests {
             stream_kind: DbChangesStreamKind::Logical,
         };
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let engine = engine;
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -5242,7 +5242,7 @@ mod tests {
             }
         });
         let (remote_row, local_row, pending_local_changes, meta) = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -5309,7 +5309,7 @@ mod tests {
             revision: "new-revision".to_string(),
         };
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let sync_engine_io = sync_engine_io.clone();
             let main_path = main_path.clone();
@@ -5402,9 +5402,10 @@ mod tests {
                 })?
                 .unwrap();
                 assert_eq!(on_disk_meta.synced_revision, Some(old_revision));
-                assert!(io
-                    .try_open(&create_replace_base_marker_path(&main_path))?
-                    .is_none());
+                assert!(
+                    io.try_open(&create_replace_base_marker_path(&main_path))?
+                        .is_none()
+                );
 
                 drop(conn);
                 drop(engine);
@@ -5439,18 +5440,19 @@ mod tests {
                     .prepare("SELECT sql FROM sqlite_schema WHERE name = 'items_value_unique'")
                     .unwrap();
                 let row = run_stmt_once(&coro, &mut index_stmt).await?.unwrap();
-                assert!(row
-                    .get_value(0)
-                    .to_text()
-                    .unwrap()
-                    .contains("CREATE UNIQUE INDEX items_value_unique"));
+                assert!(
+                    row.get_value(0)
+                        .to_text()
+                        .unwrap()
+                        .contains("CREATE UNIQUE INDEX items_value_unique")
+                );
                 assert!(run_stmt_once(&coro, &mut index_stmt).await?.is_none());
                 Result::Ok(())
             }
         });
 
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     REPLACE_BASE_LOCAL_REPLAY_FAILURE_AFTER.with(|value| value.set(usize::MAX));
@@ -5487,7 +5489,7 @@ mod tests {
             revision: "new-revision".to_string(),
         };
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -5563,7 +5565,7 @@ mod tests {
         });
 
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -5692,7 +5694,7 @@ mod tests {
         opts.bootstrap_if_empty = false;
         opts.logical_mvcc_pull = None; // auto-detect
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let main_path = main_path.clone();
             move |coro| async move {
@@ -5796,7 +5798,7 @@ mod tests {
         });
 
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -5870,7 +5872,7 @@ mod tests {
         opts.bootstrap_if_empty = true;
         opts.logical_mvcc_pull = None; // auto-detect
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let main_path = main_path.clone();
             move |coro| async move {
@@ -5900,7 +5902,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -6014,7 +6016,7 @@ mod tests {
                     generation: 1,
                     synced_frame_no: Some(frame_count),
                 };
-                let mut gen = genawaiter::sync::Gen::new({
+                let mut r#gen = genawaiter::sync::Gen::new({
                     let io = io.clone();
                     let sync_io = sync_io.clone();
                     let main_path = main_path.clone();
@@ -6090,7 +6092,7 @@ mod tests {
                     }
                 });
                 loop {
-                    match gen.resume_with(Ok(())) {
+                    match r#gen.resume_with(Ok(())) {
                         genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                         genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
                     }
@@ -6153,7 +6155,7 @@ mod tests {
         opts.remote_url = Some("https://example.com".to_string());
         opts.logical_mvcc_pull = Some(true);
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let main_db = main_db.clone();
             move |coro| async move {
@@ -6166,7 +6168,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -6203,7 +6205,7 @@ mod tests {
         opts.bootstrap_if_empty = false;
         opts.logical_mvcc_pull = None;
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let main_path = main_path.clone();
             move |coro| async move {
@@ -6232,7 +6234,7 @@ mod tests {
         });
 
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -6296,7 +6298,7 @@ mod tests {
         opts.partial_sync_opts = partial_sync_opts;
 
         let main_wal_path = create_main_db_wal_path(&main_path);
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -6329,7 +6331,7 @@ mod tests {
         });
 
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -6399,7 +6401,7 @@ mod tests {
         ]));
         let (io, sync_engine_io, main_path, opts, _temp_dir) = replica_setup(responses);
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -6446,7 +6448,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -6481,7 +6483,7 @@ mod tests {
         ]));
         let (io, sync_engine_io, main_path, opts, _temp_dir) = replica_setup(responses);
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -6537,7 +6539,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -6707,7 +6709,7 @@ mod tests {
             Arc::new(crate::sparse_io::SparseLinuxIo::new().unwrap());
 
         for (name, io) in [("PlatformIO", platform_io), ("SparseLinuxIo", sparse_io)] {
-            let mut gen = genawaiter::sync::Gen::new({
+            let mut r#gen = genawaiter::sync::Gen::new({
                 let io = io.clone();
                 let wal_path = wal_path.clone();
                 move |coro| async move {
@@ -6717,7 +6719,7 @@ mod tests {
                 }
             });
             let result = loop {
-                match gen.resume_with(Ok(())) {
+                match r#gen.resume_with(Ok(())) {
                     genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                     genawaiter::GeneratorState::Complete(result) => break result,
                 }

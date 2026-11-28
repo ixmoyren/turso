@@ -11,12 +11,12 @@ use turso_macros::{match_ignore_ascii_case, turso_debug_assert};
 
 use super::foreign_key_check::translate_foreign_key_check;
 use super::integrity_check::{
-    translate_integrity_check, translate_quick_check, MAX_INTEGRITY_CHECK_ERRORS,
+    MAX_INTEGRITY_CHECK_ERRORS, translate_integrity_check, translate_quick_check,
 };
 use crate::function::Func;
-use crate::namespace::{mangle_name, NamespaceId, NamespaceRef};
+use crate::namespace::{NamespaceId, NamespaceRef, mangle_name};
 use crate::pragma::pragma_for;
-use crate::schema::{BTreeTable, Index, IndexColumn, Schema, Table, EXPR_INDEX_SENTINEL};
+use crate::schema::{BTreeTable, EXPR_INDEX_SENTINEL, Index, IndexColumn, Schema, Table};
 use crate::storage::pager::AutoVacuumMode;
 use crate::storage::pager::Pager;
 use crate::storage::sqlite3_ondisk::CacheSize;
@@ -24,14 +24,14 @@ use crate::storage::wal::CheckpointMode;
 use crate::translate::emitter::{Resolver, TransactionMode};
 use crate::translate::plan::BitSet;
 use crate::util::{
-    normalize_ident, parse_signed_number, parse_string, IOExt as _,
-    PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX,
+    IOExt as _, PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, normalize_ident, parse_signed_number,
+    parse_string,
 };
 use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts};
 use crate::vdbe::insn::{Cookie, Insn};
 use crate::{
-    bail_parse_error, CaptureDataChangesInfo, LimboError, Numeric, Result, Value,
-    CDC_VERSION_CURRENT,
+    CDC_VERSION_CURRENT, CaptureDataChangesInfo, LimboError, Numeric, Result, Value,
+    bail_parse_error,
 };
 use std::str::FromStr;
 use strum::IntoEnumIterator;
@@ -177,28 +177,33 @@ fn emit_table_list_rows_for_schema(
 
     if let Some(filter_name) = filter_name {
         let lookup_name = normalize_table_pragma_lookup_name(database_id, filter_name);
-        if let Some(table) = schema.get_table(namespace, &lookup_name) {
-            let (wr, strict) = match table.btree() {
-                Some(bt) => (!bt.has_rowid, bt.is_strict),
-                None => (false, false),
-            };
-            emit_table_row(
-                program,
-                table.get_name(),
-                "table",
-                table.columns().len(),
-                wr,
-                strict,
-            );
-        } else if let Some(view) = schema.get_view(namespace, &lookup_name) {
-            emit_table_row(
-                program,
-                &view.name,
-                "view",
-                view.columns.len(),
-                false,
-                false,
-            );
+        match schema.get_table(namespace, &lookup_name) {
+            Some(table) => {
+                let (wr, strict) = match table.btree() {
+                    Some(bt) => (!bt.has_rowid, bt.is_strict),
+                    None => (false, false),
+                };
+                emit_table_row(
+                    program,
+                    table.get_name(),
+                    "table",
+                    table.columns().len(),
+                    wr,
+                    strict,
+                );
+            }
+            _ => {
+                if let Some(view) = schema.get_view(namespace, &lookup_name) {
+                    emit_table_row(
+                        program,
+                        &view.name,
+                        "view",
+                        view.columns.len(),
+                        false,
+                        false,
+                    );
+                }
+            }
         }
         return;
     }
@@ -1449,42 +1454,48 @@ fn query_pragma(
                 let lookup_name =
                     normalize_table_pragma_lookup_name(table_namespace.database_id, &name);
                 resolver.with_schema(table_namespace.database_id, |db_schema| -> Result<()> {
-                    if let Some(table) = db_schema.get_table(table_namespace.id, &lookup_name) {
-                        let primary_key_columns = match table.as_ref() {
-                            Table::BTree(bt) => Some(bt.primary_key_columns.as_slice()),
-                            _ => None,
-                        };
-                        emit_columns_for_table_info(
-                            program,
-                            table.columns(),
-                            primary_key_columns,
-                            base_reg,
-                            false,
-                        );
-                    } else if let Some(view_mutex) =
-                        db_schema.get_materialized_view(table_namespace.id, &lookup_name)
-                    {
-                        let view = view_mutex.lock();
-                        let flat_columns = view.column_schema.flat_columns()?;
-                        emit_columns_for_table_info(
-                            program,
-                            &flat_columns,
-                            // Materialized views have btree storage (implicit rowid) but no
-                            // declared PRIMARY KEY on their output columns; pk is always 0.
-                            None,
-                            base_reg,
-                            false,
-                        );
-                    } else if let Some(view) = db_schema.get_view(table_namespace.id, &lookup_name)
-                    {
-                        emit_columns_for_table_info(
-                            program,
-                            &view.columns,
-                            // Views are query definitions, not tables; pk is always 0.
-                            None,
-                            base_reg,
-                            false,
-                        );
+                    match db_schema.get_table(table_namespace.id, &lookup_name) {
+                        Some(table) => {
+                            let primary_key_columns = match table.as_ref() {
+                                Table::BTree(bt) => Some(bt.primary_key_columns.as_slice()),
+                                _ => None,
+                            };
+                            emit_columns_for_table_info(
+                                program,
+                                table.columns(),
+                                primary_key_columns,
+                                base_reg,
+                                false,
+                            );
+                        }
+                        _ => {
+                            if let Some(view_mutex) =
+                                db_schema.get_materialized_view(table_namespace.id, &lookup_name)
+                            {
+                                let view = view_mutex.lock();
+                                let flat_columns = view.column_schema.flat_columns()?;
+                                emit_columns_for_table_info(
+                                    program,
+                                    &flat_columns,
+                                    // Materialized views have btree storage (implicit rowid) but no
+                                    // declared PRIMARY KEY on their output columns; pk is always 0.
+                                    None,
+                                    base_reg,
+                                    false,
+                                );
+                            } else if let Some(view) =
+                                db_schema.get_view(table_namespace.id, &lookup_name)
+                            {
+                                emit_columns_for_table_info(
+                                    program,
+                                    &view.columns,
+                                    // Views are query definitions, not tables; pk is always 0.
+                                    None,
+                                    base_reg,
+                                    false,
+                                );
+                            }
+                        }
                     }
                     Ok(())
                 })?;
@@ -1514,42 +1525,48 @@ fn query_pragma(
                 let lookup_name =
                     normalize_table_pragma_lookup_name(table_namespace.database_id, &name);
                 resolver.with_schema(table_namespace.database_id, |db_schema| -> Result<()> {
-                    if let Some(table) = db_schema.get_table(table_namespace.id, &lookup_name) {
-                        let primary_key_columns = match table.as_ref() {
-                            Table::BTree(bt) => Some(bt.primary_key_columns.as_slice()),
-                            _ => None,
-                        };
-                        emit_columns_for_table_info(
-                            program,
-                            table.columns(),
-                            primary_key_columns,
-                            base_reg,
-                            true,
-                        );
-                    } else if let Some(view_mutex) =
-                        db_schema.get_materialized_view(table_namespace.id, &lookup_name)
-                    {
-                        let view = view_mutex.lock();
-                        let flat_columns = view.column_schema.flat_columns()?;
-                        emit_columns_for_table_info(
-                            program,
-                            &flat_columns,
-                            // Materialized views have btree storage (implicit rowid) but no
-                            // declared PRIMARY KEY on their output columns; pk is always 0.
-                            None,
-                            base_reg,
-                            true,
-                        );
-                    } else if let Some(view) = db_schema.get_view(table_namespace.id, &lookup_name)
-                    {
-                        emit_columns_for_table_info(
-                            program,
-                            &view.columns,
-                            // Views are query definitions, not tables; pk is always 0.
-                            None,
-                            base_reg,
-                            true,
-                        );
+                    match db_schema.get_table(table_namespace.id, &lookup_name) {
+                        Some(table) => {
+                            let primary_key_columns = match table.as_ref() {
+                                Table::BTree(bt) => Some(bt.primary_key_columns.as_slice()),
+                                _ => None,
+                            };
+                            emit_columns_for_table_info(
+                                program,
+                                table.columns(),
+                                primary_key_columns,
+                                base_reg,
+                                true,
+                            );
+                        }
+                        _ => {
+                            if let Some(view_mutex) =
+                                db_schema.get_materialized_view(table_namespace.id, &lookup_name)
+                            {
+                                let view = view_mutex.lock();
+                                let flat_columns = view.column_schema.flat_columns()?;
+                                emit_columns_for_table_info(
+                                    program,
+                                    &flat_columns,
+                                    // Materialized views have btree storage (implicit rowid) but no
+                                    // declared PRIMARY KEY on their output columns; pk is always 0.
+                                    None,
+                                    base_reg,
+                                    true,
+                                );
+                            } else if let Some(view) =
+                                db_schema.get_view(table_namespace.id, &lookup_name)
+                            {
+                                emit_columns_for_table_info(
+                                    program,
+                                    &view.columns,
+                                    // Views are query definitions, not tables; pk is always 0.
+                                    None,
+                                    base_reg,
+                                    true,
+                                );
+                            }
+                        }
                     }
                     Ok(())
                 })?;

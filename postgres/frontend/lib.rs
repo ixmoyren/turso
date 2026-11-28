@@ -29,18 +29,18 @@ mod unnest;
 
 pub use catalog::PostgresDialect;
 pub use copy::CopyTextEncoder;
-pub use error::{sql_parse_error, sqlstate_error, Error, ErrorReport, Result};
-pub use open::{open_database_async, OpenDatabaseState};
+pub use error::{Error, ErrorReport, Result, sql_parse_error, sqlstate_error};
+pub use open::{OpenDatabaseState, open_database_async};
 pub use pg_type::type_input;
 pub use session::PgConnection as Connection;
 pub use session::{
-    open_database, open_database_with_io, split_statements, tursopg_database_opts, PgConnection,
-    PgQueryRunner, TransactionState,
+    PgConnection, PgQueryRunner, TransactionState, open_database, open_database_with_io,
+    split_statements, tursopg_database_opts,
 };
 pub use statement::{Statement, StatementResultKind};
-pub use text::{value_text, TextType};
+pub use text::{TextType, value_text};
 pub use turso_core::{
-    types, Database, DatabaseOpts, Func, LimboError, Numeric, OpenFlags, PlatformIO, StepResult,
+    Database, DatabaseOpts, Func, LimboError, Numeric, OpenFlags, PlatformIO, StepResult, types,
 };
 
 pub mod vtab {

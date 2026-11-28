@@ -11,7 +11,7 @@ pub use vtab::{TableUpdate, VirtualTable, VirtualTableCursor, VirtualTableModule
 
 pub use function::AggregateState;
 pub use function::{
-    finalize_aggregate, step_aggregate, step_scalar, AggregateFactory, ScalarFactory, ScalarStep,
+    AggregateFactory, ScalarFactory, ScalarStep, finalize_aggregate, step_aggregate, step_scalar,
 };
 pub(crate) use vtab::{ModuleFactory, NativeCursor, NativeTable};
 

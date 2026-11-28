@@ -1,8 +1,8 @@
-use crate::common::{rusqlite_integrity_check, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, rusqlite_integrity_check};
 use crate::queued_io::QueuedIo;
 use asserting::prelude::*;
 use std::sync::Arc;
-use turso_core::{ConnectOpts, Database, LimboError, SessionRole, StepResult, IO};
+use turso_core::{ConnectOpts, Database, IO, LimboError, SessionRole, StepResult};
 use turso_sqlite::SqliteDialect;
 
 #[turso_macros::test(init_sql = "CREATE TABLE t (a, b);")]

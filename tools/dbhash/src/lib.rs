@@ -12,8 +12,8 @@ use turso_sqlite::SqliteDialect;
 use sha1::{Digest, Sha1};
 use std::num::NonZero;
 use turso_core::{
-    ConnectOpts, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, LimboError, OpenFlags,
-    PlatformIO, StepResult, Value, IO,
+    ConnectOpts, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, IO, LimboError, OpenFlags,
+    PlatformIO, StepResult, Value,
 };
 
 pub use encoder::encode_value;

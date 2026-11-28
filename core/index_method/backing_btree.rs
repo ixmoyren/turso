@@ -1,11 +1,11 @@
 use crate::sync::Arc;
 
 use crate::{
-    index_method::{
-        BackingSchema, IndexMethod, IndexMethodAttachment, IndexMethodConfiguration,
-        IndexMethodCursor, IndexMethodDefinition, BACKING_BTREE_INDEX_METHOD_NAME,
-    },
     LimboError, Result,
+    index_method::{
+        BACKING_BTREE_INDEX_METHOD_NAME, BackingSchema, IndexMethod, IndexMethodAttachment,
+        IndexMethodConfiguration, IndexMethodCursor, IndexMethodDefinition,
+    },
 };
 
 /// Special 'backing_btree' index method which can be used by other custom index methods

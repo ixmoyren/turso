@@ -62,9 +62,9 @@ use crate::translate::delete::translate_delete;
 use crate::translate::emitter::Resolver;
 use crate::translate::expr::WalkControl;
 use crate::util::walk_stmt_expressions;
-use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts, QueryMode};
 use crate::vdbe::Program;
-use crate::{bail_parse_error, Connection, Result, SymbolTable};
+use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts, QueryMode};
+use crate::{Connection, Result, SymbolTable, bail_parse_error};
 use alter::translate_alter_table;
 use analyze::translate_analyze;
 use index::{translate_create_index, translate_drop_index, translate_optimize, translate_reindex};
@@ -72,7 +72,7 @@ use insert::translate_insert;
 use rollback::{translate_release, translate_rollback, translate_savepoint};
 use schema::{translate_create_table, translate_create_virtual_table, translate_drop_table};
 use select::translate_select;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 use transaction::{translate_tx_begin, translate_tx_commit};
 use update::translate_update;
 
@@ -788,17 +788,17 @@ fn stmt_kind(stmt: &ast::Stmt) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ConnectOpts;
+    use crate::Database;
     use crate::alloc::TryClone;
     use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::io::MemoryIO;
     use crate::namespace::NamespaceId;
     use crate::schema::{
-        BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, Table, Type,
-        SQLITE_SEQUENCE_TABLE_NAME,
+        BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, SQLITE_SEQUENCE_TABLE_NAME,
+        Table, Type,
     };
     use crate::security::roles::SessionRole;
-    use crate::ConnectOpts;
-    use crate::Database;
 
     #[test]
     fn view_expansion_restores_context_after_errors() {
@@ -957,9 +957,11 @@ mod tests {
         schema
             .add_btree_table(NamespaceId::ROOT, Arc::new(autoincrement_table_t()))
             .unwrap();
-        assert!(schema
-            .get_btree_table(NamespaceId::ROOT, SQLITE_SEQUENCE_TABLE_NAME)
-            .is_none());
+        assert!(
+            schema
+                .get_btree_table(NamespaceId::ROOT, SQLITE_SEQUENCE_TABLE_NAME)
+                .is_none()
+        );
 
         let pager = conn.pager.load().clone();
         let syms = SymbolTable::new();

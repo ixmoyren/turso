@@ -269,7 +269,9 @@ fn create_wal_db_with_pending_wal(db_path: &Path) {
     // This is okay - it means we don't have pending WAL data to test
     // The test will still verify that mode switching works
     if !wal_exists || wal_size == 0 {
-        eprintln!("Note: WAL file is empty or doesn't exist - test will verify mode switching without pending WAL data");
+        eprintln!(
+            "Note: WAL file is empty or doesn't exist - test will verify mode switching without pending WAL data"
+        );
     }
 
     // Verify it's WAL mode (version 2)

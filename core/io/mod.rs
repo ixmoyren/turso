@@ -104,7 +104,7 @@ pub fn get_file_id(path: &str) -> Result<FileId, std::io::Error> {
 pub fn get_file_id(path: &str) -> Result<FileId, std::io::Error> {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::Storage::FileSystem::{
-        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+        BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
     };
     let file = std::fs::File::open(path)?;
     let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
@@ -1140,9 +1140,9 @@ mod shuttle_tests {
     use std::path::PathBuf;
 
     use super::*;
-    use crate::io::{Buffer, Completion, OpenFlags, IO};
-    use crate::sync::atomic::{AtomicUsize, Ordering};
+    use crate::io::{Buffer, Completion, IO, OpenFlags};
     use crate::sync::Arc;
+    use crate::sync::atomic::{AtomicUsize, Ordering};
     use crate::thread;
 
     /// Factory trait for creating IO implementations in tests.
@@ -1737,7 +1737,7 @@ mod shuttle_tests {
                     None
                 });
                 let c = file.pread(200, c).unwrap(); // Past EOF
-                                                     // Reading past EOF succeeds with 0 bytes read
+                // Reading past EOF succeeds with 0 bytes read
                 wait_completion_ok(io.as_ref(), &c);
                 assert_eq!(bytes_read.load(Ordering::SeqCst), 0);
             }));

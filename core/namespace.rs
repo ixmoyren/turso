@@ -21,7 +21,7 @@
 //! namespace id and the name of the object.
 
 use crate::sync::RwLock;
-use crate::{turso_assert, MAIN_DB_ID, TEMP_DB_ID};
+use crate::{MAIN_DB_ID, TEMP_DB_ID, turso_assert};
 use rustc_hash::FxHashMap as HashMap;
 
 /// A namespace of a database's schema. Every database has the root
@@ -313,8 +313,8 @@ impl Qualifiers {
 #[cfg(test)]
 mod tests {
     use super::{
-        demangle_name, is_reserved_object_name, mangle_name, NamespaceId, NamespaceRef, Qualifier,
-        Qualifiers,
+        NamespaceId, NamespaceRef, Qualifier, Qualifiers, demangle_name, is_reserved_object_name,
+        mangle_name,
     };
     use crate::{MAIN_DB_ID, TEMP_DB_ID};
 

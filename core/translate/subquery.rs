@@ -9,13 +9,14 @@ use rustc_hash::FxHashMap as HashMap;
 use super::{
     emitter::{OperationMode, Resolver, RowValueSubquery, RowValueSubqueryColumn, TranslateCtx},
     plan::{Aggregate, Operation, QueryDestination, Search, SelectPlan},
-    planner::{resolve_window_and_aggregate_functions, TableMask},
+    planner::{TableMask, resolve_window_and_aggregate_functions},
     select::first_aggregate_without_over_clause,
 };
 use crate::translate::expr::comparison_affinity;
 use crate::translate::expr::expr_type::query_column_type;
 use crate::turso_assert;
 use crate::{
+    Connection, Numeric, Result,
     alloc::TursoIteratorExt,
     emit_explain,
     schema::{
@@ -28,31 +29,30 @@ use crate::{
             emit_materialized_build_inputs, emit_program_for_select_with_resolver, emit_query,
         },
         eqp::{
-            eqp_detail_for_rowid_search, eqp_detail_for_table_op, eqp_details_for_right_join,
-            EqpDetail, EqpJoin, EqpSubquery, EqpSubqueryExec,
+            EqpDetail, EqpJoin, EqpSubquery, EqpSubqueryExec, eqp_detail_for_rowid_search,
+            eqp_detail_for_table_op, eqp_details_for_right_join,
         },
         expr::{
-            check_custom_types, get_expr_affinity, unwrap_parens, walk_expr, walk_expr_mut,
-            WalkControl,
+            WalkControl, check_custom_types, get_expr_affinity, unwrap_parens, walk_expr,
+            walk_expr_mut,
         },
         insert::expr_contains_subquery,
         optimizer::optimize_select_plan,
         plan::{
-            plan_has_outer_scope_dependency, plan_is_correlated, ColumnUsedMask, EvalAt, JoinInfo,
-            JoinOrderMember, JoinedTable, NonFromClauseSubquery, OuterQueryReference, Plan,
-            SubqueryEvalPhase, SubqueryOrigin, SubqueryPosition, SubqueryState, TableReferences,
-            WhereTerm,
+            ColumnUsedMask, EvalAt, JoinInfo, JoinOrderMember, JoinedTable, NonFromClauseSubquery,
+            OuterQueryReference, Plan, SubqueryEvalPhase, SubqueryOrigin, SubqueryPosition,
+            SubqueryState, TableReferences, WhereTerm, plan_has_outer_scope_dependency,
+            plan_is_correlated,
         },
         select::prepare_select_plan,
     },
     types::Value,
     util::parse_signed_number,
     vdbe::{
+        CursorID,
         builder::{CursorKey, CursorType, MaterializedCteInfo, ProgramBuilder, Subroutine},
         insn::Insn,
-        CursorID,
     },
-    Connection, Numeric, Result,
 };
 
 struct DirectMaterializedSubquery {

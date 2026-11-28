@@ -1,9 +1,9 @@
 //! A type name written as text, such as the second argument of
 //! `pg_input_is_valid`, read with PostgreSQL's grammar.
 
-use crate::sqlstate::SQLSTATE_SYNTAX_ERROR;
 use crate::ParseError;
-use pg_query::protobuf::{a_const, node::Node, Token, TypeName};
+use crate::sqlstate::SQLSTATE_SYNTAX_ERROR;
+use pg_query::protobuf::{Token, TypeName, a_const, node::Node};
 
 /// A type name as PostgreSQL's grammar reads it. The grammar turns the SQL
 /// spellings into the name of the pg_type row: `integer` is `int4`,
@@ -137,7 +137,7 @@ fn written_type_name(type_name: &TypeName) -> Option<WrittenTypeName> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_type_name, WrittenTypeName};
+    use super::{WrittenTypeName, parse_type_name};
 
     fn written(
         schema: Option<&str>,

@@ -1,10 +1,7 @@
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
-use std::sync::Arc;
-use turso_core::security::roles::SessionRole;
-use turso_core::storage::database::DatabaseFile;
-use turso_core::storage::sqlite3_ondisk::DatabaseHeader;
 use turso_core::CompletionError;
 use turso_core::ConnectOpts;
 use turso_core::Connection;
@@ -13,6 +10,7 @@ use turso_core::DatabaseOpts;
 use turso_core::DatabaseStorage;
 use turso_core::EncryptionKey;
 use turso_core::EncryptionOpts;
+use turso_core::IO;
 use turso_core::IOResult;
 use turso_core::LimboError;
 use turso_core::OpenDbAsyncState;
@@ -24,7 +22,9 @@ use turso_core::PageCodecHeaderInfo;
 use turso_core::PageCodecId;
 use turso_core::PageLocation;
 use turso_core::PlatformIO;
-use turso_core::IO;
+use turso_core::security::roles::SessionRole;
+use turso_core::storage::database::DatabaseFile;
+use turso_core::storage::sqlite3_ondisk::DatabaseHeader;
 use turso_sqlite::SqliteDialect;
 
 #[derive(Debug)]
@@ -718,14 +718,16 @@ fn page_codec_identity_must_match_cached_database() {
         Ok(_) => panic!("a cached codec-backed database must reject a different codec"),
         Err(err) => err,
     };
-    assert!(err
-        .to_string()
-        .contains("page codec identity does not match the existing database"));
+    assert!(
+        err.to_string()
+            .contains("page codec identity does not match the existing database")
+    );
 
     let err = open_with_page_codec_result(io, path, different_codec).unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("page codec identity does not match the existing database"));
+    assert!(
+        err.to_string()
+            .contains("page codec identity does not match the existing database")
+    );
 }
 
 #[cfg(feature = "fs")]
@@ -750,9 +752,10 @@ fn cached_database_rejects_encryption_and_page_codec() {
             .page_codec(codec),
     )
     .unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("built-in encryption cannot be combined with an external page codec"));
+    assert!(
+        err.to_string()
+            .contains("built-in encryption cannot be combined with an external page codec")
+    );
 }
 
 #[cfg(feature = "fs")]
@@ -1109,9 +1112,10 @@ fn page_codec_reopen_requires_recoverable_bootstrap_header() {
     }
 
     let err = open_with_page_codec_result(io, path, codec).unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("page codec reported invalid page size"));
+    assert!(
+        err.to_string()
+            .contains("page codec reported invalid page size")
+    );
 }
 
 #[cfg(feature = "fs")]
@@ -1128,9 +1132,10 @@ fn page_codec_rejects_mvcc_mode() {
         .unwrap();
 
     let err = conn.execute("PRAGMA journal_mode = 'mvcc'").unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("external page codecs are not supported with MVCC"));
+    assert!(
+        err.to_string()
+            .contains("external page codecs are not supported with MVCC")
+    );
 }
 
 #[cfg(feature = "fs")]
@@ -1156,9 +1161,10 @@ fn plaintext_database_rejects_page_codec_connection() {
         Ok(_) => panic!("plaintext databases must reject external page codecs"),
         Err(err) => err,
     };
-    assert!(err
-        .to_string()
-        .contains("database was opened without an external page codec"));
+    assert!(
+        err.to_string()
+            .contains("database was opened without an external page codec")
+    );
 }
 
 #[cfg(feature = "fs")]
@@ -1174,9 +1180,10 @@ fn page_codec_database_rejects_codecless_connection() {
         Ok(_) => panic!("codec-backed databases must reject codec-less connections"),
         Err(err) => err,
     };
-    assert!(err
-        .to_string()
-        .contains("database requires an external page codec"));
+    assert!(
+        err.to_string()
+            .contains("database requires an external page codec")
+    );
 }
 
 #[cfg(feature = "fs")]
@@ -1651,9 +1658,10 @@ fn page_codec_attach_is_rejected() {
     let err = conn
         .execute(format!("ATTACH '{aux_path}' AS aux"))
         .unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("ATTACH is unsupported for connections using an external page codec"));
+    assert!(
+        err.to_string()
+            .contains("ATTACH is unsupported for connections using an external page codec")
+    );
     assert!(!std::path::Path::new(aux_path).exists());
 }
 
@@ -1674,9 +1682,10 @@ fn page_codec_rejects_reserved_space_mutation() {
         .unwrap();
 
     let err = conn.set_reserved_bytes(0).unwrap_err();
-    assert!(err
-        .to_string()
-        .contains("page codec requires exactly 1 reserved bytes"));
+    assert!(
+        err.to_string()
+            .contains("page codec requires exactly 1 reserved bytes")
+    );
     assert_eq!(conn.get_reserved_bytes(), Some(1));
 }
 

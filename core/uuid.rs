@@ -2,7 +2,7 @@ use std::ffi::CStr;
 
 use crate::ext::register_scalar_function;
 use crate::function::ReturnType;
-use turso_ext::{scalar, ExtensionApi, ResultCode, ScalarFunction, Value, ValueType};
+use turso_ext::{ExtensionApi, ResultCode, ScalarFunction, Value, ValueType, scalar};
 
 pub fn register_extension(ext_api: &mut ExtensionApi) {
     // FIXME: Add macro magic to register functions automatically.

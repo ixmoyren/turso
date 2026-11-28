@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use turso_sdk_kit::{
     capi::c::turso_slice_ref_t,
-    rsapi::{self, turso_slice_from_bytes, TursoError},
+    rsapi::{self, TursoError, turso_slice_from_bytes},
 };
 
 use crate::{
@@ -150,10 +150,12 @@ impl TursoDatabaseAsyncOperation {
     pub unsafe fn ref_from_capi<'a>(
         value: *const c::turso_sync_operation_t,
     ) -> Result<&'a Self, TursoError> {
-        if value.is_null() {
-            Err(TursoError::Misuse("got null pointer".to_string()))
-        } else {
-            Ok(&*(value as *const Self))
+        unsafe {
+            if value.is_null() {
+                Err(TursoError::Misuse("got null pointer".to_string()))
+            } else {
+                Ok(&*(value as *const Self))
+            }
         }
     }
     /// helper method to restore [TursoDatabaseAsyncOperation] instance from C raw container
@@ -162,7 +164,7 @@ impl TursoDatabaseAsyncOperation {
     /// # Safety
     /// value must be a pointer returned from [Self::to_capi] method
     pub unsafe fn box_from_capi(value: *const c::turso_sync_operation_t) -> Box<Self> {
-        Box::from_raw(value as *mut Self)
+        unsafe { Box::from_raw(value as *mut Self) }
     }
 }
 
@@ -186,7 +188,7 @@ impl<F: std::future::Future<Output = turso_sync_engine::Result<()>>> TursoAsyncO
                     return Ok(TursoAsyncOperationStatus {
                         status: status.status,
                         result: None,
-                    })
+                    });
                 }
                 Err(err) => return Err(err.clone()),
             }

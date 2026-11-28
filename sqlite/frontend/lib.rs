@@ -5,7 +5,7 @@
 //! SQLite parser.
 
 use std::{ops::Range, sync::Arc};
-use turso_core::{ast, Dialect, Result};
+use turso_core::{Dialect, Result, ast};
 use turso_parser::{lexer::Lexer, parser::Parser, token::TokenType};
 
 pub use turso_core::dialect::{SQLITE_VERSION, SQLITE_VERSION_NUMBER};

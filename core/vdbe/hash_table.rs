@@ -3,23 +3,23 @@ use crate::alloc::*;
 use crate::turso_assert;
 use crate::types::IOResultOr;
 use crate::{
+    CompletionError, Numeric, Result,
     error::LimboError,
-    io::{Buffer, Completion, TempFile, IO},
+    io::{Buffer, Completion, IO, TempFile},
     io_yield_one, return_if_io,
     storage::sqlite3_ondisk::{read_varint, read_varint_partial, varint_len, write_varint_to_vec},
     sync::{
-        atomic::{self, AtomicUsize},
         Arc, RwLock,
+        atomic::{self, AtomicUsize},
     },
     translate::collate::CollationSeq,
     types::{AsValueRef, IOCompletions, IOResult, Value, ValueRef},
     vdbe::metrics::HashJoinMetrics,
-    CompletionError, Numeric, Result,
 };
 use branches::{mark_unlikely, unlikely};
 use rapidhash::fast::RapidHasher;
 use std::{cell::RefCell, hash::Hasher};
-use turso_macros::{turso_assert_eq, AtomicEnum};
+use turso_macros::{AtomicEnum, turso_assert_eq};
 
 const DEFAULT_SEED: u64 = 1337;
 
@@ -3359,9 +3359,9 @@ fn record_distinct_key_on_disk(
 #[cfg(test)]
 mod hashtests {
     use super::*;
+    use crate::MemoryIO;
     use crate::alloc::vec;
     use crate::io::Buffer;
-    use crate::MemoryIO;
 
     #[test]
     fn test_hash_table_rejects_custom_collations() {
@@ -3385,9 +3385,10 @@ mod hashtests {
             Ok(_) => panic!("custom-collated hash table should be rejected"),
             Err(err) => err,
         };
-        assert!(err
-            .to_string()
-            .contains("custom collations are not supported by hash tables"));
+        assert!(
+            err.to_string()
+                .contains("custom collations are not supported by hash tables")
+        );
     }
 
     #[test]

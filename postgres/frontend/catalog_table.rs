@@ -676,8 +676,10 @@ mod tests {
         // but its stored table would have this SQL.
         let collation = Catalog::of::<PgCollation>();
         assert!(collation.key_is_rowid());
-        assert!(collation.create_sql[0]
-            .starts_with("CREATE TABLE pg_collation (oid INTEGER PRIMARY KEY,"));
+        assert!(
+            collation.create_sql[0]
+                .starts_with("CREATE TABLE pg_collation (oid INTEGER PRIMARY KEY,")
+        );
         assert_eq!(
             collation.select_sql[1],
             format!(
@@ -718,9 +720,11 @@ mod tests {
             Value::from_i64(0),
             Value::from_text("mine"),
         ];
-        assert!(Catalog::of::<PgDescription>()
-            .insert_statement(&row)
-            .is_err());
+        assert!(
+            Catalog::of::<PgDescription>()
+                .insert_statement(&row)
+                .is_err()
+        );
     }
 
     /// A built-in object has an oid below `FirstNormalObjectId`, so a

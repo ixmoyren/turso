@@ -1,14 +1,14 @@
 use crate::alloc::{TursoIteratorExt, TursoTryWithCapacityExt, TursoVecExt};
 use crate::ast;
 use crate::ast::{Cmd, Stmt};
-use crate::io::{Buffer, Completion, File, TempFile, IO};
+use crate::io::{Buffer, Completion, File, IO, TempFile};
 use crate::namespace::NamespaceId;
-use crate::schema::view::{extract_view_columns, ViewColumnSchema};
+use crate::schema::view::{ViewColumnSchema, extract_view_columns};
 use crate::schema::{BTreeTable, Schema};
 use crate::sync::atomic::{AtomicUsize, Ordering};
 use crate::sync::{Arc, Mutex};
 use crate::types::{IOCompletions, IOResult, ImmutableRecord, Value};
-use crate::{turso_assert, LimboError, Result, TempStore};
+use crate::{LimboError, Result, TempStore, turso_assert};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 /// Version of the materialized-view storage format embedded in every hidden

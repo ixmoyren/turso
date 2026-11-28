@@ -153,7 +153,7 @@ impl WindowsTerminalResponseReader {
             return Some(Self::Console(guard));
         }
 
-        use windows_sys::Win32::Storage::FileSystem::{GetFileType, FILE_TYPE_PIPE};
+        use windows_sys::Win32::Storage::FileSystem::{FILE_TYPE_PIPE, GetFileType};
         use windows_sys::Win32::System::Console::STD_INPUT_HANDLE;
 
         let input = windows_std_handle(STD_INPUT_HANDLE)?;
@@ -183,9 +183,9 @@ struct WindowsConsoleModeGuard {
 impl WindowsConsoleModeGuard {
     fn set_for_terminal_query() -> Option<Self> {
         use windows_sys::Win32::System::Console::{
-            GetConsoleMode, SetConsoleMode, ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT,
-            ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_INPUT,
-            ENABLE_VIRTUAL_TERMINAL_PROCESSING, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+            ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT, ENABLE_PROCESSED_OUTPUT,
+            ENABLE_VIRTUAL_TERMINAL_INPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, GetConsoleMode,
+            STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, SetConsoleMode,
         };
 
         let input = windows_std_handle(STD_INPUT_HANDLE)?;
@@ -272,7 +272,7 @@ fn read_windows_console_response(
 ) -> Option<String> {
     use std::time::Instant;
     use windows_sys::Win32::System::Console::{
-        GetNumberOfConsoleInputEvents, ReadConsoleInputW, INPUT_RECORD, KEY_EVENT,
+        GetNumberOfConsoleInputEvents, INPUT_RECORD, KEY_EVENT, ReadConsoleInputW,
     };
 
     let deadline = Instant::now() + timeout;

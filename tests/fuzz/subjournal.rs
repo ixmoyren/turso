@@ -2,14 +2,14 @@
 mod subjournal_tests {
     use std::panic::AssertUnwindSafe;
 
-    use rand::seq::IndexedRandom;
     use rand::RngExt;
+    use rand::seq::IndexedRandom;
     use rand_chacha::ChaCha8Rng;
     use rusqlite::params;
 
     use crate::helpers::{self, history_tail};
     use core_tester::common::{
-        limbo_exec_rows, limbo_exec_rows_fallible, sqlite_exec_rows, TempDatabase,
+        TempDatabase, limbo_exec_rows, limbo_exec_rows_fallible, sqlite_exec_rows,
     };
 
     const SAVEPOINT_NAMES: [&str; 6] = ["sp0", "sp1", "outer", "inner", "alpha", "beta"];
@@ -1165,7 +1165,8 @@ mod subjournal_tests {
                         }
                     };
                     assert_eq!(
-                        limbo_rows, sqlite_rows,
+                        limbo_rows,
+                        sqlite_rows,
                         "delete FK state mismatch ({label})\nseed: {seed}\nstep: {step}\nrecent:\n{}",
                         history_tail(&history, 60)
                     );

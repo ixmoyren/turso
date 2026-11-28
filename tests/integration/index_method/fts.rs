@@ -1,12 +1,12 @@
-use turso_core::index_method::fts::FtsIndexAttachment;
-use turso_core::index_method::IndexMethodConfiguration;
-use turso_core::schema::IndexColumn;
-use turso_core::security::roles::SessionRole;
-use turso_core::sync::Arc;
 use turso_core::CollationSeq;
 use turso_core::Connection;
 use turso_core::LimboError;
 use turso_core::Value;
+use turso_core::index_method::IndexMethodConfiguration;
+use turso_core::index_method::fts::FtsIndexAttachment;
+use turso_core::schema::IndexColumn;
+use turso_core::security::roles::SessionRole;
+use turso_core::sync::Arc;
 use turso_sqlite::SqliteDialect;
 
 /// 25 documents inserted by one statement, so the index holds them in one segment in id order:

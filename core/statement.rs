@@ -2,20 +2,22 @@ use std::{
     borrow::Cow,
     num::NonZero,
     ops::Deref,
-    sync::{atomic::Ordering, Arc},
+    sync::{Arc, atomic::Ordering},
     task::Waker,
     time::Duration,
 };
 
-use crate::ast::{fmt::WriteSql, Cmd};
-use tracing::{instrument, Level};
+use crate::ast::{Cmd, fmt::WriteSql};
+use tracing::{Level, instrument};
 
 use crate::alloc::{DynBox, TursoIteratorExt};
 use crate::{
+    Connection, EXPLAIN_COLUMNS, EXPLAIN_QUERY_PLAN_COLUMNS, EXPLAIN_QUERY_PLAN_JSON_COLUMNS,
+    EqpFormat, LimboError, MvStore, Pager, QueryMode, Result, TransactionState, Value,
     busy::BusyHandlerState,
     parameters,
     schema::{Table, Trigger},
-    stats::{refresh_analyze_stats_nonblock, RefreshAnalyzeStatsState},
+    stats::{RefreshAnalyzeStatsState, refresh_analyze_stats_nonblock},
     translate::{
         self,
         display::PlanContext,
@@ -24,15 +26,12 @@ use crate::{
     },
     turso_assert, turso_soft_unreachable,
     vdbe::{
-        self,
+        self, ProgramStep,
         explain::{
             EXPLAIN_COLUMNS_TYPE, EXPLAIN_QUERY_PLAN_COLUMNS_TYPE,
             EXPLAIN_QUERY_PLAN_JSON_COLUMNS_TYPE,
         },
-        ProgramStep,
     },
-    Connection, EqpFormat, LimboError, MvStore, Pager, QueryMode, Result, TransactionState, Value,
-    EXPLAIN_COLUMNS, EXPLAIN_QUERY_PLAN_COLUMNS, EXPLAIN_QUERY_PLAN_JSON_COLUMNS,
 };
 
 type ProgramExecutionState = vdbe::ProgramExecutionState;
@@ -515,7 +514,7 @@ impl Statement {
         self.state.reset_stmt_status(counter);
     }
 
-    pub fn mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> {
+    pub fn mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> + use<> {
         self.connection.mv_store()
     }
 
@@ -966,7 +965,7 @@ impl Statement {
                 }
                 vdbe::StepResult::Row => continue,
                 vdbe::StepResult::Interrupt | vdbe::StepResult::Busy => {
-                    return Err(LimboError::Busy)
+                    return Err(LimboError::Busy);
                 }
             }
         }
@@ -985,7 +984,7 @@ impl Statement {
                     continue;
                 }
                 vdbe::StepResult::Interrupt | vdbe::StepResult::Busy => {
-                    return Err(LimboError::Busy)
+                    return Err(LimboError::Busy);
                 }
             }
         }

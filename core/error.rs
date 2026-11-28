@@ -319,11 +319,7 @@ impl LimboError {
 }
 
 fn sequence_bound(ascending: &bool) -> &'static str {
-    if *ascending {
-        "maximum"
-    } else {
-        "minimum"
-    }
+    if *ascending { "maximum" } else { "minimum" }
 }
 
 impl From<crate::alloc::AllocError> for LimboError {
@@ -402,7 +398,9 @@ pub enum CompletionError {
         expected: usize,
         actual: usize,
     },
-    #[error("I/O error: short read on WAL frame at offset {offset}: expected {expected} bytes, got {actual}")]
+    #[error(
+        "I/O error: short read on WAL frame at offset {offset}: expected {expected} bytes, got {actual}"
+    )]
     ShortReadWalFrame {
         offset: u64,
         expected: usize,
@@ -466,7 +464,7 @@ macro_rules! bail_corrupt_error {
 /// Accepts any range expression: `buf, pos..`, `buf, start..end`, etc.
 #[macro_export]
 macro_rules! slice_in_bounds_or_corrupt {
-    ($buf:expr, $range:expr) => {
+    ($buf:expr_2021, $range:expr_2021) => {
         $buf.get($range).ok_or_else(|| {
             $crate::error::cold_return($crate::error::LimboError::Corrupt(format!(
                 "range {:?} out of bounds for buffer size {}",
@@ -483,7 +481,7 @@ macro_rules! slice_in_bounds_or_corrupt {
 ///   `assert_or_bail_corrupt!(condition, "message {}", arg)`
 #[macro_export]
 macro_rules! assert_or_bail_corrupt {
-    ($cond:expr, $($arg:tt)*) => {
+    ($cond:expr_2021, $($arg:tt)*) => {
         if !($cond) {
             $crate::bail_corrupt_error!($($arg)*);
         }

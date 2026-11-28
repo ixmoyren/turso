@@ -13,18 +13,18 @@
 use super::test_db::MvccTestDbNoConn;
 use crate::common::{ExecRows, SyncCountingIo, TempDatabase};
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use turso_core::alloc::DynAllocator;
-use turso_core::io::{PlatformIO, IO};
+use turso_core::io::{IO, PlatformIO};
+use turso_core::mvcc::MvccClock;
 use turso_core::mvcc::cursor::CursorYieldPoint;
 use turso_core::mvcc::database::checkpoint::{
-    CheckpointState, CheckpointStateMachine, CheckpointYieldPoint, COLLECT_PREEMPTION_THRESHOLD,
+    COLLECT_PREEMPTION_THRESHOLD, CheckpointState, CheckpointStateMachine, CheckpointYieldPoint,
 };
 use turso_core::mvcc::database::*;
 use turso_core::mvcc::yield_hooks::YieldPointMarker;
 use turso_core::mvcc::yield_points::{FailureInjector, YieldInjector, YieldPoint};
-use turso_core::mvcc::MvccClock;
 use turso_core::state_machine::{StateTransition, TransitionResult};
 use turso_core::sync::Mutex;
 use turso_core::vdbe::execute::TransactionYieldPoint;
@@ -1061,11 +1061,13 @@ fn test_mvcc_checkpoint_reopen_text_pk_upsert_delete_removes_autoindex_entry() {
         vec![vec![Value::from_i64(0)]]
     );
     assert!(get_rows(&conn, "SELECT quote(k), quote(v) FROM t").is_empty());
-    assert!(get_rows(
-        &conn,
-        "SELECT quote(k), quote(v) FROM t NOT INDEXED WHERE k='k1'"
-    )
-    .is_empty());
+    assert!(
+        get_rows(
+            &conn,
+            "SELECT quote(k), quote(v) FROM t NOT INDEXED WHERE k='k1'"
+        )
+        .is_empty()
+    );
     assert_integrity_ok(&conn);
 }
 
@@ -6281,7 +6283,7 @@ fn update_survives_restart_when_prune_cannot_mark_its_key_again() {
                 StepResult::IO | StepResult::Yield
                     if checkpoint_hooks.parked.load(Ordering::SeqCst) =>
                 {
-                    break
+                    break;
                 }
                 StepResult::IO | StepResult::Yield => pager_io.step().unwrap(),
                 other => {

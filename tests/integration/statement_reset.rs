@@ -2,13 +2,13 @@ use std::sync::Arc;
 use turso_sqlite::SqliteDialect;
 
 use crate::assertions::{AssertColumn, Cell};
-use crate::common::{limbo_exec_rows, sqlite_exec_rows, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows, sqlite_exec_rows};
 use crate::queued_io::QueuedIo;
 use asserting::prelude::*;
 use rusqlite::StatementStatus;
 use turso_core::StatementStatusCounter;
-use turso_core::{vdbe::StepResult, SessionRole};
 use turso_core::{ConnectOpts, Database, LimboError};
+use turso_core::{SessionRole, vdbe::StepResult};
 
 /// Helper: step a statement through IO until it returns Row or Done.
 fn step_blocking(stmt: &mut turso_core::Statement) -> turso_core::Result<StepResult> {

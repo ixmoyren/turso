@@ -8,7 +8,7 @@ use core::{
     ops::{Bound, Deref, RangeBounds},
     ptr,
     ptr::NonNull,
-    sync::atomic::{fence, AtomicUsize, Ordering},
+    sync::atomic::{AtomicUsize, Ordering, fence},
 };
 use std::alloc::handle_alloc_error;
 
@@ -575,11 +575,7 @@ impl<K, V, C, A: SkiplistAllocator> SkipList<K, V, C, A> {
 
         // Due to the relaxed memory ordering, the length counter may sometimes
         // underflow and produce a very large value. We treat such values as 0.
-        if len > isize::MAX as usize {
-            0
-        } else {
-            len
-        }
+        if len > isize::MAX as usize { 0 } else { len }
     }
 
     /// Ensures that all `Guard`s used with the skip list come from the same
@@ -2066,7 +2062,7 @@ where
         };
         match (&next_head, &self.tail) {
             // The next key is larger than the latest tail key we observed with this iterator.
-            (Some(ref next), Some(t))
+            (Some(next), Some(t))
                 if self.parent.comparator.compare(next.key(), t.key()).is_ge() =>
             {
                 unsafe {

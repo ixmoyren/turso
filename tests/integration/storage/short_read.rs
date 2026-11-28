@@ -1,6 +1,6 @@
-use crate::common::{do_flush, limbo_exec_rows_fallible, run_query, TempDatabase};
+use crate::common::{TempDatabase, do_flush, limbo_exec_rows_fallible, run_query};
 use asserting::prelude::*;
-use rand::{rng, Rng};
+use rand::{Rng, rng};
 use std::fs::OpenOptions;
 use turso_core::{ConnectOpts, SessionRole};
 
@@ -97,9 +97,11 @@ fn test_truncated_wal_returns_short_read_error() {
     }
 
     // The WAL must contain data.
-    assert_that!(std::fs::metadata(&wal_path)
-        .expect("WAL file should exist")
-        .len())
+    assert_that!(
+        std::fs::metadata(&wal_path)
+            .expect("WAL file should exist")
+            .len()
+    )
     .is_greater_than(4096);
 
     // Truncate WAL mid-frame: header (32) + 1 full frame (24+4096) + partial frame
@@ -241,8 +243,8 @@ fn test_wal_short_reads_fail_open_without_losing_rows() {
     use crate::queued_io::QueuedIo;
     use std::sync::Arc;
     use turso_core::{
-        Buffer, Completion, CompletionError, Database, IOResult, LimboError, OpenFlags,
-        OpenOptions, WalFileShared, IO,
+        Buffer, Completion, CompletionError, Database, IO, IOResult, LimboError, OpenFlags,
+        OpenOptions, WalFileShared,
     };
     use turso_sqlite::SqliteDialect;
 

@@ -8,6 +8,7 @@ use rustc_hash::FxHashMap as HashMap;
 use strum::EnumCount;
 
 use crate::{
+    Connection, LimboError, MvCursor, Result, Value,
     mvcc::cursor::MvccCursorType,
     schema::IndexColumn,
     storage::{
@@ -17,7 +18,6 @@ use crate::{
     translate::emitter::TransactionMode,
     types::IOResult,
     vdbe::Register,
-    Connection, LimboError, MvCursor, Result, Value,
 };
 
 pub mod backing_btree;
@@ -309,45 +309,49 @@ impl IndexMethodContext {
             )));
         }
 
-        let (journal_mode, transaction_mode, snapshot, schema_generation) = if let Some(mv_store) =
-            connection.mv_store_for_db(database_id)
-        {
-            let (tx_id, mode) = connection.get_mv_tx_for_db(database_id).ok_or_else(|| {
+        let (journal_mode, transaction_mode, snapshot, schema_generation) =
+            match connection.mv_store_for_db(database_id) {
+                Some(mv_store) => {
+                    let (tx_id, mode) = connection.get_mv_tx_for_db(database_id).ok_or_else(|| {
                 LimboError::InternalError(format!(
                     "index method '{}' opened MVCC storage without an active transaction",
                     definition.method_name
                 ))
             })?;
-            let transaction_mode = match mode {
-                TransactionMode::None | TransactionMode::Read => IndexMethodTransactionMode::Read,
-                TransactionMode::Write => IndexMethodTransactionMode::Write,
-                TransactionMode::Concurrent => IndexMethodTransactionMode::Concurrent,
+                    let transaction_mode = match mode {
+                        TransactionMode::None | TransactionMode::Read => {
+                            IndexMethodTransactionMode::Read
+                        }
+                        TransactionMode::Write => IndexMethodTransactionMode::Write,
+                        TransactionMode::Concurrent => IndexMethodTransactionMode::Concurrent,
+                    };
+                    (
+                        JournalMode::Mvcc,
+                        transaction_mode,
+                        IndexMethodSnapshotIdentity::Mvcc {
+                            transaction_id: tx_id,
+                            begin_timestamp: mv_store.read_snapshot_ts(tx_id),
+                        },
+                        mv_store.schema_generation(),
+                    )
+                }
+                _ => {
+                    let (checkpoint_sequence, max_frame) = pager.wal_pos();
+                    (
+                        JournalMode::Wal,
+                        if connection.is_in_write_tx() {
+                            IndexMethodTransactionMode::Write
+                        } else {
+                            IndexMethodTransactionMode::Read
+                        },
+                        IndexMethodSnapshotIdentity::Wal {
+                            checkpoint_sequence,
+                            max_frame,
+                        },
+                        pager.get_schema_cookie_cached().unwrap_or_default() as u64,
+                    )
+                }
             };
-            (
-                JournalMode::Mvcc,
-                transaction_mode,
-                IndexMethodSnapshotIdentity::Mvcc {
-                    transaction_id: tx_id,
-                    begin_timestamp: mv_store.read_snapshot_ts(tx_id),
-                },
-                mv_store.schema_generation(),
-            )
-        } else {
-            let (checkpoint_sequence, max_frame) = pager.wal_pos();
-            (
-                JournalMode::Wal,
-                if connection.is_in_write_tx() {
-                    IndexMethodTransactionMode::Write
-                } else {
-                    IndexMethodTransactionMode::Read
-                },
-                IndexMethodSnapshotIdentity::Wal {
-                    checkpoint_sequence,
-                    max_frame,
-                },
-                pager.get_schema_cookie_cached().unwrap_or_default() as u64,
-            )
-        };
 
         let source_database = connection.get_source_database(database_id);
         let database_incarnation = source_database.incarnation;
@@ -797,7 +801,7 @@ pub(crate) fn parse_patterns(
 
 #[cfg(test)]
 mod tests {
-    use super::{ensure_mvcc_support, IndexMethodDefinition, IndexMethodMvccSupport};
+    use super::{IndexMethodDefinition, IndexMethodMvccSupport, ensure_mvcc_support};
 
     fn definition(support: IndexMethodMvccSupport) -> IndexMethodDefinition<'static> {
         IndexMethodDefinition {

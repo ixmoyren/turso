@@ -3,7 +3,7 @@
 use crate::ast::{Expr, Name, SubqueryType};
 use crate::translate::emitter::Resolver;
 use crate::translate::expr::{
-    bind_and_rewrite_expr, expr_vector_size, translate_expr, BindingBehavior,
+    BindingBehavior, bind_and_rewrite_expr, expr_vector_size, translate_expr,
 };
 use crate::translate::plan::{EvalAt, TableReferences};
 use crate::translate::subquery::{
@@ -11,8 +11,8 @@ use crate::translate::subquery::{
 };
 use crate::vdbe::builder::ProgramBuilder;
 use crate::vdbe::insn::Insn;
-use crate::{bail_parse_error, Connection, Result, TEMP_DB_ID};
-use crate::{sync::Arc, LimboError};
+use crate::{Connection, Result, TEMP_DB_ID, bail_parse_error};
+use crate::{LimboError, sync::Arc};
 
 /// Translate a VACUUM statement into VDBE bytecode.
 ///

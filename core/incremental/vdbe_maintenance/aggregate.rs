@@ -1,16 +1,16 @@
+use super::MaintenanceInput;
 use super::binding::{remap_bound_expr, seed_ephemeral_stream_cache, stream_table_references};
-use super::consolidate::{consolidate_delta, ConsolidatedDelta};
+use super::consolidate::{ConsolidatedDelta, consolidate_delta};
 use super::members::{
-    emit_add_to_member, emit_exact_value_record, emit_first_member, emit_member_columns,
-    emit_member_key, member_columns_width, MemberTable,
+    MemberTable, emit_add_to_member, emit_exact_value_record, emit_first_member,
+    emit_member_columns, emit_member_key, member_columns_width,
 };
 use super::output::{DeltaSource, EmittedNodeOutput, NodeOutputContract};
-use super::plan::{tracks_distinct_values, uses_multiset, OperatorStateDef};
+use super::plan::{OperatorStateDef, tracks_distinct_values, uses_multiset};
 use super::stream::{
-    btree_arrangement, emit_operator_rowid_delta, open_ephemeral_delta, synthesized_view_table,
-    ArrangementIdentityColumn, DeltaIdentity, EphemeralDelta,
+    ArrangementIdentityColumn, DeltaIdentity, EphemeralDelta, btree_arrangement,
+    emit_operator_rowid_delta, open_ephemeral_delta, synthesized_view_table,
 };
-use super::MaintenanceInput;
 use crate::ast;
 use crate::function::AggFunc;
 use crate::incremental::dag;
@@ -21,15 +21,15 @@ use crate::sync::Arc;
 use crate::translate::collate::CollationSeq;
 use crate::translate::emitter::Resolver;
 use crate::translate::expr::{
-    translate_condition_expr, translate_expr_no_constant_opt, ConditionMetadata,
-    NoConstantOptReason,
+    ConditionMetadata, NoConstantOptReason, translate_condition_expr,
+    translate_expr_no_constant_opt,
 };
 use crate::translate::plan::Aggregate;
 use crate::turso_assert;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
 use crate::vdbe::insn::{
-    to_u32, CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, IvmSumData, IvmSumFinalizeData,
-    IvmSumKind, RegisterOrLiteral,
+    CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, IvmSumData, IvmSumFinalizeData, IvmSumKind,
+    RegisterOrLiteral, to_u32,
 };
 use crate::{Connection, LimboError, Result};
 

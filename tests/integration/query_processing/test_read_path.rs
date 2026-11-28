@@ -1,12 +1,12 @@
 use crate::assertions::{AssertColumn, Cell};
-use crate::common::{limbo_exec_rows, sqlite_exec_rows, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, limbo_exec_rows, sqlite_exec_rows};
 use asserting::prelude::*;
 use rusqlite::Connection as SqliteConnection;
 use std::sync::Arc;
 use tempfile::TempDir;
 use turso_core::vdbe::insn::Insn;
 use turso_core::{ConnectOpts, LimboError, SessionRole, StepResult, Value};
-use turso_core::{Database, DatabaseOpts, MemoryIO, OpenFlags, IO};
+use turso_core::{Database, DatabaseOpts, IO, MemoryIO, OpenFlags};
 use turso_sqlite::SqliteDialect;
 
 #[turso_macros::test(mvcc, init_sql = "create table test (i integer);")]

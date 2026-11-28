@@ -1,3 +1,4 @@
+use crate::IO;
 use crate::ast::{self, Expr, Literal, UnaryOperator};
 use crate::dialect::Dialect;
 use crate::namespace::NamespaceId;
@@ -5,16 +6,15 @@ use crate::numeric::StrToF64;
 use crate::schema::CheckConstraint;
 use crate::security::policy::RowPolicy;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{walk_expr, walk_expr_mut, WalkControl};
+use crate::translate::expr::{WalkControl, walk_expr, walk_expr_mut};
 use crate::translate::plan::{BitSet, JoinedTable};
 use crate::translate::planner::parse_row_id;
 use crate::types::IOResult;
 use crate::types::IOResultOr;
-use crate::IO;
 use crate::{
+    LimboError, OpenFlags, Result,
     schema::{Column, Index, Schema, Table, Trigger, Type},
     types::{Value, ValueType},
-    LimboError, OpenFlags, Result,
 };
 use either::Either;
 use rustc_hash::FxHashMap as HashMap;
@@ -23,14 +23,14 @@ use turso_macros::match_ignore_ascii_case;
 
 #[macro_export]
 macro_rules! io_yield_one {
-    ($c:expr) => {
+    ($c:expr_2021) => {
         return Ok(IOResult::IO(IOCompletions($c)));
     };
 }
 
 #[macro_export]
 macro_rules! eq_ignore_ascii_case {
-    ( $var:expr, $value:literal ) => {{
+    ( $var:expr_2021, $value:literal ) => {{
         match_ignore_ascii_case!(match $var {
             $value => true,
             _ => false,
@@ -40,7 +40,7 @@ macro_rules! eq_ignore_ascii_case {
 
 #[macro_export]
 macro_rules! contains_ignore_ascii_case {
-    ( $var:expr, $value:literal ) => {{
+    ( $var:expr_2021, $value:literal ) => {{
         let compare_to_idx = $var.len().saturating_sub($value.len());
         if $var.len() < $value.len() {
             false
@@ -60,7 +60,7 @@ macro_rules! contains_ignore_ascii_case {
 
 #[macro_export]
 macro_rules! starts_with_ignore_ascii_case {
-    ( $var:expr, $value:literal ) => {{
+    ( $var:expr_2021, $value:literal ) => {{
         if $var.len() < $value.len() {
             false
         } else {
@@ -71,7 +71,7 @@ macro_rules! starts_with_ignore_ascii_case {
 
 #[macro_export]
 macro_rules! ends_with_ignore_ascii_case {
-    ( $var:expr, $value:literal ) => {{
+    ( $var:expr_2021, $value:literal ) => {{
         if $var.len() < $value.len() {
             false
         } else {
@@ -1129,11 +1129,7 @@ pub fn trim_ascii_whitespace(s: &str) -> &str {
         .rposition(|&b| !is_space(b))
         .map(|i| i + 1)
         .unwrap_or(0);
-    if start <= end {
-        &s[start..end]
-    } else {
-        ""
-    }
+    if start <= end { &s[start..end] } else { "" }
 }
 
 /// NUMERIC Casting a TEXT or BLOB value into NUMERIC yields either an INTEGER or a REAL result.
@@ -2394,12 +2390,14 @@ pub mod tests {
     #[test]
     fn test_expressions_both_parenthesized_equivalent() {
         // Same types: (683 + 799) == 799 + 683 (commutative, integers only)
-        let expr1 = Expr::Parenthesized(vec![Expr::Binary(
-            Box::new(Expr::Literal(Literal::Numeric("683".to_string()))),
-            Add,
-            Box::new(Expr::Literal(Literal::Numeric("799".to_string()))),
-        )
-        .into()]);
+        let expr1 = Expr::Parenthesized(vec![
+            Expr::Binary(
+                Box::new(Expr::Literal(Literal::Numeric("683".to_string()))),
+                Add,
+                Box::new(Expr::Literal(Literal::Numeric("799".to_string()))),
+            )
+            .into(),
+        ]);
         let expr2 = Expr::Binary(
             Box::new(Expr::Literal(Literal::Numeric("799".to_string()))),
             Add,
@@ -2409,12 +2407,14 @@ pub mod tests {
     }
     #[test]
     fn test_expressions_parenthesized_equivalent() {
-        let expr7 = Expr::Parenthesized(vec![Expr::Binary(
-            Box::new(Expr::Literal(Literal::Numeric("6".to_string()))),
-            Add,
-            Box::new(Expr::Literal(Literal::Numeric("7".to_string()))),
-        )
-        .into()]);
+        let expr7 = Expr::Parenthesized(vec![
+            Expr::Binary(
+                Box::new(Expr::Literal(Literal::Numeric("6".to_string()))),
+                Add,
+                Box::new(Expr::Literal(Literal::Numeric("7".to_string()))),
+            )
+            .into(),
+        ]);
         let expr8 = Expr::Binary(
             Box::new(Expr::Literal(Literal::Numeric("6".to_string()))),
             Add,
@@ -3273,10 +3273,12 @@ pub mod tests {
             Value::from_i64(-4660)
         );
         // too big hex: matches SQLite's prepare-time error
-        assert!(parse_numeric_literal("-0x8000000000000000")
-            .unwrap_err()
-            .to_string()
-            .contains("hex literal too big: -0x8000000000000000"));
+        assert!(
+            parse_numeric_literal("-0x8000000000000000")
+                .unwrap_err()
+                .to_string()
+                .contains("hex literal too big: -0x8000000000000000")
+        );
     }
 
     #[test]
@@ -3516,9 +3518,11 @@ pub mod tests {
         assert_eq!(captured.get(&1), Some(&query));
 
         let anonymous = Expr::Variable(Variable::indexed(1.try_into().unwrap()));
-        assert!(try_capture_parameters(&anonymous, &query)
-            .unwrap()
-            .contains_key(&1));
+        assert!(
+            try_capture_parameters(&anonymous, &query)
+                .unwrap()
+                .contains_key(&1)
+        );
 
         let named = Expr::Variable(Variable::named(":x", 1.try_into().unwrap()));
         assert!(try_capture_parameters(&named, &query).is_none());

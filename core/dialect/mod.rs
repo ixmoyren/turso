@@ -22,7 +22,7 @@ pub(crate) mod cannot_parse;
 pub mod catalog;
 
 pub use crate::functions::builtin::{
-    call_builtin_scalar, resolve_builtin_function, SQLITE_VERSION, SQLITE_VERSION_NUMBER,
+    SQLITE_VERSION, SQLITE_VERSION_NUMBER, call_builtin_scalar, resolve_builtin_function,
 };
 pub use crate::translate::schema::SqliteCatalog;
 pub use catalog::{
@@ -36,13 +36,13 @@ pub use catalog::{
 
 use crate::ast::{self, Cmd, CreateTableBody, IdentityKind, Privilege, QualifiedName, Stmt};
 use crate::{
+    Clock, CollationSeq, Connection, Func, IO, LimboError, OpenOptions, Result, Value,
+    WallClockInstant,
     function::ScalarFunc,
     namespace::NamespaceId,
     schema::{BTreeTable, Schema, SchemaBuilder, TypeDef},
     security::{policy::RowPolicy, roles::RoleId},
     vdbe::Register,
-    Clock, CollationSeq, Connection, Func, LimboError, OpenOptions, Result, Value,
-    WallClockInstant, IO,
 };
 use std::{cell::Cell, ops::Range, sync::Arc};
 

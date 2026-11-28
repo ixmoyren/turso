@@ -13,8 +13,8 @@ use pyo3::{
     types::{PyBytes, PyFloat, PyInt, PyMemoryView, PyString, PyTuple},
 };
 use std::sync::Arc;
-use turso_sdk_kit::rsapi::{self, EncryptionOpts, Numeric, TursoError, TursoStatusCode, Value};
 pub use turso_sdk_kit::IoBackend;
+use turso_sdk_kit::rsapi::{self, EncryptionOpts, Numeric, TursoError, TursoStatusCode, Value};
 
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyOverflowError, PyTypeError};
@@ -434,26 +434,48 @@ fn db_value_to_py(py: Python, value: Value) -> PyResult<Py<PyAny>> {
 fn py_to_db_value(obj: Bound<PyAny>) -> PyResult<Value> {
     if obj.is_none() {
         Ok(Value::Null)
-    } else if let Ok(integer) = obj.extract::<i64>() {
-        Ok(Value::from_i64(integer))
-    } else if obj.is_instance_of::<PyInt>() {
-        Err(PyOverflowError::new_err(
-            "Python int too large to convert to SQLite INTEGER",
-        ))
-    } else if let Ok(float) = obj.cast::<PyFloat>() {
-        Ok(Value::from_f64(float.value()))
-    } else if let Ok(string) = obj.cast::<PyString>() {
-        Ok(Value::Text(string.to_str()?.to_owned().into()))
-    } else if let Ok(bytes) = obj.cast::<PyBytes>() {
-        Ok(Value::Blob(bytes.as_bytes().to_vec()))
-    } else if let Ok(view) = PyMemoryView::from(&obj) {
-        // as in sqlite3, any object with the buffer protocol (bytearray, memoryview) binds as a BLOB
-        let bytes = view.call_method0("tobytes")?;
-        Ok(Value::Blob(bytes.cast::<PyBytes>()?.as_bytes().to_vec()))
     } else {
-        Err(PyTypeError::new_err(format!(
-            "type '{}' is not supported",
-            obj.get_type().name()?
-        )))
+        match obj.extract::<i64>() {
+            Ok(integer) => Ok(Value::from_i64(integer)),
+            _ => {
+                if obj.is_instance_of::<PyInt>() {
+                    Err(PyOverflowError::new_err(
+                        "Python int too large to convert to SQLite INTEGER",
+                    ))
+                } else {
+                    match obj.cast::<PyFloat>() {
+                        Ok(float) => Ok(Value::from_f64(float.value())),
+                        _ => {
+                            match obj.cast::<PyString>() {
+                                Ok(string) => Ok(Value::Text(string.to_str()?.to_owned().into())),
+                                _ => {
+                                    match obj.cast::<PyBytes>() {
+                                        Ok(bytes) => Ok(Value::Blob(bytes.as_bytes().to_vec())),
+                                        _ => {
+                                            match PyMemoryView::from(&obj) {
+                                                Ok(view) => {
+                                                    // as in sqlite3, any object with the buffer protocol (bytearray, memoryview) binds as a BLOB
+                                                    let bytes = view.call_method0("tobytes")?;
+                                                    Ok(Value::Blob(
+                                                        bytes
+                                                            .cast::<PyBytes>()?
+                                                            .as_bytes()
+                                                            .to_vec(),
+                                                    ))
+                                                }
+                                                _ => Err(PyTypeError::new_err(format!(
+                                                    "type '{}' is not supported",
+                                                    obj.get_type().name()?
+                                                ))),
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

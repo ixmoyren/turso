@@ -1,9 +1,9 @@
 use super::*;
 use crate::translate::main_loop::hash::{
-    emit_hash_join_unmatched_build_rows, GraceHashLoop, HashProbeCloseEmitter,
+    GraceHashLoop, HashProbeCloseEmitter, emit_hash_join_unmatched_build_rows,
 };
 use crate::translate::main_loop::open::{
-    emit_right_join_key, emit_row_filter, emit_table_read_start, TableReadCursors,
+    TableReadCursors, emit_right_join_key, emit_row_filter, emit_table_read_start,
 };
 use crate::translate::subquery::emit_non_from_clause_subquery;
 
@@ -82,7 +82,7 @@ impl CloseLoop {
                 semi_anti_next_anchor = Some(loop_labels.next);
             };
             match &table.op {
-                Operation::HashJoin(ref hash_join_op) => {
+                Operation::HashJoin(hash_join_op) => {
                     if let Some(hash_ctx) = t_ctx
                         .hash_table_contexts
                         .get(&hash_join_op.build_table_idx)

@@ -1,6 +1,6 @@
 // Adapted from sqlean fuzzy
 use std::cmp;
-use turso_ext::{register_extension, scalar, ResultCode, Value};
+use turso_ext::{ResultCode, Value, register_extension, scalar};
 mod caver;
 mod common;
 mod editdist;

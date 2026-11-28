@@ -1,14 +1,14 @@
 use std::collections::{HashMap, HashSet};
 use turso_sqlite::SqliteDialect;
 
-use turso_core::io::{MemoryIO, PlatformIO, IO};
+#[cfg(any(feature = "fts", feature = "io_memory_yield"))]
+use turso_core::StepResult;
+use turso_core::io::{IO, MemoryIO, PlatformIO};
 use turso_core::mvcc::cursor::CursorYieldPoint;
 use turso_core::mvcc::yield_hooks::YieldPointMarker;
 use turso_core::mvcc::yield_points::{YieldInjector, YieldPoint};
 use turso_core::security::roles::SessionRole;
 use turso_core::sync::{Arc, Mutex};
-#[cfg(any(feature = "fts", feature = "io_memory_yield"))]
-use turso_core::StepResult;
 use turso_core::{
     ConnectOpts, Connection, Database, DatabaseOpts, LimboError, OpenFlags, Result, Value,
 };
@@ -401,11 +401,13 @@ fn fts_backing_store_ddl_yields_its_io_instead_of_pumping_it() {
         "DROP INDEX pumped I/O synchronously inside Statement::step for its \
          backing-store DDL instead of yielding it"
     );
-    assert!(get_rows(
-        &conn,
-        "SELECT name FROM sqlite_schema WHERE name LIKE '%fts_dir%'"
-    )
-    .is_empty());
+    assert!(
+        get_rows(
+            &conn,
+            "SELECT name FROM sqlite_schema WHERE name LIKE '%fts_dir%'"
+        )
+        .is_empty()
+    );
 }
 
 /// Yields exactly once at every visit of every cursor boundary: the first
@@ -532,7 +534,7 @@ fn fts_auto_merge_resumes_and_rolls_back_at_each_merge_phase() {
 
 #[cfg(all(feature = "fts", feature = "io_memory_yield", feature = "test_helper"))]
 fn fts_merge_resumes_and_rolls_back_at_each_phase(auto_merge: bool) {
-    use turso_core::index_method::{fts::FtsBackingRowDumper, IndexMethodYieldPoint};
+    use turso_core::index_method::{IndexMethodYieldPoint, fts::FtsBackingRowDumper};
 
     let points = if auto_merge {
         [
@@ -846,11 +848,13 @@ fn abandoning_after_index_method_prepare_rolls_back_without_drop_io() {
     conn.set_yield_injector(None);
 
     assert!(get_rows(&conn, "SELECT id FROM docs").is_empty());
-    assert!(get_rows(
-        &conn,
-        "SELECT id FROM docs WHERE fts_match(body, 'abandoned')"
-    )
-    .is_empty());
+    assert!(
+        get_rows(
+            &conn,
+            "SELECT id FROM docs WHERE fts_match(body, 'abandoned')"
+        )
+        .is_empty()
+    );
 
     conn.execute("INSERT INTO docs VALUES (2, 'surviving retry')")
         .unwrap();

@@ -1,13 +1,13 @@
-use super::output::{DeltaSource, EmittedNodeOutput, NodeOutput, NodeOutputContract};
-use super::stream::{base_arrangement, open_ephemeral_delta, DeltaIdentity, EphemeralDelta};
 use super::MaintenanceInput;
+use super::output::{DeltaSource, EmittedNodeOutput, NodeOutput, NodeOutputContract};
+use super::stream::{DeltaIdentity, EphemeralDelta, base_arrangement, open_ephemeral_delta};
 use crate::incremental::dag;
 use crate::namespace::NamespaceId;
 use crate::schema::{BTreeTable, Schema};
 use crate::sync::Arc;
 use crate::turso_assert;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
-use crate::vdbe::insn::{to_u32, InsertFlags, Insn};
+use crate::vdbe::insn::{InsertFlags, Insn, to_u32};
 use crate::{LimboError, Result};
 
 pub(super) fn scan_node_output(

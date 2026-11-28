@@ -25,20 +25,20 @@ use std::sync::Arc;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::{RelationKind, Schema};
 use turso_core::{
-    to_u32, CmpInsFlags, CollationSeq, Connection, CursorType, IdxInsertFlags, InsertFlags, Insn,
-    LimboError, ProgramBuilder, RegisterOrLiteral, Result, Value, MAIN_DB_ID,
+    CmpInsFlags, CollationSeq, Connection, CursorType, IdxInsertFlags, InsertFlags, Insn,
+    LimboError, MAIN_DB_ID, ProgramBuilder, RegisterOrLiteral, Result, Value, to_u32,
 };
 use turso_pg_parser::sqlstate::{
     SQLSTATE_INSUFFICIENT_PRIVILEGE, SQLSTATE_UNDEFINED_COLUMN, SQLSTATE_UNDEFINED_TABLE,
     SQLSTATE_WRONG_OBJECT_TYPE,
 };
 use turso_pg_parser::translator::{
-    is_catalog_table_name, PgCommentObject, PgCommentOnStmt, PG_CLASS_OID, PG_NAMESPACE_OID,
+    PG_CLASS_OID, PG_NAMESPACE_OID, PgCommentObject, PgCommentOnStmt, is_catalog_table_name,
 };
 
 use crate::catalog::namespace_oid;
 use crate::catalog_table::Catalog;
-use crate::classes::{class_catalog, RelationClass, FIRST_NORMAL_OBJECT_ID};
+use crate::classes::{FIRST_NORMAL_OBJECT_ID, RelationClass, class_catalog};
 use crate::error::{not_supported, sqlstate_error};
 use crate::roles::schema_roles;
 use crate::session::relation_lookup_namespaces;

@@ -1,6 +1,6 @@
 use crate::ast::{self, Expr, Literal, Name, QualifiedName, RefAct};
 
-use super::{translate_inner, ProgramBuilder, ProgramBuilderOpts};
+use super::{ProgramBuilder, ProgramBuilderOpts, translate_inner};
 use crate::namespace::NamespaceRef;
 use crate::translate::emitter::{
     delete::emit_fk_child_decrement_for_key, emit_columns_and_dependencies,
@@ -9,16 +9,16 @@ use crate::translate::expr::{emit_constraint_values_decode, emit_stored_column};
 use crate::translate::plan::ColumnMask;
 use crate::turso_assert;
 use crate::{
+    Connection, LimboError, Result,
     error::SQLITE_CONSTRAINT_FOREIGNKEY,
     schema::{BTreeTable, ColumnLayout, ForeignKey, Index, ResolvedFkRef},
     sync::{Arc, OnceLock, Weak},
     translate::{collate::CollationSeq, emitter::Resolver, planner::ROWID_STRS},
     vdbe::{
+        BranchOffset, PreparedProgram,
         builder::{CursorType, DmlColumnContext, QueryMode},
         insn::{CmpInsFlags, ConstraintInfo, Insn, Subprogram},
-        BranchOffset, PreparedProgram,
     },
-    Connection, LimboError, Result,
 };
 use std::{cell::RefCell, num::NonZero, num::NonZeroUsize, rc::Rc};
 
@@ -1857,48 +1857,51 @@ fn emit_fk_action_subprogram(
     let parent_change = ctx.parent_change();
     let compile_stack = resolver.fk_action_compile_stack.clone();
 
-    let subprogram = if let Some(slot) = compile_stack.find(&foreign_key, parent_change) {
-        assert!(
-            program.flags.is_subprogram(),
-            "recursive foreign-key action calls must be emitted from a foreign-key action subprogram"
-        );
-        Subprogram::Pending(slot)
-    } else {
-        let Some(depth) = program.nested_subprogram_depth() else {
-            return Ok(());
-        };
-        let mut subprogram_builder = ProgramBuilder::new_for_subprogram(
-            QueryMode::Normal,
-            program.capture_data_changes_info().clone(),
-            FK_SUBPROGRAM_OPTS,
-            program.is_mvcc_enabled(),
-            depth,
-        );
-        subprogram_builder
-            .flags
-            .set_writes_stored_values(ctx.new_key_is_stored);
-        let entry = compile_stack.push(foreign_key, parent_change);
-        subprogram_builder.prologue();
-        // Foreign-key actions see every row and need no privileges, as in
-        // PostgreSQL, so a cascading delete also removes the rows that
-        // row-level security hides from the role whose delete started it.
-        resolver.as_superuser(|resolver| {
-            translate_inner(
-                stmt,
-                resolver,
-                &mut subprogram_builder,
-                connection,
-                description,
-            )
-        })?;
-        subprogram_builder.epilogue(resolver.schema());
-        let built = subprogram_builder.build(connection, true, description)?;
-        let prepared = built.prepared().clone();
-        entry
-            .slot
-            .set(Arc::downgrade(&prepared))
-            .expect("foreign-key action subprogram should be set exactly once");
-        Subprogram::PreparedProgram(prepared)
+    let subprogram = match compile_stack.find(&foreign_key, parent_change) {
+        Some(slot) => {
+            assert!(
+                program.flags.is_subprogram(),
+                "recursive foreign-key action calls must be emitted from a foreign-key action subprogram"
+            );
+            Subprogram::Pending(slot)
+        }
+        _ => {
+            let Some(depth) = program.nested_subprogram_depth() else {
+                return Ok(());
+            };
+            let mut subprogram_builder = ProgramBuilder::new_for_subprogram(
+                QueryMode::Normal,
+                program.capture_data_changes_info().clone(),
+                FK_SUBPROGRAM_OPTS,
+                program.is_mvcc_enabled(),
+                depth,
+            );
+            subprogram_builder
+                .flags
+                .set_writes_stored_values(ctx.new_key_is_stored);
+            let entry = compile_stack.push(foreign_key, parent_change);
+            subprogram_builder.prologue();
+            // Foreign-key actions see every row and need no privileges, as in
+            // PostgreSQL, so a cascading delete also removes the rows that
+            // row-level security hides from the role whose delete started it.
+            resolver.as_superuser(|resolver| {
+                translate_inner(
+                    stmt,
+                    resolver,
+                    &mut subprogram_builder,
+                    connection,
+                    description,
+                )
+            })?;
+            subprogram_builder.epilogue(resolver.schema());
+            let built = subprogram_builder.build(connection, true, description)?;
+            let prepared = built.prepared().clone();
+            entry
+                .slot
+                .set(Arc::downgrade(&prepared))
+                .expect("foreign-key action subprogram should be set exactly once");
+            Subprogram::PreparedProgram(prepared)
+        }
     };
 
     // Foreign-key action subprograms can't contain RAISE(IGNORE), so ignore_jump_target

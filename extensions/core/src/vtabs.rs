@@ -1,6 +1,6 @@
-use crate::{types::StepResult, ExtResult, ResultCode, Value};
+use crate::{ExtResult, ResultCode, Value, types::StepResult};
 use std::{
-    ffi::{c_char, c_void, CStr, CString},
+    ffi::{CStr, CString, c_char, c_void},
     num::NonZeroUsize,
     sync::Arc,
 };
@@ -681,13 +681,15 @@ impl Stmt {
     /// This fn is unsafe because it derefs a raw pointer after null and
     /// length checks. This fn should only be called with the pointer returned from get_row.
     pub unsafe fn free_current_row(&mut self) {
-        if self.current_row.is_null() || self.current_row_len <= 0 {
-            return;
+        unsafe {
+            if self.current_row.is_null() || self.current_row_len <= 0 {
+                return;
+            }
+            // free from the core side so we don't have to expose `__free_internal_type`
+            (self._free_current_row)(self.to_ptr());
+            self.current_row = std::ptr::null_mut();
+            self.current_row_len = -1;
         }
-        // free from the core side so we don't have to expose `__free_internal_type`
-        (self._free_current_row)(self.to_ptr());
-        self.current_row = std::ptr::null_mut();
-        self.current_row_len = -1;
     }
 
     /// Returns the values from the current row in the prepared statement, should
@@ -730,15 +732,17 @@ impl Stmt {
 /// should only be called with the pointer returned from get_column_names
 /// only when they will no longer be used.
 pub unsafe fn free_column_names(names: *mut *mut c_char, count: i32) {
-    if names.is_null() || count < 1 {
-        return;
-    }
-    let slice = std::slice::from_raw_parts_mut(names, count as usize);
-
-    for name in slice {
-        if !name.is_null() {
-            let _ = CString::from_raw(*name);
+    unsafe {
+        if names.is_null() || count < 1 {
+            return;
         }
+        let slice = std::slice::from_raw_parts_mut(names, count as usize);
+
+        for name in slice {
+            if !name.is_null() {
+                let _ = CString::from_raw(*name);
+            }
+        }
+        let _ = Box::from_raw(names);
     }
-    let _ = Box::from_raw(names);
 }

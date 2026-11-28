@@ -882,9 +882,10 @@ fn test_pg_application_name_isolation_and_rollback(db: TempDatabase) {
         query_text(&conn, "SELECT current_setting('unknown_builtin', true)"),
         ["NULL"]
     );
-    assert!(conn
-        .execute("SELECT current_setting('unknown_builtin')")
-        .is_err());
+    assert!(
+        conn.execute("SELECT current_setting('unknown_builtin')")
+            .is_err()
+    );
 }
 
 /// Older versions stored `f(*)` on a function that is not an aggregate as a

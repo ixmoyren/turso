@@ -9,11 +9,11 @@ use crate::catalog::{self, PostgresDialect};
 use crate::error::{
     in_failed_sql_transaction_error, not_supported, sql_parse_error, sqlstate_error,
 };
-use crate::pg_type::{regtype_oid_of_text, type_exists, RegClassInput};
+use crate::pg_type::{RegClassInput, regtype_oid_of_text, type_exists};
 use crate::roles::connection_roles;
 use crate::settings::{
-    find_parameter, ConfigParameter, ConnectionSettings, Parameter, PgSessionState, SetRole,
-    SettingScope,
+    ConfigParameter, ConnectionSettings, Parameter, PgSessionState, SetRole, SettingScope,
+    find_parameter,
 };
 use crate::statement::{PgTxState, PostRunFn, StatementResultKind, TxRole};
 use turso_core::ast::{self};
@@ -25,6 +25,8 @@ use turso_core::{
     Connection, IOResult, LimboError, Qualifier, Result, Statement, StepResult, Value,
 };
 use turso_core::{DependentObject, NamespaceId};
+use turso_pg_parser::ParseError;
+use turso_pg_parser::RegKind;
 use turso_pg_parser::foreign_key_tables;
 use turso_pg_parser::sqlstate::{
     SQLSTATE_ACTIVE_SQL_TRANSACTION, SQLSTATE_DEPENDENT_OBJECTS_STILL_EXIST,
@@ -35,14 +37,12 @@ use turso_pg_parser::sqlstate::{
     SQLSTATE_UNDEFINED_TABLE,
 };
 use turso_pg_parser::translator::{
-    check_enum_labels, execution_takes_snapshot, frontend_stmt, is_drop_matview, is_tx_exit_stmt,
-    set_transaction_access_mode, unnamed_index_name, unqualified_create_table_name_location,
     FrontendStmt, PgCopyFromStmt, PgCreateSchemaStmt, PgDropRelationsStmt, PgDropSchemaStmt,
     PgGrantStmt, PgGrantTables, PgGrantee, PgSetStmt, PgSetTo, PgSetValue, PgShowStmt,
-    PostgreSQLTranslator, SerialSequence, TranslateResult,
+    PostgreSQLTranslator, SerialSequence, TranslateResult, check_enum_labels,
+    execution_takes_snapshot, frontend_stmt, is_drop_matview, is_tx_exit_stmt,
+    set_transaction_access_mode, unnamed_index_name, unqualified_create_table_name_location,
 };
-use turso_pg_parser::ParseError;
-use turso_pg_parser::RegKind;
 
 use crate::copy::parse_copy_text_format;
 use turso_core::SessionRole;
@@ -1001,11 +1001,7 @@ impl DeferredExecution {
                     .as_mut()
                     .unwrap()
                     .finish_inspection(self.was_in_tx.unwrap())?;
-                if needs_savepoint {
-                    Savepoint
-                } else {
-                    Execute
-                }
+                if needs_savepoint { Savepoint } else { Execute }
             }
             Savepoint => {
                 self.active = None;
@@ -1021,11 +1017,7 @@ impl DeferredExecution {
                 if !done {
                     return Ok(());
                 }
-                if self.savepoint_open {
-                    Release
-                } else {
-                    Done
-                }
+                if self.savepoint_open { Release } else { Done }
             }
             Rollback if self.was_in_tx == Some(true) => {
                 self.active = None;
@@ -2210,16 +2202,18 @@ fn handle_pg_set(pg_conn: &Arc<PgConnectionInner>, set_stmt: &PgSetStmt) -> Resu
                 .join(", "),
         ),
         (Some(Parameter::Custom(_)), PgSetTo::Values(values)) => match values.as_slice() {
-            [PgSetValue::Identifier(value)
-            | PgSetValue::StringLiteral(value)
-            | PgSetValue::Number(value)] => quote(value),
+            [
+                PgSetValue::Identifier(value)
+                | PgSetValue::StringLiteral(value)
+                | PgSetValue::Number(value),
+            ] => quote(value),
             [_] => return Err(unsupported_set_value()),
             _ => {
                 return Err(sqlstate_error(
                     SQLSTATE_INVALID_PARAMETER_VALUE,
                     format!("SET {name} takes only one argument"),
                     None,
-                ))
+                ));
             }
         },
         (Some(Parameter::BuiltIn(parameter)), PgSetTo::Values(values)) => {
@@ -2445,7 +2439,8 @@ fn create_schema_commands(
             SQLSTATE_RESERVED_NAME,
             format!(
                 "unacceptable schema name \"{name}\": the prefix \"pg_\" is reserved for system schemas"
-            ), None,
+            ),
+            None,
         ));
     }
 
@@ -2977,7 +2972,7 @@ fn prepare_copy_columns(
 
 #[cfg(test)]
 mod tests {
-    use super::{open_database_with_io, PgConnection};
+    use super::{PgConnection, open_database_with_io};
     use crate::PostgresDialect;
     use std::sync::Arc;
     use turso_core::{
@@ -3698,10 +3693,11 @@ mod tests {
         conn.execute("BEGIN").unwrap();
         conn.execute("SET TRANSACTION READ ONLY").unwrap();
         let mut stmt = conn.prepare("SELECT v FROM t").unwrap();
-        assert!(stmt
-            .run_one_step_blocking(|| Ok(()), || Ok(()))
-            .unwrap()
-            .is_some());
+        assert!(
+            stmt.run_one_step_blocking(|| Ok(()), || Ok(()))
+                .unwrap()
+                .is_some()
+        );
         stmt.reset().unwrap();
         drop(stmt);
         let err = conn.execute("SET TRANSACTION READ WRITE").unwrap_err();
@@ -3717,10 +3713,11 @@ mod tests {
         conn.execute("INSERT INTO t VALUES (1), (2)").unwrap();
         conn.execute("BEGIN READ ONLY").unwrap();
         let mut stmt = conn.prepare("SELECT v FROM t").unwrap();
-        assert!(stmt
-            .run_one_step_blocking(|| Ok(()), || Ok(()))
-            .unwrap()
-            .is_some());
+        assert!(
+            stmt.run_one_step_blocking(|| Ok(()), || Ok(()))
+                .unwrap()
+                .is_some()
+        );
         drop(stmt);
         let err = conn.execute("SET TRANSACTION READ WRITE").unwrap_err();
         assert_eq!(err.sqlstate, "25001");

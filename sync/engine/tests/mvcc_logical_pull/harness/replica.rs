@@ -2,14 +2,14 @@ use std::sync::Arc;
 
 use genawaiter::GeneratorState;
 use tempfile::TempDir;
-use turso_core::{Database, DatabaseOpts, OpenOptions, PlatformIO, IO};
+use turso_core::{Database, DatabaseOpts, IO, OpenOptions, PlatformIO};
 use turso_sqlite::SqliteDialect;
+use turso_sync_engine::Result;
 use turso_sync_engine::database_sync_engine::{DatabaseSyncEngine, DatabaseSyncEngineOpts};
 use turso_sync_engine::database_sync_operations::SyncEngineIoStats;
 use turso_sync_engine::types::{Coro, DatabaseSyncEngineProtocolVersion};
-use turso_sync_engine::Result;
 
-use super::remote::{database_opts, Remote};
+use super::remote::{Remote, database_opts};
 use super::server::InProcessServer;
 use super::snapshot::Snapshot;
 

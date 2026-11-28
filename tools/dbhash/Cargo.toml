@@ -1,7 +1,7 @@
 [package]
 name = "turso-dbhash"
 version.workspace = true
-edition = "2021"
+edition.workspace = true
 license.workspace = true
 description = "Compute SHA1 hash of SQLite database content"
 

@@ -344,16 +344,20 @@ fn a_user_statement_cannot_change_the_stored_table(db: TempDatabase) {
     assert_eq!(comment_count(&conn), builtin_count());
     // The index of the stored table has the name of PostgreSQL's index,
     // and no catalog lists it as an index of the user.
-    assert!(rows(
-        &conn,
-        "SELECT indexname FROM pg_indexes WHERE indexname = 'pg_description_o_c_o_index'"
-    )
-    .is_empty());
-    assert!(rows(
-        &conn,
-        "SELECT relname FROM pg_class WHERE relname = 'pg_description_o_c_o_index'"
-    )
-    .is_empty());
+    assert!(
+        rows(
+            &conn,
+            "SELECT indexname FROM pg_indexes WHERE indexname = 'pg_description_o_c_o_index'"
+        )
+        .is_empty()
+    );
+    assert!(
+        rows(
+            &conn,
+            "SELECT relname FROM pg_class WHERE relname = 'pg_description_o_c_o_index'"
+        )
+        .is_empty()
+    );
 }
 
 /// The virtual table reads the stored table in the transaction of the

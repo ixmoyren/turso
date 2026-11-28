@@ -4,7 +4,7 @@
 
 use super::IntegerType;
 use crate::error::sqlstate_error;
-use crate::functions::{like_matches, pg_scalar_function, Boolean};
+use crate::functions::{Boolean, like_matches, pg_scalar_function};
 use turso_core::native_ext::{FunctionArity, ReturnType, ScalarReturn};
 use turso_core::{OpenOptions, Register, Result, Value};
 use turso_pg_parser::sqlstate::{SQLSTATE_DATATYPE_MISMATCH, SQLSTATE_NUMERIC_VALUE_OUT_OF_RANGE};

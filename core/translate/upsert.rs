@@ -10,45 +10,46 @@ use crate::ast::{self, TriggerEvent, TriggerTime, Upsert};
 use super::emitter::gencol::{
     compute_generated_columns, emit_row_from_cursor, sets_custom_type_column,
 };
-use super::emitter::new_values::{emit_input_conversion, StatementValues};
+use super::emitter::new_values::{StatementValues, emit_input_conversion};
 use super::insert::column_default_expr;
 use crate::alloc::{TryClone, TursoIteratorExt};
 use crate::error::{SQLITE_CONSTRAINT_PRIMARYKEY, SQLITE_ERROR};
 use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::schema::{
-    BTreeTable, Column, ColumnLayout, IndexColumn, EXPR_INDEX_SENTINEL, ROWID_SENTINEL,
+    BTreeTable, Column, ColumnLayout, EXPR_INDEX_SENTINEL, IndexColumn, ROWID_SENTINEL,
 };
-use crate::translate::emitter::{emit_check_constraints, emit_make_record, UpdateRowSource};
-use crate::translate::expr::{walk_expr, WalkControl};
+use crate::translate::emitter::{UpdateRowSource, emit_check_constraints, emit_make_record};
+use crate::translate::expr::{WalkControl, walk_expr};
 use crate::translate::fkeys::{
-    affected_parent_fks_for_update, emit_fk_child_update_counters, emit_fk_update_parent_actions,
-    fire_fk_update_actions, ParentKeyNewProbeMode,
+    ParentKeyNewProbeMode, affected_parent_fks_for_update, emit_fk_child_update_counters,
+    emit_fk_update_parent_actions, fire_fk_update_actions,
 };
 use crate::translate::insert::{
-    emit_remember_written_rowid, emit_returning_subqueries, expr_contains_subquery,
-    format_unique_violation_desc, InsertEmitCtx,
+    InsertEmitCtx, emit_remember_written_rowid, emit_returning_subqueries, expr_contains_subquery,
+    format_unique_violation_desc,
 };
 use crate::translate::plan::ColumnMask;
 use crate::translate::planner::ROWID_STRS;
-use crate::translate::row_security::{emit_row_checks, UpsertRowChecks};
+use crate::translate::row_security::{UpsertRowChecks, emit_row_checks};
 use crate::translate::trigger_exec::{
-    fire_trigger, get_triggers_including_temp, has_triggers_including_temp, TriggerContext,
+    TriggerContext, fire_trigger, get_triggers_including_temp, has_triggers_including_temp,
 };
 use crate::translate::update::{rowid_name_column_index, split_update_set_values};
-use crate::vdbe::insn::{to_u32, CmpInsFlags, ConstraintInfo};
+use crate::vdbe::insn::{CmpInsFlags, ConstraintInfo, to_u32};
+use crate::{CaptureDataChangesExt, Connection};
 use crate::{
     bail_parse_error,
     error::SQLITE_CONSTRAINT_NOTNULL,
     schema::{Index, Schema, Table},
     translate::{
         emitter::{
-            emit_cdc_full_record, emit_cdc_insns, emit_cdc_patch_record, OperationMode, Resolver,
+            OperationMode, Resolver, emit_cdc_full_record, emit_cdc_insns, emit_cdc_patch_record,
         },
         expr::{
-            emit_constraint_values_decode, emit_returning_results, emit_table_column,
-            expr_type::column_custom_type_names, process_returning_clause,
+            NoConstantOptReason, emit_constraint_values_decode, emit_returning_results,
+            emit_table_column, expr_type::column_custom_type_names, process_returning_clause,
             restore_returning_row_image_in_cache, seed_returning_row_image_in_cache,
-            translate_expr, translate_expr_no_constant_opt, walk_expr_mut, NoConstantOptReason,
+            translate_expr, translate_expr_no_constant_opt, walk_expr_mut,
         },
         insert::Insertion,
         plan::{
@@ -66,7 +67,6 @@ use crate::{
         insn::{IdxInsertFlags, InsertFlags, Insn},
     },
 };
-use crate::{CaptureDataChangesExt, Connection};
 // The following comment is copied directly from SQLite source and should be used as a guiding light
 // whenever we encounter compatibility bugs related to conflict clause handling:
 
@@ -576,55 +576,56 @@ pub fn emit_upsert(
     // - excluded.column references also see decoded values (Bug 7)
     // current_start itself stays encoded for trigger OLD registers and before_start.
     // After SET evaluation, we encode ALL columns in new_start before writing to disk.
-    let (decoded_current_start, excluded_decoded_start) = if let Some(bt) = table.btree() {
-        if bt.is_strict {
-            // Create decoded copy of current_start for WHERE/SET expressions
-            let decoded_current = program.alloc_registers(num_cols);
-            program.emit_insn(Insn::Copy {
-                src_reg: current_start,
-                dst_reg: decoded_current,
-                extra_amount: num_cols - 1,
-            });
-            crate::translate::expr::emit_custom_type_decode_columns(
-                program,
-                resolver,
-                bt.columns(),
-                decoded_current,
-                None,
-                &layout,
-            )?;
-            // Decode new_start in-place (was copied from encoded current_start;
-            // after SET applies decoded values, we encode ALL columns)
-            crate::translate::expr::emit_custom_type_decode_columns(
-                program,
-                resolver,
-                bt.columns(),
-                new_start,
-                None,
-                &layout,
-            )?;
-            // Create decoded copies of excluded (insertion) registers so that
-            // excluded.column references see user-facing values
-            let decoded_excluded = program.alloc_registers(num_cols);
-            program.emit_insn(Insn::Copy {
-                src_reg: insertion.first_col_register(),
-                dst_reg: decoded_excluded,
-                extra_amount: num_cols - 1,
-            });
-            crate::translate::expr::emit_custom_type_decode_columns(
-                program,
-                resolver,
-                bt.columns(),
-                decoded_excluded,
-                None,
-                &layout,
-            )?;
-            (Some(decoded_current), Some(decoded_excluded))
-        } else {
-            (None, None)
+    let (decoded_current_start, excluded_decoded_start) = match table.btree() {
+        Some(bt) => {
+            if bt.is_strict {
+                // Create decoded copy of current_start for WHERE/SET expressions
+                let decoded_current = program.alloc_registers(num_cols);
+                program.emit_insn(Insn::Copy {
+                    src_reg: current_start,
+                    dst_reg: decoded_current,
+                    extra_amount: num_cols - 1,
+                });
+                crate::translate::expr::emit_custom_type_decode_columns(
+                    program,
+                    resolver,
+                    bt.columns(),
+                    decoded_current,
+                    None,
+                    &layout,
+                )?;
+                // Decode new_start in-place (was copied from encoded current_start;
+                // after SET applies decoded values, we encode ALL columns)
+                crate::translate::expr::emit_custom_type_decode_columns(
+                    program,
+                    resolver,
+                    bt.columns(),
+                    new_start,
+                    None,
+                    &layout,
+                )?;
+                // Create decoded copies of excluded (insertion) registers so that
+                // excluded.column references see user-facing values
+                let decoded_excluded = program.alloc_registers(num_cols);
+                program.emit_insn(Insn::Copy {
+                    src_reg: insertion.first_col_register(),
+                    dst_reg: decoded_excluded,
+                    extra_amount: num_cols - 1,
+                });
+                crate::translate::expr::emit_custom_type_decode_columns(
+                    program,
+                    resolver,
+                    bt.columns(),
+                    decoded_excluded,
+                    None,
+                    &layout,
+                )?;
+                (Some(decoded_current), Some(decoded_excluded))
+            } else {
+                (None, None)
+            }
         }
-    } else {
-        (None, None)
+        _ => (None, None),
     };
 
     // For WHERE and SET, use decoded_current_start if available (STRICT with custom types),

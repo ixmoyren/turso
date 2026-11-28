@@ -1,9 +1,9 @@
 use rand::RngExt;
-use turso_core::alloc::{TursoSliceExt, ALLOC_ERR_MSG};
 use turso_core::Value;
+use turso_core::alloc::{ALLOC_ERR_MSG, TursoSliceExt};
 
 use crate::{
-    generation::{gen_random_text, pick, ArbitraryFrom, GenerationContext},
+    generation::{ArbitraryFrom, GenerationContext, gen_random_text, pick},
     model::table::{ColumnType, SimValue, Table},
 };
 

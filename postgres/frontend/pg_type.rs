@@ -16,9 +16,9 @@ mod uuid;
 
 pub(crate) use bytea_functions::{bytea_to_int, int_to_bytea, register_bytea_functions};
 pub use integer::IntegerType;
-pub(crate) use integer_operators::{register_integer_operator_functions, IntegerOperator};
+pub(crate) use integer_operators::{IntegerOperator, register_integer_operator_functions};
 pub(crate) use oid::{check_oid_range, oid_input};
-pub(crate) use regclass::{parse_regclass, RegClassInput};
+pub(crate) use regclass::{RegClassInput, parse_regclass};
 pub(crate) use regtype::{regtype_oid_of_text, regtype_text};
 pub(crate) use uuid::{canonical_uuid, random_uuid_text};
 
@@ -28,11 +28,11 @@ use std::sync::Arc;
 use turso_core::schema::{RelationKind, SchemaBuilder};
 use turso_core::types::{TextInput, Type};
 use turso_core::{Connection, Result};
+use turso_pg_parser::WrittenTypeName;
 use turso_pg_parser::sqlstate::{
     SQLSTATE_FEATURE_NOT_SUPPORTED, SQLSTATE_INVALID_SCHEMA_NAME, SQLSTATE_SYNTAX_ERROR,
     SQLSTATE_UNDEFINED_OBJECT,
 };
-use turso_pg_parser::WrittenTypeName;
 
 /// A row of `pg_type` for a built-in type that is not an array, and how
 /// tursopg has the type.
@@ -104,7 +104,7 @@ macro_rules! built_in_types {
     ($((
         $oid:literal, $name:literal, $category:literal, $is_preferred:literal, $len:literal,
         $by_value:literal, $align:literal, $storage:literal, $array_oid:literal,
-        $delimiter:literal, $support:expr
+        $delimiter:literal, $support:expr_2021
     ),)*) => {
         [$(BuiltInType {
             oid: $oid,

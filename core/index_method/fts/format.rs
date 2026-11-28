@@ -37,7 +37,7 @@
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::collections::BTreeSet;
 use std::io::Write;
-use tantivy::{index::SegmentId, schema::Schema, Index, IndexMeta, IndexSettings};
+use tantivy::{Index, IndexMeta, IndexSettings, index::SegmentId, schema::Schema};
 
 use super::directory::FileBytes;
 use crate::alloc::{DynAllocator, DynVec, TursoFromIterator, TursoVecInExt};
@@ -700,9 +700,11 @@ mod tests {
             identities.tombstoned_positions(&many),
             BTreeSet::from([0, 1, 2, 3])
         );
-        assert!(identities
-            .tombstoned_positions(&HashSet::default())
-            .is_empty());
+        assert!(
+            identities
+                .tombstoned_positions(&HashSet::default())
+                .is_empty()
+        );
     }
 
     #[test]

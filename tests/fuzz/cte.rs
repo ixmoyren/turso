@@ -17,7 +17,7 @@ mod cte_tests {
 
     use crate::helpers;
     use core_tester::common::{
-        limbo_exec_rows, limbo_exec_rows_fallible, sqlite_exec_rows, TempDatabase,
+        TempDatabase, limbo_exec_rows, limbo_exec_rows_fallible, sqlite_exec_rows,
     };
 
     /// Simple expressions that can be used in CTEs

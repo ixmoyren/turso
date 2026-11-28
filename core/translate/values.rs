@@ -1,13 +1,13 @@
+use crate::Result;
 use crate::translate::emitter::TranslateCtx;
-use crate::translate::expr::{translate_expr_no_constant_opt, NoConstantOptReason};
+use crate::translate::expr::{NoConstantOptReason, translate_expr_no_constant_opt};
 use crate::translate::plan::{QueryDestination, SelectPlan};
 use crate::translate::result_row::{
     emit_columns_to_destination, emit_offset, emit_result_row_and_limit,
 };
-use crate::vdbe::builder::ProgramBuilder;
-use crate::vdbe::insn::{to_u32, IdxInsertFlags, InsertFlags, Insn};
 use crate::vdbe::BranchOffset;
-use crate::Result;
+use crate::vdbe::builder::ProgramBuilder;
+use crate::vdbe::insn::{IdxInsertFlags, InsertFlags, Insn, to_u32};
 
 pub fn emit_values(
     program: &mut ProgramBuilder,

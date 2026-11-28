@@ -7,16 +7,17 @@ use std::cell::Cell;
 use crate::ast::{Operator, SubqueryType, TableInternalId};
 
 use super::{
-    access_method::{add_where_cost, find_best_access_method_for_join_order, AccessMethod},
-    constraints::{usable_constraints_for_lhs_mask, TableConstraints},
+    AvailableIndexes, IndexMethodCandidate,
+    access_method::{AccessMethod, add_where_cost, find_best_access_method_for_join_order},
+    constraints::{TableConstraints, usable_constraints_for_lhs_mask},
     cost_params::CostModelParams,
     multi_index::MultiIndexTableWork,
     order::OrderTarget,
-    AvailableIndexes, IndexMethodCandidate,
 };
 use crate::alloc::{TryClone, TursoIteratorExt};
 use crate::translate::plan::BitSet;
 use crate::{
+    LimboError, Result,
     schema::Schema,
     stats::AnalyzeStats,
     translate::{
@@ -24,13 +25,13 @@ use crate::{
         expr::expr_references_subquery_id,
         optimizer::{
             access_method::{
-                estimate_hash_join_cost, tables_in_hashable_equal_test,
-                try_hash_join_access_method, AccessMethodParams,
+                AccessMethodParams, estimate_hash_join_cost, tables_in_hashable_equal_test,
+                try_hash_join_access_method,
             },
             cost::{
-                estimate_rows_per_seek, index_access_is_unique_point_lookup,
-                rows_per_leaf_page_for_index, where_expr_steps, AnalyzeCtx, Cost, IndexInfo,
-                RowCountEstimate,
+                AnalyzeCtx, Cost, IndexInfo, RowCountEstimate, estimate_rows_per_seek,
+                index_access_is_unique_point_lookup, rows_per_leaf_page_for_index,
+                where_expr_steps,
             },
             order::plan_satisfies_order_target,
         },
@@ -38,9 +39,8 @@ use crate::{
             HashJoinKey, HashJoinType, JoinInfo, JoinOrderMember, JoinOrigin, JoinedTable,
             NonFromClauseSubquery, SubqueryOrigin, SubqueryState, TableReferences, WhereTerm,
         },
-        planner::{expr_reads_an_outer_query, table_mask_from_expr, TableMask},
+        planner::{TableMask, expr_reads_an_outer_query, table_mask_from_expr},
     },
-    LimboError, Result,
 };
 
 #[derive(Clone, Copy)]
@@ -2542,6 +2542,7 @@ mod tests {
     use crate::alloc::TursoSliceExt;
     use crate::namespace::NamespaceRef;
     use crate::{
+        MAIN_DB_ID,
         schema::{
             BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, Index, IndexColumn,
             Schema, Table, Type,
@@ -2551,7 +2552,7 @@ mod tests {
             collate::CollationSeq,
             optimizer::{
                 access_method::AccessMethodParams,
-                constraints::{constraints_from_where_clause, BinaryExprSide, RangeConstraintRef},
+                constraints::{BinaryExprSide, RangeConstraintRef, constraints_from_where_clause},
                 cost_params::DEFAULT_PARAMS,
                 order::{ColumnOrder, ColumnTarget, EliminatesSortBy, OrderTargetPurpose},
             },
@@ -2561,7 +2562,6 @@ mod tests {
             },
         },
         vdbe::builder::TableRefIdCounter,
-        MAIN_DB_ID,
     };
 
     #[test]

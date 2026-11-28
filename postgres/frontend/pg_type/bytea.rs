@@ -122,7 +122,13 @@ fn read_escape_format(text: &str) -> Result<Vec<u8>> {
             continue;
         }
         match bytes.get(at + 1..at + 4) {
-            Some([first @ b'0'..=b'3', second @ b'0'..=b'7', third @ b'0'..=b'7']) => {
+            Some(
+                [
+                    first @ b'0'..=b'3',
+                    second @ b'0'..=b'7',
+                    third @ b'0'..=b'7',
+                ],
+            ) => {
                 out.push(((first - b'0') << 6) | ((second - b'0') << 3) | (third - b'0'));
                 at += 4;
             }
@@ -171,18 +177,22 @@ mod tests {
 
     #[test]
     fn hex_text_does_not_skip_a_form_feed() {
-        assert!(read("\\xab\u{c}cd")
-            .unwrap_err()
-            .contains("digit: \"\u{c}\""));
+        assert!(
+            read("\\xab\u{c}cd")
+                .unwrap_err()
+                .contains("digit: \"\u{c}\"")
+        );
     }
 
     #[test]
     fn hex_text_refuses_an_odd_digit_count_and_a_bad_digit() {
         assert!(read("\\xabc").unwrap_err().contains("odd number of digits"));
         assert!(read("\\xabzz").unwrap_err().contains("digit: \"z\""));
-        assert!(read("\\x\u{20ac}a")
-            .unwrap_err()
-            .contains("digit: \"\u{20ac}\""));
+        assert!(
+            read("\\x\u{20ac}a")
+                .unwrap_err()
+                .contains("digit: \"\u{20ac}\"")
+        );
     }
 
     #[test]

@@ -262,9 +262,11 @@ fn the_index_of_a_constraint_is_named_after_the_constraint(db: TempDatabase) {
     assert!(names.contains(&"t_b_c_key".to_string()), "{names:?}");
     assert!(names.contains(&"t_c_key".to_string()), "{names:?}");
     assert!(names.contains(&"my_key".to_string()), "{names:?}");
-    assert!(names
-        .iter()
-        .all(|name| !name.starts_with("sqlite_autoindex")));
+    assert!(
+        names
+            .iter()
+            .all(|name| !name.starts_with("sqlite_autoindex"))
+    );
 }
 
 #[turso_macros::test(mvcc)]
@@ -1201,12 +1203,13 @@ fn views_have_class_rows_and_return_rules(db: TempDatabase) {
         ]]
     );
     pg.execute("DROP VIEW v").unwrap();
-    assert!(pg
-        .prepare("SELECT * FROM pg_rewrite")
-        .unwrap()
-        .run_collect_rows()
-        .unwrap()
-        .is_empty());
+    assert!(
+        pg.prepare("SELECT * FROM pg_rewrite")
+            .unwrap()
+            .run_collect_rows()
+            .unwrap()
+            .is_empty()
+    );
 }
 #[turso_macros::test(mvcc)]
 fn ddl_updates_stored_class_columns(db: TempDatabase) {
@@ -1439,11 +1442,12 @@ fn user_tables_with_catalog_names_have_attributes(db: TempDatabase) {
 #[turso_macros::test(mvcc)]
 fn pg_class_is_a_read_only_virtual_catalog(db: TempDatabase) {
     let pg = db.connect_postgres();
-    assert!(pg
-        .inner()
-        .current_schema()
-        .get_btree_table(turso_core::NamespaceId::ROOT, "pg_class")
-        .is_none());
+    assert!(
+        pg.inner()
+            .current_schema()
+            .get_btree_table(turso_core::NamespaceId::ROOT, "pg_class")
+            .is_none()
+    );
     assert_eq!(
         pg.prepare("SELECT * FROM pg_catalog.pg_class")
             .unwrap()

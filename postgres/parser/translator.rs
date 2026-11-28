@@ -3,8 +3,9 @@
 // This module translates pg_query's PostgreSQL AST into Turso's SQL AST
 // representation, handling the semantic differences between PostgreSQL and SQLite.
 
+use crate::ParseError;
 use crate::datetime_unit::DatetimeUnit;
-use crate::functions::{datetime_result_type, is_system_column, pg_func, Immutability};
+use crate::functions::{Immutability, datetime_result_type, is_system_column, pg_func};
 use crate::names::{
     extract_key_columns, is_default_schema, is_pg_catalog, object_name, schema_qualifier,
     unqualified_name,
@@ -21,7 +22,6 @@ use crate::sqlstate::{
     SQLSTATE_UNDEFINED_TABLE, SQLSTATE_UNIQUE_VIOLATION, SQLSTATE_WINDOWING_ERROR,
     SQLSTATE_WRONG_OBJECT_TYPE,
 };
-use crate::ParseError;
 use pg_query::protobuf::JoinType as PgJoinType;
 use pg_query::{NodeRef, ParseResult};
 use turso_ast as ast;
@@ -294,7 +294,7 @@ impl PostgreSQLTranslator {
                 return Err(ParseError::sqlstate(
                     SQLSTATE_FEATURE_NOT_SUPPORTED,
                     "COPY is handled at the postgres frontend layer".to_string(),
-                ))
+                ));
             }
             NodeRef::CreateSeqStmt(seq) => self.translate_create_sequence(seq)?,
             NodeRef::AlterSeqStmt(alter) => self.translate_alter_sequence(alter)?,
@@ -379,8 +379,8 @@ impl PostgreSQLTranslator {
         &self,
         create: &pg_query::protobuf::CreateStmt,
     ) -> Result<(ast::Stmt, Vec<SerialSequence>), ParseError> {
-        use pg_query::protobuf::node::Node;
         use pg_query::protobuf::ConstrType;
+        use pg_query::protobuf::node::Node;
 
         let relation = create
             .relation
@@ -555,18 +555,18 @@ impl PostgreSQLTranslator {
                             return Err(ParseError::not_supported(format!(
                                 "table constraint {}",
                                 constr_type_name(other)
-                            )))
+                            )));
                         }
                     }
                 }
                 Node::TableLikeClause(_) => {
-                    return Err(ParseError::not_supported("CREATE TABLE ... (LIKE ...)"))
+                    return Err(ParseError::not_supported("CREATE TABLE ... (LIKE ...)"));
                 }
                 other => {
                     return Err(ParseError::not_supported(format!(
                         "CREATE TABLE element {}",
                         node_ref_name(&other.to_ref())
-                    )))
+                    )));
                 }
             }
         }
@@ -691,12 +691,12 @@ impl PostgreSQLTranslator {
                 )),
                 [_] => {
                     return Err(ParseError::syntax_error("invalid OWNED BY option")
-                        .with_hint("Specify OWNED BY table.column or OWNED BY NONE."))
+                        .with_hint("Specify OWNED BY table.column or OWNED BY NONE."));
                 }
                 _ => {
                     return Err(ParseError::not_supported(
                         "OWNED BY with four or more name parts",
-                    ))
+                    ));
                 }
             });
         }
@@ -716,8 +716,8 @@ impl PostgreSQLTranslator {
         serial_sequences: &mut Vec<SerialSequence>,
         check_names: &mut std::collections::HashSet<String>,
     ) -> Result<ast::ColumnDefinition, ParseError> {
-        use pg_query::protobuf::node::Node;
         use pg_query::protobuf::ConstrType;
+        use pg_query::protobuf::node::Node;
 
         reject_column_def_clauses(col_def)?;
         let name = col_def.colname.clone();
@@ -846,7 +846,7 @@ impl PostgreSQLTranslator {
                     return Err(ParseError::not_supported(format!(
                         "column constraint {}",
                         constr_type_name(other)
-                    )))
+                    )));
                 }
             }
         }
@@ -952,8 +952,8 @@ impl PostgreSQLTranslator {
 
         constraints.extend(check_constraints);
 
-        if let Some(gen) = stored_generated_constraint {
-            constraints.push(gen);
+        if let Some(r#gen) = stored_generated_constraint {
+            constraints.push(r#gen);
         }
 
         if let Some(kind) = identity {
@@ -1192,7 +1192,7 @@ impl PostgreSQLTranslator {
             other => {
                 return Err(ParseError::internal_error(format!(
                     "CREATE POLICY: unknown command {other}"
-                )))
+                )));
             }
         };
         let using_expr = policy
@@ -1228,8 +1228,8 @@ impl PostgreSQLTranslator {
         &self,
         alter: &pg_query::protobuf::AlterTableStmt,
     ) -> Result<ast::Stmt, ParseError> {
-        use pg_query::protobuf::node::Node;
         use pg_query::protobuf::AlterTableType;
+        use pg_query::protobuf::node::Node;
 
         let relation = alter
             .relation
@@ -1275,7 +1275,7 @@ impl PostgreSQLTranslator {
                         drop_object_type_name(
                             other.unwrap_or(pg_query::protobuf::ObjectType::Undefined)
                         )
-                    )))
+                    )));
                 }
             };
             return Ok(ast::Stmt::AlterTable(ast::AlterTable {
@@ -1468,7 +1468,7 @@ impl PostgreSQLTranslator {
                 return Err(ParseError::sqlstate(
                     SQLSTATE_UNDEFINED_OBJECT,
                     "role \"public\" does not exist",
-                ))
+                ));
             }
         };
         Ok(ast::AlterTableBody::OwnerTo {
@@ -1539,8 +1539,8 @@ impl PostgreSQLTranslator {
         col_def: &pg_query::protobuf::ColumnDef,
         tbl_name: &ast::QualifiedName,
     ) -> Result<ast::ColumnDefinition, ParseError> {
-        use pg_query::protobuf::node::Node;
         use pg_query::protobuf::ConstrType;
+        use pg_query::protobuf::node::Node;
 
         let col_name = exact_name(&col_def.colname);
         reject_column_def_clauses(col_def)?;
@@ -1741,8 +1741,8 @@ impl PostgreSQLTranslator {
     }
 
     fn translate_drop(&self, drop: &pg_query::protobuf::DropStmt) -> Result<ast::Stmt, ParseError> {
-        use pg_query::protobuf::node::Node;
         use pg_query::protobuf::ObjectType;
+        use pg_query::protobuf::node::Node;
 
         let remove_type = ObjectType::try_from(drop.remove_type)
             .map_err(|_| ParseError::internal_error("Invalid object type in DROP"))?;
@@ -3494,7 +3494,7 @@ impl PostgreSQLTranslator {
                 return Err(ParseError::sqlstate(
                     SQLSTATE_FEATURE_NOT_SUPPORTED,
                     format!("Unsupported join type: {other:?}"),
-                ))
+                ));
             }
         };
         if join_expr.is_natural {
@@ -4068,7 +4068,7 @@ impl PostgreSQLTranslator {
                                         return Err(ParseError::sqlstate(
                                             SQLSTATE_FEATURE_NOT_SUPPORTED,
                                             "Field access on non-identifier expression",
-                                        ))
+                                        ));
                                     }
                                 },
                                 exact_name(s.sval.clone()),
@@ -4292,7 +4292,7 @@ impl PostgreSQLTranslator {
             None => {
                 return Err(ParseError::not_supported(
                     "an operator qualified with a schema other than pg_catalog",
-                ))
+                ));
             }
         };
         let op_name = op_name.as_str();
@@ -5327,7 +5327,7 @@ impl PostgreSQLTranslator {
         &self,
         select: &pg_query::protobuf::SelectStmt,
     ) -> Result<ast::Select, ParseError> {
-        use pg_query::protobuf::{a_const, node::Node, AConst, Integer, ResTarget};
+        use pg_query::protobuf::{AConst, Integer, ResTarget, a_const, node::Node};
 
         if !select.target_list.is_empty()
             || !select.values_lists.is_empty()
@@ -5653,8 +5653,8 @@ impl PostgreSQLTranslator {
         &self,
         on_conflict: &Option<Box<pg_query::protobuf::OnConflictClause>>,
     ) -> Result<Option<Box<ast::Upsert>>, ParseError> {
-        use pg_query::protobuf::node::Node;
         use pg_query::protobuf::OnConflictAction;
+        use pg_query::protobuf::node::Node;
 
         let clause = match on_conflict {
             Some(c) => c,
@@ -5708,7 +5708,7 @@ impl PostgreSQLTranslator {
                 return Err(ParseError::sqlstate(
                     SQLSTATE_FEATURE_NOT_SUPPORTED,
                     format!("Unsupported ON CONFLICT action: {other:?}"),
-                ))
+                ));
             }
         };
 
@@ -5799,10 +5799,12 @@ impl PostgreSQLTranslator {
         let expr = match &source.node {
             Some(Node::RowExpr(row)) => self.translate_row(row)?,
             Some(Node::SubLink(_)) => self.translate_expr(source)?,
-            _ => return Err(ParseError::sqlstate(
-                SQLSTATE_FEATURE_NOT_SUPPORTED,
-                "source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression",
-            )),
+            _ => {
+                return Err(ParseError::sqlstate(
+                    SQLSTATE_FEATURE_NOT_SUPPORTED,
+                    "source for a multiple-column UPDATE item must be a sub-SELECT or ROW() expression",
+                ));
+            }
         };
         sets.push(ast::Set {
             col_names: vec![col_name],
@@ -5863,7 +5865,7 @@ impl PostgreSQLTranslator {
     /// Whether the expression is an integer constant under unary `+`, unary `-` or COLLATE,
     /// such as `+1`. The engine would read it as a position in the select list.
     fn is_integer_constant_with_sign_or_collation(expr: &pg_query::protobuf::Node) -> bool {
-        use pg_query::protobuf::{a_const::Val, node::Node, AExprKind};
+        use pg_query::protobuf::{AExprKind, a_const::Val, node::Node};
 
         match &expr.node {
             Some(Node::AConst(constant)) => matches!(constant.val, Some(Val::Ival(_))),
@@ -5917,7 +5919,7 @@ impl PostgreSQLTranslator {
                                 _ => {
                                     return Err(ParseError::not_supported(
                                         "ORDER BY ... USING operator",
-                                    ))
+                                    ));
                                 }
                             }
                         }
@@ -6059,8 +6061,8 @@ impl PostgreSQLTranslator {
         &self,
         domain: &pg_query::protobuf::CreateDomainStmt,
     ) -> Result<ast::Stmt, ParseError> {
-        use pg_query::protobuf::node::Node;
         use pg_query::protobuf::ConstrType;
+        use pg_query::protobuf::node::Node;
 
         let domain_name = object_name(&domain.domainname, is_default_schema, "type")?;
 
@@ -6148,7 +6150,7 @@ impl PostgreSQLTranslator {
                     return Err(ParseError::not_supported(format!(
                         "domain constraint {}",
                         constr_type_name(other)
-                    )))
+                    )));
                 }
             }
         }
@@ -6743,7 +6745,7 @@ impl SequenceOptions {
                     return Err(ParseError::sqlstate(
                         SQLSTATE_FEATURE_NOT_SUPPORTED,
                         format!("CREATE SEQUENCE AS {other} is not supported"),
-                    ))
+                    ));
                 }
             };
             for (option, value) in [("MINVALUE", min_value), ("MAXVALUE", max_value)] {
@@ -6813,7 +6815,7 @@ fn sequence_data_type(
             return Err(ParseError::sqlstate(
                 SQLSTATE_INVALID_PARAMETER_VALUE,
                 "sequence type must be smallint, integer, or bigint".to_string(),
-            ))
+            ));
         }
     };
     // PostgreSQL refuses a modifier on an integer type as a syntax error.
@@ -6872,7 +6874,7 @@ fn identity_sequence_name(
             _ => {
                 return Err(ParseError::not_supported(
                     "SEQUENCE NAME in a schema other than the table's",
-                ))
+                ));
             }
         };
         if sequence_name.replace(name.to_string()).is_some() {
@@ -7022,7 +7024,7 @@ fn expression_name(node: &pg_query::protobuf::Node) -> Option<String> {
         Some(Node::CollateClause(collate)) => return expression_name(collate.arg.as_deref()?),
         Some(Node::AIndirection(indirection)) => {
             return last_string(&indirection.indirection)
-                .or_else(|| expression_name(indirection.arg.as_deref()?))
+                .or_else(|| expression_name(indirection.arg.as_deref()?));
         }
         Some(Node::AArrayExpr(_)) => "array",
         Some(Node::CoalesceExpr(_)) => "coalesce",
@@ -7264,10 +7266,13 @@ fn recursive_cte_error(cte: &pg_query::protobuf::CommonTableExpr) -> Option<Pars
         return None;
     }
     if select.op() != pg_query::protobuf::SetOperation::SetopUnion {
-        return Some(ParseError::sqlstate(SQLSTATE_INVALID_RECURSION, format!(
+        return Some(ParseError::sqlstate(
+            SQLSTATE_INVALID_RECURSION,
+            format!(
                 "recursive query \"{}\" does not have the form non-recursive-term UNION [ALL] recursive-term",
                 cte.ctename
-            )));
+            ),
+        ));
     }
     // LIMIT ALL, LIMIT NULL and OFFSET NULL count too: the parse tree has
     // them as a NULL constant.
@@ -7568,13 +7573,13 @@ fn translate_create_role(
         Ok(RoleStmtType::RolestmtGroup) => {
             return Err(
                 ParseError::not_supported("CREATE GROUP").with_hint("Use CREATE ROLE instead.")
-            )
+            );
         }
         _ => {
             return Err(ParseError::internal_error(format!(
                 "unknown CREATE ROLE statement type: {}",
                 stmt.stmt_type
-            )))
+            )));
         }
     }
     let mut options = ast::RoleOptions::default();
@@ -7598,7 +7603,7 @@ fn translate_create_role(
                 return Err(ParseError::not_supported(format!(
                     "CREATE ROLE option {}",
                     role_option_keyword(elem)
-                )))
+                )));
             }
         }
     }
@@ -7624,8 +7629,8 @@ fn translate_create_role(
 /// without options, so the options of the statement, `GRANTED BY` and
 /// `CASCADE` are refused rather than ignored.
 fn translate_grant_role(stmt: &pg_query::protobuf::GrantRoleStmt) -> Result<ast::Stmt, ParseError> {
-    use pg_query::protobuf::node::Node;
     use pg_query::protobuf::DropBehavior;
+    use pg_query::protobuf::node::Node;
 
     let statement = if stmt.is_grant { "GRANT" } else { "REVOKE" };
     // GRANT gives options as `WITH ADMIN OPTION`, `WITH INHERIT TRUE` or
@@ -7719,9 +7724,11 @@ const ROLE_KEYWORD_FUNCTIONS: [(&str, &str); 4] = [
 ];
 
 fn role_function(name: &str) -> ast::Expr {
-    debug_assert!(ROLE_KEYWORD_FUNCTIONS
-        .iter()
-        .any(|(function, _)| *function == name));
+    debug_assert!(
+        ROLE_KEYWORD_FUNCTIONS
+            .iter()
+            .any(|(function, _)| *function == name)
+    );
     ast::Expr::FunctionCall {
         name: ast::Name::from_string(name),
         distinctness: None,
@@ -7775,7 +7782,7 @@ fn translate_drop_policy(drop: &pg_query::protobuf::DropStmt) -> Result<ast::Stm
             return Err(ParseError::sqlstate(
                 SQLSTATE_FEATURE_NOT_SUPPORTED,
                 "DROP POLICY: invalid name",
-            ))
+            ));
         }
     };
     Ok(ast::Stmt::DropPolicy {
@@ -7791,8 +7798,8 @@ fn role_list(
     roles: &[pg_query::protobuf::Node],
     statement: &str,
 ) -> Result<Vec<ast::Grantee>, ParseError> {
-    use pg_query::protobuf::node::Node;
     use pg_query::protobuf::RoleSpecType;
+    use pg_query::protobuf::node::Node;
 
     roles
         .iter()
@@ -7990,7 +7997,7 @@ fn numeric_literal_rounds_to_int8_max(literal: &str) -> bool {
 /// The text of a non-integer numeric literal, also when written with a unary
 /// plus. PostgreSQL's parser already folds a unary minus into the literal.
 fn numeric_literal_text(arg: &pg_query::protobuf::Node) -> Option<&str> {
-    use pg_query::protobuf::{a_const::Val, node::Node, AConst, AExprKind};
+    use pg_query::protobuf::{AConst, AExprKind, a_const::Val, node::Node};
     match arg.node.as_ref()? {
         Node::AConst(AConst {
             val: Some(Val::Fval(f)),
@@ -8226,9 +8233,12 @@ fn check_type_is_supported(name: &str, array_dimensions: usize) -> Result<(), Pa
         // works only on the right of `timestamp + ` or `timestamp - `, which the
         // translator rewrites into pg_timestamp_plus_interval. An interval type
         // with its input function and pg_operator rows replaces this refusal.
-        return Err(ParseError::sqlstate(crate::sqlstate::SQLSTATE_FEATURE_NOT_SUPPORTED, format!(
+        return Err(ParseError::sqlstate(
+            crate::sqlstate::SQLSTATE_FEATURE_NOT_SUPPORTED,
+            format!(
                 "{quoted} is not supported, except in a timestamp plus or minus an interval literal, such as now() - interval '7 days'"
-            )));
+            ),
+        ));
     }
     Err(ParseError::not_supported(quoted))
 }
@@ -8453,8 +8463,8 @@ fn validate_generated_columns<'a>(
     existing_generated_columns: &'a [String],
     is_scalar_function: Option<&'a dyn Fn(&str) -> bool>,
 ) -> Result<(), ParseError> {
-    use pg_query::protobuf::node::Node;
     use pg_query::protobuf::ConstrType;
+    use pg_query::protobuf::node::Node;
 
     let constraints_of = |col: &'_ pg_query::protobuf::ColumnDef| {
         col.constraints
@@ -8965,7 +8975,7 @@ fn pg_fk_action_to_string(action: &str) -> Result<Option<String>, ParseError> {
         other => {
             return Err(ParseError::internal_error(format!(
                 "unknown foreign key action: {other}"
-            )))
+            )));
         }
     })
 }
@@ -9058,8 +9068,8 @@ pub struct PgShowStmt {
 /// PostgreSQL's list also has PREPARE TRANSACTION; it is left out here
 /// deliberately while two-phase commit is unsupported.
 pub fn is_tx_exit_stmt(parse_result: &ParseResult) -> bool {
-    use pg_query::protobuf::TransactionStmtKind;
     use pg_query::NodeRef;
+    use pg_query::protobuf::TransactionStmtKind;
 
     let nodes = parse_result.protobuf.nodes();
     let Some(node) = nodes.first() else {
@@ -9080,7 +9090,7 @@ pub fn is_tx_exit_stmt(parse_result: &ParseResult) -> bool {
 /// statement of one parameter from a PG parse result.
 /// Returns None if the statement is not one of those.
 pub fn try_extract_set(parse_result: &ParseResult) -> Option<PgSetStmt> {
-    use pg_query::{protobuf::VariableSetKind, NodeRef};
+    use pg_query::{NodeRef, protobuf::VariableSetKind};
 
     if parse_result.protobuf.nodes().is_empty() {
         return None;
@@ -9114,7 +9124,7 @@ pub fn try_extract_set(parse_result: &ParseResult) -> Option<PgSetStmt> {
 
 /// Returns true if the parse result is a RESET ALL statement.
 pub fn is_reset_all(parse_result: &ParseResult) -> bool {
-    use pg_query::{protobuf::VariableSetKind, NodeRef};
+    use pg_query::{NodeRef, protobuf::VariableSetKind};
 
     matches!(
         parse_result.protobuf.nodes().first().map(|node| &node.0),
@@ -9124,7 +9134,7 @@ pub fn is_reset_all(parse_result: &ParseResult) -> bool {
 
 /// Returns true if the parse result is a DISCARD ALL statement.
 pub fn is_discard_all(parse_result: &ParseResult) -> bool {
-    use pg_query::{protobuf::DiscardMode, NodeRef};
+    use pg_query::{NodeRef, protobuf::DiscardMode};
 
     matches!(
         parse_result.protobuf.nodes().first().map(|node| &node.0),
@@ -9157,7 +9167,7 @@ fn check_transaction_options(
                     _ => {
                         return Err(ParseError::not_supported(
                             "this transaction isolation level",
-                        ))
+                        ));
                     }
                 };
                 if level != "repeatable read" {
@@ -9178,7 +9188,7 @@ fn check_transaction_options(
             other => {
                 return Err(ParseError::not_supported(format!(
                     "transaction option {other}"
-                )))
+                )));
             }
         }
     }
@@ -9225,7 +9235,7 @@ pub fn check_enum_labels(parse_result: &ParseResult) -> Result<(), ParseError> {
 }
 
 pub fn check_set_transaction(parse_result: &ParseResult) -> Result<bool, ParseError> {
-    use pg_query::{protobuf::VariableSetKind, NodeRef};
+    use pg_query::{NodeRef, protobuf::VariableSetKind};
 
     match parse_result.protobuf.nodes().first().map(|node| &node.0) {
         Some(NodeRef::VariableSetStmt(stmt))
@@ -9262,7 +9272,7 @@ pub fn execution_takes_snapshot(parse_result: &ParseResult) -> bool {
 /// ONLY, Some(false) for READ WRITE, None when the statement is not SET
 /// TRANSACTION or names no access mode.
 pub fn set_transaction_access_mode(parse_result: &ParseResult) -> Option<bool> {
-    use pg_query::{protobuf::VariableSetKind, NodeRef};
+    use pg_query::{NodeRef, protobuf::VariableSetKind};
 
     let nodes = parse_result.protobuf.nodes();
     let Some(NodeRef::VariableSetStmt(stmt)) = nodes.first().map(|n| &n.0) else {
@@ -9559,8 +9569,8 @@ fn create_schema_elements(
 
 /// Try to extract a DROP SCHEMA statement from pg_query parse output.
 pub fn try_extract_drop_schema(parse_result: &ParseResult) -> Option<PgDropSchemaStmt> {
-    use pg_query::protobuf::{DropBehavior, ObjectType};
     use pg_query::NodeRef;
+    use pg_query::protobuf::{DropBehavior, ObjectType};
 
     let nodes = parse_result.protobuf.nodes();
     if nodes.is_empty() {
@@ -9610,8 +9620,8 @@ pub struct PgDropRelationsStmt {
 /// The DROP statement of `parse_result` when the frontend runs it as several
 /// statements: a DROP of tables or views with CASCADE or with several names.
 pub fn try_extract_drop_relations(parse_result: &ParseResult) -> Option<PgDropRelationsStmt> {
-    use pg_query::protobuf::{DropBehavior, ObjectType};
     use pg_query::NodeRef;
+    use pg_query::protobuf::{DropBehavior, ObjectType};
 
     let nodes = parse_result.protobuf.nodes();
     let NodeRef::DropStmt(drop) = &nodes.first()?.0 else {
@@ -9687,8 +9697,8 @@ pub fn try_extract_refresh_matview(
 /// Returns true if the parse result is a DROP MATERIALIZED VIEW statement.
 /// It translates to the same DROP VIEW as DROP VIEW does.
 pub fn is_drop_matview(parse_result: &ParseResult) -> bool {
-    use pg_query::protobuf::ObjectType;
     use pg_query::NodeRef;
+    use pg_query::protobuf::ObjectType;
 
     let nodes = parse_result.protobuf.nodes();
     if nodes.is_empty() {
@@ -9757,9 +9767,9 @@ impl PgGrantee {
 /// as done. `RESTRICT` and `CASCADE` are accepted: without grant options no
 /// privilege depends on another, so both revoke the same.
 pub fn try_extract_grant(parse_result: &ParseResult) -> Result<Option<PgGrantStmt>, ParseError> {
+    use pg_query::NodeRef;
     use pg_query::protobuf::node::Node;
     use pg_query::protobuf::{GrantTargetType, ObjectType, RoleSpecType};
-    use pg_query::NodeRef;
 
     let nodes = parse_result.protobuf.nodes();
     let Some((NodeRef::GrantStmt(grant), ..)) = nodes.first() else {
@@ -9839,7 +9849,7 @@ pub fn try_extract_grant(parse_result: &ParseResult) -> Result<Option<PgGrantStm
         _ => {
             return Err(ParseError::not_supported(format!(
                 "{statement} on objects other than tables and sequences"
-            )))
+            )));
         }
     };
     let roles = grant
@@ -10112,8 +10122,8 @@ pub enum PgCommentObject {
 
 /// Extracts a COMMENT ON statement.
 pub fn try_extract_comment_on(parse_result: &ParseResult) -> Option<PgCommentOnStmt> {
-    use pg_query::protobuf::ObjectType;
     use pg_query::NodeRef;
+    use pg_query::protobuf::ObjectType;
 
     let nodes = parse_result.protobuf.nodes();
     let NodeRef::CommentStmt(comment) = &nodes.first()?.0 else {
@@ -10338,7 +10348,7 @@ pub fn try_extract_copy_from(
                 return Err(ParseError::not_supported(format!(
                     "COPY option {}",
                     other.to_uppercase()
-                )))
+                )));
             }
         }
     }
@@ -10593,7 +10603,7 @@ fn exact_name(name: impl Into<String>) -> ast::Name {
 /// literals. pg_query passes them as the arguments of
 /// similar_to_escape(pattern[, escape]); without ESCAPE, `\` is the escape.
 fn similar_to_literal_args(rhs: &pg_query::protobuf::Node) -> Option<(&str, &str)> {
-    use pg_query::protobuf::{a_const::Val, node::Node, AConst};
+    use pg_query::protobuf::{AConst, a_const::Val, node::Node};
     let Some(Node::FuncCall(call)) = &rhs.node else {
         return None;
     };
@@ -10626,7 +10636,7 @@ pub fn similar_to_regex(pattern: &str, escape: &str) -> Result<String, ParseErro
             return Err(ParseError::sqlstate(
                 SQLSTATE_INVALID_ESCAPE_SEQUENCE,
                 "invalid escape string: Escape string must be empty or one character.".to_string(),
-            ))
+            ));
         }
     };
     let mut regex = String::with_capacity(pattern.len() + 8);
@@ -10952,7 +10962,7 @@ fn reject_into_clause(
 fn reject_positions_in_empty_select_list(
     select: &pg_query::protobuf::SelectStmt,
 ) -> Result<(), ParseError> {
-    use pg_query::protobuf::{a_const, node::Node, AConst};
+    use pg_query::protobuf::{AConst, a_const, node::Node};
 
     let order_by = select
         .sort_clause
@@ -13848,9 +13858,10 @@ mod tests {
         let sql = "COPY users FROM '/path/to/file.tsv'";
         let parsed = crate::parse(sql).unwrap();
         let err = translator.translate(&parsed).unwrap_err();
-        assert!(err
-            .to_string()
-            .contains("COPY is handled at the postgres frontend layer"));
+        assert!(
+            err.to_string()
+                .contains("COPY is handled at the postgres frontend layer")
+        );
     }
 
     #[test]

@@ -5,7 +5,7 @@
 
 use chumsky::Parser;
 
-use crate::grammar::{file_parser, Statement};
+use crate::grammar::{Statement, file_parser};
 
 pub(crate) struct Catalog {
     pub(crate) name: String,

@@ -8,13 +8,14 @@ use bytes::{Bytes, BytesMut};
 use prost::Message;
 use roaring::RoaringBitmap;
 use turso_core::{
+    Buffer, Completion, LimboError, OpenFlags, Value,
     io::FileSyncType,
     storage::sqlite3_ondisk::read_varint as read_sqlite_varint,
     types::{Text, WalFrameInfo},
-    Buffer, Completion, LimboError, OpenFlags, Value,
 };
 
 use crate::{
+    Result,
     changes_file::ChangesFile,
     client_proto::{
         LogicalOp, LogicalOpType, LogicalSchemaAction, LogicalSchemaKind, LogicalTxnData,
@@ -23,9 +24,9 @@ use crate::{
     database_sync_engine::{DataStats, DatabaseSyncEngineOpts},
     database_sync_engine_io::{DataCompletion, DataPollResult, SyncEngineIo},
     database_tape::{
-        run_stmt_expect_one_row, run_stmt_ignore_rows, run_stmt_once, DatabaseChangesIteratorMode,
-        DatabaseChangesIteratorOpts, DatabaseReplaySession, DatabaseReplaySessionOpts,
-        DatabaseTape, DatabaseWalSession,
+        DatabaseChangesIteratorMode, DatabaseChangesIteratorOpts, DatabaseReplaySession,
+        DatabaseReplaySessionOpts, DatabaseTape, DatabaseWalSession, run_stmt_expect_one_row,
+        run_stmt_ignore_rows, run_stmt_once,
     },
     errors::Error,
     io_operations::IoOperations,
@@ -36,14 +37,13 @@ use crate::{
     },
     sync_cipher::ChangeKind,
     types::{
-        parse_bin_record, Coro, DatabasePullRevision, DatabaseRowMutation,
-        DatabaseRowTransformResult, DatabaseSchemaKind, DatabaseSchemaReplay,
-        DatabaseStatementReplay, DatabaseSyncEngineProtocolVersion, DatabaseTapeOperation,
-        DatabaseTapeRowChange, DatabaseTapeRowChangeType, DbSyncInfo, DbSyncStatus,
-        PartialBootstrapStrategy, PartialSyncOpts, RemotePullProtocol, Secret, SyncEngineIoResult,
+        Coro, DatabasePullRevision, DatabaseRowMutation, DatabaseRowTransformResult,
+        DatabaseSchemaKind, DatabaseSchemaReplay, DatabaseStatementReplay,
+        DatabaseSyncEngineProtocolVersion, DatabaseTapeOperation, DatabaseTapeRowChange,
+        DatabaseTapeRowChangeType, DbSyncInfo, DbSyncStatus, PartialBootstrapStrategy,
+        PartialSyncOpts, RemotePullProtocol, Secret, SyncEngineIoResult, parse_bin_record,
     },
     wal_session::WalSession,
-    Result,
 };
 
 pub const WAL_HEADER: usize = 32;
@@ -2527,7 +2527,9 @@ pub async fn wal_push<IO: SyncEngineIo, Ctx>(
     end_frame: u64,
 ) -> Result<WalPushResult> {
     assert!(wal_session.in_txn());
-    tracing::info!("wal_push: baton={baton:?}, generation={generation}, start_frame={start_frame}, end_frame={end_frame}");
+    tracing::info!(
+        "wal_push: baton={baton:?}, generation={generation}, start_frame={start_frame}, end_frame={end_frame}"
+    );
 
     if start_frame == end_frame {
         return Ok(WalPushResult::Ok { baton: None });
@@ -2564,12 +2566,10 @@ pub async fn wal_push<IO: SyncEngineIo, Ctx>(
 }
 
 pub const TURSO_SYNC_TABLE_NAME: &str = "turso_sync_last_change_id";
-pub const TURSO_SYNC_CREATE_TABLE: &str =
-    "CREATE TABLE IF NOT EXISTS turso_sync_last_change_id (client_id TEXT PRIMARY KEY, pull_gen INTEGER, change_id INTEGER)";
+pub const TURSO_SYNC_CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS turso_sync_last_change_id (client_id TEXT PRIMARY KEY, pull_gen INTEGER, change_id INTEGER)";
 pub const TURSO_SYNC_INSERT_LAST_CHANGE_ID: &str =
     "INSERT INTO turso_sync_last_change_id(client_id, pull_gen, change_id) VALUES (?, ?, ?)";
-pub const TURSO_SYNC_UPSERT_LAST_CHANGE_ID: &str =
-    "INSERT INTO turso_sync_last_change_id(client_id, pull_gen, change_id) VALUES (?, ?, ?) ON CONFLICT(client_id) DO UPDATE SET pull_gen=excluded.pull_gen, change_id=excluded.change_id";
+pub const TURSO_SYNC_UPSERT_LAST_CHANGE_ID: &str = "INSERT INTO turso_sync_last_change_id(client_id, pull_gen, change_id) VALUES (?, ?, ?) ON CONFLICT(client_id) DO UPDATE SET pull_gen=excluded.pull_gen, change_id=excluded.change_id";
 pub const TURSO_SYNC_UPDATE_LAST_CHANGE_ID: &str =
     "UPDATE turso_sync_last_change_id SET pull_gen = ?, change_id = ? WHERE client_id = ?";
 const TURSO_SYNC_SELECT_LAST_CHANGE_ID: &str =
@@ -2924,7 +2924,9 @@ pub async fn read_last_change_id<Ctx>(
             Ok((pull_gen, Some(change_id)))
         }
         None => {
-            tracing::info!("read_last_change_id: client_id={client_id}, turso_sync_last_change_id client id is not found");
+            tracing::info!(
+                "read_last_change_id: client_id={client_id}, turso_sync_last_change_id client id is not found"
+            );
             Ok((0, None))
         }
     }
@@ -3007,7 +3009,9 @@ pub async fn fetch_last_change_id<IO: SyncEngineIo, Ctx>(
         "fetch_last_change_id: client_id={client_id}, target_pull_gen={target_pull_gen}, target_change_id={target_change_id}"
     );
     if target_pull_gen > source_pull_gen {
-        return Err(Error::DatabaseSyncEngineError(format!("protocol error: target_pull_gen > source_pull_gen: {target_pull_gen} > {source_pull_gen}")));
+        return Err(Error::DatabaseSyncEngineError(format!(
+            "protocol error: target_pull_gen > source_pull_gen: {target_pull_gen} > {source_pull_gen}"
+        )));
     }
     let last_change_id = if target_pull_gen == source_pull_gen {
         Some(target_change_id)
@@ -3320,10 +3324,16 @@ async fn send_push_batch<IO: SyncEngineIo, Ctx>(
     }
 
     if rows_changed > 0 {
-        tracing::info!("prepare update stmt for turso_sync_last_change_id table with client_id={} and last_change_id={:?}", client_id, last_change_id);
+        tracing::info!(
+            "prepare update stmt for turso_sync_last_change_id table with client_id={} and last_change_id={:?}",
+            client_id,
+            last_change_id
+        );
         // update turso_sync_last_change_id table with new value before commit
         let next_change_id = last_change_id.unwrap_or(0);
-        tracing::info!("push_logical_changes: client_id={client_id}, set pull_gen={source_pull_gen}, change_id={next_change_id}, rows_changed={rows_changed}");
+        tracing::info!(
+            "push_logical_changes: client_id={client_id}, set pull_gen={source_pull_gen}, change_id={next_change_id}, rows_changed={rows_changed}"
+        );
         sql_over_http_requests.push(step(
             TURSO_SYNC_UPSERT_LAST_CHANGE_ID.to_string(),
             vec![
@@ -3458,7 +3468,7 @@ pub async fn checkpoint_wal_file<Ctx>(
             r => {
                 return Err(Error::DatabaseSyncEngineError(format!(
                     "unexepcted checkpoint result: {r:?}"
-                )))
+                )));
             }
         }
     }
@@ -4012,7 +4022,7 @@ async fn sql_execute_http<IO: SyncEngineIo, Ctx>(
             server_proto::StreamResult::Error { error } => {
                 return Err(Error::DatabaseSyncEngineError(format!(
                     "failed to execute sql: {error:?}"
-                )))
+                )));
             }
             server_proto::StreamResult::None => {
                 return Err(Error::DatabaseSyncEngineError(
@@ -4268,17 +4278,22 @@ fn poll_proto_message<T: prost::Message + Default>(
         };
         if not_enough_bytes {
             let done = completion.is_done()?;
-            if let Some(poll) = completion.poll_data()? {
-                network_stats.read(poll.data().len());
-                bytes.extend_from_slice(poll.data());
-            } else if !done {
-                return Ok(ProtoPoll::Pending);
-            } else if bytes.is_empty() {
-                return Ok(ProtoPoll::End);
-            } else {
-                return Err(Error::DatabaseSyncEngineError(
-                    "unexpected end of protobuf message".to_string(),
-                ));
+            match completion.poll_data()? {
+                Some(poll) => {
+                    network_stats.read(poll.data().len());
+                    bytes.extend_from_slice(poll.data());
+                }
+                _ => {
+                    if !done {
+                        return Ok(ProtoPoll::Pending);
+                    } else if bytes.is_empty() {
+                        return Ok(ProtoPoll::End);
+                    } else {
+                        return Err(Error::DatabaseSyncEngineError(
+                            "unexpected end of protobuf message".to_string(),
+                        ));
+                    }
+                }
             }
             continue;
         }
@@ -4326,6 +4341,7 @@ mod tests {
     use tempfile::NamedTempFile;
 
     use crate::{
+        Result,
         client_proto::{
             LogicalOp, LogicalOpType, LogicalSchemaAction, LogicalSchemaKind, LogicalTxnData,
         },
@@ -4333,15 +4349,16 @@ mod tests {
         database_sync_engine::DatabaseSyncEngineOpts,
         database_sync_engine_io::{DataCompletion, DataPollResult, SyncEngineIo},
         database_sync_operations::{
+            PullUpdatesV1Result, SyncEngineIoStats, SyncOperationCtx,
             apply_logical_transactions_file_without_commit_excluding_client_txns_with_table_map_and_stats,
             count_local_changes, detect_remote_pull_protocol, ensure_incremental_page_stream,
             ensure_page_stream, is_logically_replayable_table, logical_txn_to_tape_operations,
             logically_replayable_table_filter, pull_pages_v1, pull_updates_v1, should_push_change,
             should_replay_local_change, update_last_change_id, wait_proto_message,
-            wal_pull_to_file_v1, PullUpdatesV1Result, SyncEngineIoStats, SyncOperationCtx,
+            wal_pull_to_file_v1,
         },
         database_tape::{
-            run_stmt_expect_one_row, run_stmt_once, DatabaseReplaySessionOpts, DatabaseTape,
+            DatabaseReplaySessionOpts, DatabaseTape, run_stmt_expect_one_row, run_stmt_once,
         },
         server_proto,
         server_proto::{
@@ -4349,11 +4366,10 @@ mod tests {
             PullUpdatesRespProtoBody, PullUpdatesStreamKind,
         },
         types::{
-            parse_bin_record, Coro, DatabasePullRevision, DatabaseRowMutation,
-            DatabaseRowTransformResult, DatabaseSchemaReplay, DatabaseTapeOperation,
-            DatabaseTapeRowChange, DatabaseTapeRowChangeType, Secret,
+            Coro, DatabasePullRevision, DatabaseRowMutation, DatabaseRowTransformResult,
+            DatabaseSchemaReplay, DatabaseTapeOperation, DatabaseTapeRowChange,
+            DatabaseTapeRowChangeType, Secret, parse_bin_record,
         },
-        Result,
     };
 
     struct TestPollResult(Vec<u8>);
@@ -4488,7 +4504,7 @@ mod tests {
             data: RefCell::new(data.into()),
             chunk: 128,
         };
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let mut bytes = BytesMut::new();
@@ -4511,7 +4527,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => {}
                 genawaiter::GeneratorState::Complete(result) => break result.unwrap(),
             }
@@ -4601,12 +4617,12 @@ mod tests {
     #[test]
     fn test_reset_wal_file_fsyncs_truncation() {
         use std::sync::{
-            atomic::{AtomicUsize, Ordering},
             Arc,
+            atomic::{AtomicUsize, Ordering},
         };
 
         use tempfile::NamedTempFile;
-        use turso_core::{io::FileSyncType, Buffer, Completion, File, OpenFlags, IO};
+        use turso_core::{Buffer, Completion, File, IO, OpenFlags, io::FileSyncType};
 
         use crate::database_sync_operations::reset_wal_file;
 
@@ -4675,7 +4691,7 @@ mod tests {
             truncates: truncates.clone(),
         });
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let counting = counting.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -4683,7 +4699,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -4773,7 +4789,7 @@ mod tests {
         .unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -4788,7 +4804,7 @@ mod tests {
                 assert!(max_change_id.is_some_and(|change_id| change_id > 0));
             }
         });
-        while let genawaiter::GeneratorState::Yielded(..) = gen.resume_with(Ok(())) {
+        while let genawaiter::GeneratorState::Yielded(..) = r#gen.resume_with(Ok(())) {
             io.step().unwrap()
         }
     }
@@ -4956,7 +4972,7 @@ mod tests {
             let header =
                 PullUpdatesRespProtoBody::decode(header.encode_to_vec().as_slice()).unwrap();
             let body = body.clone();
-            let mut gen = genawaiter::sync::Gen::new(move |coro| async move {
+            let mut r#gen = genawaiter::sync::Gen::new(move |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let mut staging = super::ChangesFile::new(file, crypto);
                 let result = super::decode_raw_mvcc_logical_log_to_staging(
@@ -4986,7 +5002,7 @@ mod tests {
                 Result::Ok(txns)
             });
             let result = loop {
-                match gen.resume_with(Ok(())) {
+                match r#gen.resume_with(Ok(())) {
                     genawaiter::GeneratorState::Yielded(..) => core_io.step().unwrap(),
                     genawaiter::GeneratorState::Complete(result) => break result,
                 }
@@ -5126,32 +5142,34 @@ mod tests {
                 }),
                 ..Default::default()
             };
-            assert!(decode_raw_mvcc_log_with_source_for_test(
-                response(ranges.clone()),
-                body.clone(),
-                cipher
-            )
-            .unwrap()
-            .is_empty());
+            assert!(
+                decode_raw_mvcc_log_with_source_for_test(
+                    response(ranges.clone()),
+                    body.clone(),
+                    cipher
+                )
+                .unwrap()
+                .is_empty()
+            );
             for damaged in [
                 body[..body.len() - 1].to_vec(),
                 [body.as_slice(), &[0]].concat(),
             ] {
-                assert!(decode_raw_mvcc_log_with_source_for_test(
-                    response(ranges.clone()),
-                    damaged,
-                    cipher
-                )
-                .is_err());
+                assert!(
+                    decode_raw_mvcc_log_with_source_for_test(
+                        response(ranges.clone()),
+                        damaged,
+                        cipher
+                    )
+                    .is_err()
+                );
             }
             let mut overshoot = ranges.clone();
             overshoot[0].end_offset -= 1;
-            assert!(decode_raw_mvcc_log_with_source_for_test(
-                response(overshoot),
-                body.clone(),
-                cipher
-            )
-            .is_err());
+            assert!(
+                decode_raw_mvcc_log_with_source_for_test(response(overshoot), body.clone(), cipher)
+                    .is_err()
+            );
             if cipher.is_some() {
                 ranges[1].crc_seed = None;
                 let error = decode_raw_mvcc_log_with_source_for_test(
@@ -5590,7 +5608,7 @@ mod tests {
             .open_file(path.to_str().unwrap(), turso_core::OpenFlags::Create, false)
             .unwrap();
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let file = file.clone();
             move |coro| async move {
@@ -5618,7 +5636,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => {}
                 genawaiter::GeneratorState::Complete(result) => {
                     if invalid_length {
@@ -5686,7 +5704,7 @@ mod tests {
             .open_file(path.to_str().unwrap(), turso_core::OpenFlags::Create, false)
             .unwrap();
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let file = file.clone();
             move |coro| async move {
@@ -5721,7 +5739,7 @@ mod tests {
             }
         });
         let bytes = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => {}
                 genawaiter::GeneratorState::Complete(result) => {
                     break result.unwrap();
@@ -5784,7 +5802,7 @@ mod tests {
             .open_file(path.to_str().unwrap(), turso_core::OpenFlags::Create, false)
             .unwrap();
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let file = file.clone();
             move |coro| async move {
@@ -5807,7 +5825,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => {}
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -5852,7 +5870,7 @@ mod tests {
             .open_file(path.to_str().unwrap(), turso_core::OpenFlags::Create, false)
             .unwrap();
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let file = file.clone();
             move |coro| async move {
@@ -5875,7 +5893,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => {}
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -5918,7 +5936,7 @@ mod tests {
             headers: Mutex::new(Vec::new()),
         });
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -5938,7 +5956,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => {}
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -6182,7 +6200,7 @@ mod tests {
             )
             .unwrap();
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             let txns_file = txns_file.clone();
             move |coro| async move {
@@ -6217,7 +6235,7 @@ mod tests {
             }
         });
         let (touched_rows, table_names_by_stable_id, rows) = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -6433,7 +6451,7 @@ mod tests {
         .unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -6490,7 +6508,7 @@ mod tests {
             with_ignored_table,
             cdc_rows,
         ) = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -6527,7 +6545,7 @@ mod tests {
             .unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -6550,7 +6568,7 @@ mod tests {
             }
         });
         let matched = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -6745,7 +6763,7 @@ mod tests {
                 chunk: 101,
                 ..Default::default()
             }));
-            let mut gen = genawaiter::sync::Gen::new(|co| async {
+            let mut r#gen = genawaiter::sync::Gen::new(|co| async {
                 let coro: Coro<()> = co.into();
                 let ctx = SyncOperationCtx::new(&coro, &stats, None, None);
                 super::bootstrap_db_file_v1(
@@ -6760,16 +6778,18 @@ mod tests {
                 .await
             });
             let result = loop {
-                match gen.resume_with(Ok(())) {
+                match r#gen.resume_with(Ok(())) {
                     genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                     genawaiter::GeneratorState::Complete(result) => break result,
                 }
             };
             if crypto.is_some() {
-                assert!(result
-                    .unwrap_err()
-                    .to_string()
-                    .contains("bootstrap page header is incompatible with local encryption"));
+                assert!(
+                    result
+                        .unwrap_err()
+                        .to_string()
+                        .contains("bootstrap page header is incompatible with local encryption")
+                );
             } else {
                 result.unwrap();
                 let db = turso_core::Database::open_file_with_flags(
@@ -6868,7 +6888,7 @@ mod tests {
             headers: Mutex::new(Vec::new()),
         });
         let stats = SyncEngineIoStats::new(http);
-        let mut gen = genawaiter::sync::Gen::new(|co| async {
+        let mut r#gen = genawaiter::sync::Gen::new(|co| async {
             let coro: Coro<()> = co.into();
             let ctx = SyncOperationCtx::new(&coro, &stats, None, None);
             super::bootstrap_db_file_v1(
@@ -6883,7 +6903,7 @@ mod tests {
             .await
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => core_io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -6892,12 +6912,16 @@ mod tests {
             }
         }
         let stored = std::fs::read(&target).unwrap();
-        assert!(!stored
-            .windows(b"bootstrap private value".len())
-            .any(|bytes| bytes == b"bootstrap private value"));
-        assert!(source_crypto
-            .decrypt_page(&stored[..super::PAGE_SIZE], 1)
-            .is_err());
+        assert!(
+            !stored
+                .windows(b"bootstrap private value".len())
+                .any(|bytes| bytes == b"bootstrap private value")
+        );
+        assert!(
+            source_crypto
+                .decrypt_page(&stored[..super::PAGE_SIZE], 1)
+                .is_err()
+        );
         for (index, page) in stored.chunks_exact(super::PAGE_SIZE).enumerate() {
             local_crypto.decrypt_page(page, index + 1).unwrap();
         }
@@ -6967,9 +6991,10 @@ mod tests {
             "test",
         )
         .unwrap_err();
-        assert!(err
-            .to_string()
-            .contains("does not support raw MVCC logical-log"));
+        assert!(
+            err.to_string()
+                .contains("does not support raw MVCC logical-log")
+        );
     }
 
     #[test]
@@ -7059,22 +7084,22 @@ mod tests {
         use bytes::BytesMut;
         use prost::Message;
 
+        use crate::Result;
         use crate::database_sync_engine::DataStats;
         use crate::database_sync_engine_io::{DataCompletion, DataPollResult};
         use crate::database_sync_operations::{wait_all_results, wait_proto_message};
         use crate::server_proto::PullUpdatesRespProtoBody;
         use crate::types::Coro;
-        use crate::Result;
 
         #[test]
         fn wait_all_results_keeps_the_chunk_that_arrives_with_done() {
             let completion = LastChunkArrivesBetweenChecks::new(vec![1, 2], vec![3, 4]);
-            let mut gen = genawaiter::sync::Gen::new(|coro| async move {
+            let mut r#gen = genawaiter::sync::Gen::new(|coro| async move {
                 let coro: Coro<()> = coro.into();
                 wait_all_results(&coro, &completion, None).await
             });
             let result = loop {
-                match gen.resume_with(Ok(())) {
+                match r#gen.resume_with(Ok(())) {
                     genawaiter::GeneratorState::Yielded(_) => continue,
                     genawaiter::GeneratorState::Complete(result) => break result,
                 }
@@ -7093,7 +7118,7 @@ mod tests {
             let (head, tail) = encoded.split_at(3);
             let completion = LastChunkArrivesBetweenChecks::new(head.to_vec(), tail.to_vec());
             let stats = DataStats::new();
-            let mut gen = genawaiter::sync::Gen::new(|coro| async move {
+            let mut r#gen = genawaiter::sync::Gen::new(|coro| async move {
                 let coro: Coro<()> = coro.into();
                 let mut bytes = BytesMut::new();
                 wait_proto_message::<(), PullUpdatesRespProtoBody>(
@@ -7105,7 +7130,7 @@ mod tests {
                 .await
             });
             let result = loop {
-                match gen.resume_with(Ok(())) {
+                match r#gen.resume_with(Ok(())) {
                     genawaiter::GeneratorState::Yielded(_) => continue,
                     genawaiter::GeneratorState::Complete(result) => break result,
                 }
@@ -7160,8 +7185,8 @@ mod tests {
 
     mod chunked_bootstrap {
         use std::sync::{
-            atomic::{AtomicUsize, Ordering},
             Arc, Mutex,
+            atomic::{AtomicUsize, Ordering},
         };
 
         use bytes::Bytes;
@@ -7170,15 +7195,15 @@ mod tests {
         use tempfile::NamedTempFile;
 
         use super::{TestPollResult, TestTransformCompletion};
+        use crate::Result;
         use crate::database_sync_engine_io::{DataCompletion, SyncEngineIo};
         use crate::database_sync_operations::{
-            bootstrap_db_file_v1, SyncEngineIoStats, SyncOperationCtx, PAGE_SIZE,
+            PAGE_SIZE, SyncEngineIoStats, SyncOperationCtx, bootstrap_db_file_v1,
         };
         use crate::server_proto::{
             PageData, PageSetRawEncodingProto, PullUpdatesReqProtoBody, PullUpdatesRespProtoBody,
         };
         use crate::types::{Coro, DatabasePullRevision, DatabaseRowMutation};
-        use crate::Result;
 
         const DB_PAGES: u32 = 10;
         const REVISION: &str = "rev-1";
@@ -7317,7 +7342,7 @@ mod tests {
             let temp = NamedTempFile::new().unwrap();
             let path = temp.path().to_str().unwrap().to_string();
             let core_io: Arc<dyn turso_core::IO> = Arc::new(turso_core::PlatformIO::new().unwrap());
-            let mut gen = genawaiter::sync::Gen::new({
+            let mut r#gen = genawaiter::sync::Gen::new({
                 let path = path.clone();
                 move |coro| async move {
                     let coro: Coro<()> = coro.into();
@@ -7345,7 +7370,7 @@ mod tests {
                 }
             });
             let result = loop {
-                match gen.resume_with(Ok(())) {
+                match r#gen.resume_with(Ok(())) {
                     genawaiter::GeneratorState::Yielded(..) => {}
                     genawaiter::GeneratorState::Complete(result) => break result,
                 }

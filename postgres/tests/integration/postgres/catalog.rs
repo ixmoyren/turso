@@ -186,9 +186,10 @@ fn test_pg_settings_omits_unsupported_restrictions(db: TempDatabase) {
             .unwrap();
         assert!(stmt.run_collect_rows().unwrap().is_empty());
     }
-    assert!(conn
-        .execute("SELECT set_config('restrict_nonsystem_relation_kind', 'view', false)")
-        .is_err());
+    assert!(
+        conn.execute("SELECT set_config('restrict_nonsystem_relation_kind', 'view', false)")
+            .is_err()
+    );
 }
 
 /// The DDL that `pg_get_tabledef` reports names tables as a user writes

@@ -6,8 +6,8 @@
 //! Profile: samply record target/release/deps/struct_union_profile-*
 
 use std::sync::Arc;
-use turso_core::{io::MemoryIO, SessionRole};
 use turso_core::{ConnectOpts, Database, DatabaseOpts, OpenFlags, StepResult};
+use turso_core::{SessionRole, io::MemoryIO};
 use turso_sqlite::SqliteDialect;
 
 fn setup_db() -> (Arc<Database>, Arc<turso_core::Connection>) {

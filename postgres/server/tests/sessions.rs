@@ -1,9 +1,9 @@
-use std::sync::atomic::AtomicUsize;
 use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
 
 use tempfile::TempDir;
 use turso_core::{ConnectOpts, SessionRole};
-use turso_pg_client::{error_message, BackendEvent, ConnParams, PgConn};
+use turso_pg_client::{BackendEvent, ConnParams, PgConn, error_message};
 use turso_pg_server::TursoPgServer;
 
 #[test]

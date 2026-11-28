@@ -5,22 +5,22 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{database_sync_operations::MutexSlot, errors::Error, Result};
+use crate::{Result, database_sync_operations::MutexSlot, errors::Error};
 
 pub struct Coro<Ctx> {
     pub ctx: Mutex<Ctx>,
-    gen: genawaiter::sync::Co<SyncEngineIoResult, Result<Ctx>>,
+    r#gen: genawaiter::sync::Co<SyncEngineIoResult, Result<Ctx>>,
 }
 
 impl<Ctx> Coro<Ctx> {
-    pub fn new(ctx: Ctx, gen: genawaiter::sync::Co<SyncEngineIoResult, Result<Ctx>>) -> Self {
+    pub fn new(ctx: Ctx, r#gen: genawaiter::sync::Co<SyncEngineIoResult, Result<Ctx>>) -> Self {
         Self {
             ctx: Mutex::new(ctx),
-            gen,
+            r#gen,
         }
     }
     pub async fn yield_(&self, value: SyncEngineIoResult) -> Result<()> {
-        let ctx = self.gen.yield_(value).await?;
+        let ctx = self.r#gen.yield_(value).await?;
         *self.ctx.lock().unwrap() = ctx;
         Ok(())
     }
@@ -29,7 +29,7 @@ impl<Ctx> Coro<Ctx> {
 impl From<genawaiter::sync::Co<SyncEngineIoResult, Result<()>>> for Coro<()> {
     fn from(value: genawaiter::sync::Co<SyncEngineIoResult, Result<()>>) -> Self {
         Self {
-            gen: value,
+            r#gen: value,
             ctx: Mutex::new(()),
         }
     }
@@ -401,7 +401,7 @@ impl DatabaseChange {
             DatabaseChangeType::Commit => {
                 return Err(Error::DatabaseTapeError(
                     "Commit changes cannot be converted to row changes".to_string(),
-                ))
+                ));
             }
         };
         Ok(DatabaseTapeRowChange {
@@ -444,7 +444,7 @@ impl DatabaseChange {
             DatabaseChangeType::Commit => {
                 return Err(Error::DatabaseTapeError(
                     "Commit changes cannot be converted to row changes".to_string(),
-                ))
+                ));
             }
         };
         Ok(DatabaseTapeRowChange {
@@ -530,7 +530,7 @@ impl DatabaseChange {
                 return Err(Error::DatabaseTapeError(
                     "column 3 type mismatch: expected integer for non-COMMIT CDC row, got NULL"
                         .to_string(),
-                ))
+                ));
             }
         };
         // COMMIT records have NULL for table_name and id

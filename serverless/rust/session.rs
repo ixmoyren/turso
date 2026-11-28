@@ -4,21 +4,21 @@
 use std::{
     pin::Pin,
     sync::{
-        atomic::{AtomicBool, AtomicI64, Ordering},
         Arc,
+        atomic::{AtomicBool, AtomicI64, Ordering},
     },
 };
 
 use futures::StreamExt;
 
 use crate::{
+    AuthTokenFn, Column, Error, Result,
     protocol::{
-        decode_value, Batch, BatchCond, BatchStep, CursorEntry, CursorRequest, CursorResponse,
-        PipelineRequest, PipelineResponse, Stmt, StreamRequest, StreamResponse, StreamResult,
-        ENCRYPTION_KEY_HEADER,
+        Batch, BatchCond, BatchStep, CursorEntry, CursorRequest, CursorResponse,
+        ENCRYPTION_KEY_HEADER, PipelineRequest, PipelineResponse, Stmt, StreamRequest,
+        StreamResponse, StreamResult, decode_value,
     },
     rows::Row,
-    AuthTokenFn, Column, Error, Result,
 };
 
 /// Rewrite `libsql://` and `turso://` URLs to `https://` and strip any

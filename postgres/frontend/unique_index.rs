@@ -7,7 +7,7 @@
 //! know, so the index only catches one in a stored table that the catalog
 //! does not know about.
 
-use turso_core::{to_u32, IdxInsertFlags, Insn, ProgramBuilder, SQLITE_CONSTRAINT_UNIQUE};
+use turso_core::{IdxInsertFlags, Insn, ProgramBuilder, SQLITE_CONSTRAINT_UNIQUE, to_u32};
 
 /// Adds the key in the `key_len` registers from `key_reg` to the unique
 /// index `index_name`, open for writing on `cursor_id`. The key's last

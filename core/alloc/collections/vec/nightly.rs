@@ -1,8 +1,8 @@
 use std::{alloc::Allocator, iter::TrustedLen, ptr, slice};
 
 use super::super::{
-    trusted_len, TryClone, TursoAllocExt, TursoFromIterator, TursoFromIteratorIn, TursoSliceExt,
-    TursoTryWithCapacityExt, TursoVecExt, TursoVecInExt,
+    TryClone, TursoAllocExt, TursoFromIterator, TursoFromIteratorIn, TursoSliceExt,
+    TursoTryWithCapacityExt, TursoVecExt, TursoVecInExt, trusted_len,
 };
 use crate::alloc::{TryReserveError, TursoAllocator, Vec};
 

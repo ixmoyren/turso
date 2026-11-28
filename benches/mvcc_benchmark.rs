@@ -6,19 +6,19 @@ use turso_sqlite::SqliteDialect;
 
 #[cfg(not(feature = "codspeed"))]
 use criterion::{
-    async_executor::FuturesExecutor, criterion_group, criterion_main, Criterion, Throughput,
+    Criterion, Throughput, async_executor::FuturesExecutor, criterion_group, criterion_main,
 };
 
 #[cfg(feature = "codspeed")]
 use codspeed_criterion_compat::{
-    async_executor::FuturesExecutor, criterion_group, criterion_main, Criterion, Throughput,
+    Criterion, Throughput, async_executor::FuturesExecutor, criterion_group, criterion_main,
 };
 
 use turso_core::mvcc::clock::MvccClock;
 use turso_core::mvcc::database::{MvStore, Row, RowID, RowKey};
 use turso_core::types::{IOResult, ImmutableRecord, Text};
-use turso_core::{alloc::DynAllocator, SessionRole};
 use turso_core::{ConnectOpts, Connection, Database, MemoryIO, Statement, StepResult, Value};
+use turso_core::{SessionRole, alloc::DynAllocator};
 
 struct BenchDb {
     _db: Arc<Database>,

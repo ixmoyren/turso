@@ -3,7 +3,7 @@ use std::num::NonZeroUsize;
 use crate::ast;
 use crate::dialect::{CastContext, CastDecision, CastSource};
 use crate::schema::{BTreeTable, Column, ColumnLayout};
-use crate::translate::expr::{translate_expr_no_constant_opt, NoConstantOptReason};
+use crate::translate::expr::{NoConstantOptReason, translate_expr_no_constant_opt};
 use crate::translate::plan::ColumnMask;
 use crate::vdbe::affinity::Affinity;
 use crate::vdbe::insn::Insn;

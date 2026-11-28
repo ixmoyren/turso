@@ -32,7 +32,7 @@ struct sqlite3_stmt {
     all(not(feature = "sqlite3"), target_os = "windows"),
     link(name = "turso_sqlite3", kind = "raw-dylib")
 )]
-extern "C" {
+unsafe extern "C" {
     fn sqlite3_libversion() -> *const libc::c_char;
     fn sqlite3_libversion_number() -> i32;
     fn sqlite3_close(db: *mut sqlite3) -> i32;
@@ -1266,23 +1266,25 @@ mod tests {
                 values: *mut *mut std::ffi::c_char,
                 _cols: *mut *mut std::ffi::c_char,
             ) -> std::ffi::c_int {
-                let results = &mut *(context as *mut Vec<Vec<String>>);
-                let mut row = Vec::new();
+                unsafe {
+                    let results = &mut *(context as *mut Vec<Vec<String>>);
+                    let mut row = Vec::new();
 
-                for i in 0..n_cols as isize {
-                    let value_ptr = *values.offset(i);
-                    let value = if value_ptr.is_null() {
-                        String::from("NULL")
-                    } else {
-                        std::ffi::CStr::from_ptr(value_ptr)
-                            .to_str()
-                            .unwrap()
-                            .to_owned()
-                    };
-                    row.push(value);
+                    for i in 0..n_cols as isize {
+                        let value_ptr = *values.offset(i);
+                        let value = if value_ptr.is_null() {
+                            String::from("NULL")
+                        } else {
+                            std::ffi::CStr::from_ptr(value_ptr)
+                                .to_str()
+                                .unwrap()
+                                .to_owned()
+                        };
+                        row.push(value);
+                    }
+                    results.push(row);
+                    0 // Continue
                 }
-                results.push(row);
-                0 // Continue
             }
 
             let temp_file = tempfile::NamedTempFile::with_suffix(".db").unwrap();
@@ -1332,9 +1334,11 @@ mod tests {
                 _values: *mut *mut std::ffi::c_char,
                 _cols: *mut *mut std::ffi::c_char,
             ) -> std::ffi::c_int {
-                let count = &mut *(context as *mut i32);
-                *count += 1;
-                0
+                unsafe {
+                    let count = &mut *(context as *mut i32);
+                    *count += 1;
+                    0
+                }
             }
 
             let temp_file = tempfile::NamedTempFile::with_suffix(".db").unwrap();
@@ -1379,12 +1383,14 @@ mod tests {
                 _values: *mut *mut std::ffi::c_char,
                 _cols: *mut *mut std::ffi::c_char,
             ) -> std::ffi::c_int {
-                let count = &mut *(context as *mut i32);
-                *count += 1;
-                if *count >= 1 {
-                    return 1; // Abort
+                unsafe {
+                    let count = &mut *(context as *mut i32);
+                    *count += 1;
+                    if *count >= 1 {
+                        return 1; // Abort
+                    }
+                    0
                 }
-                0
             }
 
             let temp_file = tempfile::NamedTempFile::with_suffix(".db").unwrap();
@@ -1715,9 +1721,11 @@ mod tests {
                 _values: *mut *mut std::ffi::c_char,
                 _cols: *mut *mut std::ffi::c_char,
             ) -> std::ffi::c_int {
-                let count = &mut *(context as *mut i32);
-                *count += 1;
-                0
+                unsafe {
+                    let count = &mut *(context as *mut i32);
+                    *count += 1;
+                    0
+                }
             }
 
             let mut callback_count = 0;
@@ -1763,22 +1771,24 @@ mod tests {
                 values: *mut *mut std::ffi::c_char,
                 _cols: *mut *mut std::ffi::c_char,
             ) -> std::ffi::c_int {
-                let results = &mut *(context as *mut Vec<Vec<String>>);
-                let mut row = Vec::new();
-                for i in 0..n_cols as isize {
-                    let value_ptr = *values.offset(i);
-                    let value = if value_ptr.is_null() {
-                        String::from("NULL")
-                    } else {
-                        std::ffi::CStr::from_ptr(value_ptr)
-                            .to_str()
-                            .unwrap()
-                            .to_owned()
-                    };
-                    row.push(value);
+                unsafe {
+                    let results = &mut *(context as *mut Vec<Vec<String>>);
+                    let mut row = Vec::new();
+                    for i in 0..n_cols as isize {
+                        let value_ptr = *values.offset(i);
+                        let value = if value_ptr.is_null() {
+                            String::from("NULL")
+                        } else {
+                            std::ffi::CStr::from_ptr(value_ptr)
+                                .to_str()
+                                .unwrap()
+                                .to_owned()
+                        };
+                        row.push(value);
+                    }
+                    results.push(row);
+                    0
                 }
-                results.push(row);
-                0
             }
 
             let temp_file = tempfile::NamedTempFile::with_suffix(".db").unwrap();
@@ -1817,22 +1827,24 @@ mod tests {
                 values: *mut *mut std::ffi::c_char,
                 _cols: *mut *mut std::ffi::c_char,
             ) -> std::ffi::c_int {
-                let results = &mut *(context as *mut Vec<Vec<String>>);
-                let mut row = Vec::new();
-                for i in 0..n_cols as isize {
-                    let value_ptr = *values.offset(i);
-                    let value = if value_ptr.is_null() {
-                        String::from("NULL")
-                    } else {
-                        std::ffi::CStr::from_ptr(value_ptr)
-                            .to_str()
-                            .unwrap()
-                            .to_owned()
-                    };
-                    row.push(value);
+                unsafe {
+                    let results = &mut *(context as *mut Vec<Vec<String>>);
+                    let mut row = Vec::new();
+                    for i in 0..n_cols as isize {
+                        let value_ptr = *values.offset(i);
+                        let value = if value_ptr.is_null() {
+                            String::from("NULL")
+                        } else {
+                            std::ffi::CStr::from_ptr(value_ptr)
+                                .to_str()
+                                .unwrap()
+                                .to_owned()
+                        };
+                        row.push(value);
+                    }
+                    results.push(row);
+                    0
                 }
-                results.push(row);
-                0
             }
 
             let temp_file = tempfile::NamedTempFile::with_suffix(".db").unwrap();
@@ -2783,14 +2795,12 @@ mod tests {
 
     /// Busy handler callback that retries up to N times
     unsafe extern "C" fn busy_handler_retry_n(data: *mut libc::c_void, count: i32) -> i32 {
-        if data.is_null() {
-            return 0;
-        }
-        let max_retries = *(data as *const i32);
-        if count < max_retries {
-            1
-        } else {
-            0
+        unsafe {
+            if data.is_null() {
+                return 0;
+            }
+            let max_retries = *(data as *const i32);
+            if count < max_retries { 1 } else { 0 }
         }
     }
 
@@ -2801,11 +2811,7 @@ mod tests {
 
     /// Busy handler callback that always retries (with safety limit)
     unsafe extern "C" fn busy_handler_always_retry(_data: *mut libc::c_void, count: i32) -> i32 {
-        if count < 1000 {
-            1
-        } else {
-            0
-        }
+        if count < 1000 { 1 } else { 0 }
     }
 
     #[test]
@@ -2872,12 +2878,10 @@ mod tests {
     }
 
     unsafe extern "C" fn progress_handler_interrupt_after(data: *mut libc::c_void) -> i32 {
-        let ctx = &*(data as *const ProgressContext);
-        let current = ctx.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
-        if current >= ctx.interrupt_after {
-            1
-        } else {
-            0
+        unsafe {
+            let ctx = &*(data as *const ProgressContext);
+            let current = ctx.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            if current >= ctx.interrupt_after { 1 } else { 0 }
         }
     }
 
@@ -3193,59 +3197,61 @@ mod tests {
             argc: i32,
             argv: *mut *mut libc::c_void,
         ) {
-            assert_eq!(argc, 1);
-            let value = *argv.add(0);
-            assert!(!value.is_null());
+            unsafe {
+                assert_eq!(argc, 1);
+                let value = *argv.add(0);
+                assert!(!value.is_null());
 
-            if !sqlite3_user_data(ctx).is_null() {
-                let int64 = sqlite3_value_int64(value);
-                let double = sqlite3_value_double(value);
-                let text = sqlite3_value_text(value);
-                let text = (!text.is_null()).then(|| {
-                    std::ffi::CStr::from_ptr(text)
-                        .to_string_lossy()
-                        .into_owned()
-                });
-                let bytes = sqlite3_value_bytes(value);
-                let vtype = sqlite3_value_type(value);
-                *DESCRIBED.lock().unwrap() = Some((int64, double, text, bytes, vtype));
-                sqlite3_result_int64(ctx, 1);
-                return;
-            }
-
-            let vtype = sqlite3_value_type(value);
-            if vtype != SQLITE_BLOB {
-                sqlite3_result_int64(ctx, -1); // wrong type
-                return;
-            }
-
-            let blob_ptr = sqlite3_value_blob(value);
-            let blob_len = sqlite3_value_bytes(value);
-
-            if blob_ptr.is_null() || blob_len != 4 {
-                sqlite3_result_int64(ctx, -2); // null ptr or wrong length
-                return;
-            }
-
-            // Read the blob data
-            let data = std::slice::from_raw_parts(blob_ptr as *const u8, blob_len as usize);
-            let expected: &[u8] = &[0xDE, 0xAD, 0xBE, 0xEF];
-            if data == expected {
-                // Read as text, a blob gives its bytes with a NUL after them and reports TEXT.
-                let text = sqlite3_value_text(value);
-                if text.is_null()
-                    || std::ffi::CStr::from_ptr(text).to_bytes() != expected
-                    || sqlite3_value_bytes(value) != 4
-                    || sqlite3_value_type(value) != SQLITE_TEXT
-                {
-                    sqlite3_result_int64(ctx, -3); // wrong text form
+                if !sqlite3_user_data(ctx).is_null() {
+                    let int64 = sqlite3_value_int64(value);
+                    let double = sqlite3_value_double(value);
+                    let text = sqlite3_value_text(value);
+                    let text = (!text.is_null()).then(|| {
+                        std::ffi::CStr::from_ptr(text)
+                            .to_string_lossy()
+                            .into_owned()
+                    });
+                    let bytes = sqlite3_value_bytes(value);
+                    let vtype = sqlite3_value_type(value);
+                    *DESCRIBED.lock().unwrap() = Some((int64, double, text, bytes, vtype));
+                    sqlite3_result_int64(ctx, 1);
                     return;
                 }
-                sqlite3_result_int64(ctx, 1); // match
-            } else {
-                // Print actual bytes for debugging
-                eprintln!("blob mismatch: expected {expected:?}, got {data:?}");
-                sqlite3_result_int64(ctx, 0); // corrupted data
+
+                let vtype = sqlite3_value_type(value);
+                if vtype != SQLITE_BLOB {
+                    sqlite3_result_int64(ctx, -1); // wrong type
+                    return;
+                }
+
+                let blob_ptr = sqlite3_value_blob(value);
+                let blob_len = sqlite3_value_bytes(value);
+
+                if blob_ptr.is_null() || blob_len != 4 {
+                    sqlite3_result_int64(ctx, -2); // null ptr or wrong length
+                    return;
+                }
+
+                // Read the blob data
+                let data = std::slice::from_raw_parts(blob_ptr as *const u8, blob_len as usize);
+                let expected: &[u8] = &[0xDE, 0xAD, 0xBE, 0xEF];
+                if data == expected {
+                    // Read as text, a blob gives its bytes with a NUL after them and reports TEXT.
+                    let text = sqlite3_value_text(value);
+                    if text.is_null()
+                        || std::ffi::CStr::from_ptr(text).to_bytes() != expected
+                        || sqlite3_value_bytes(value) != 4
+                        || sqlite3_value_type(value) != SQLITE_TEXT
+                    {
+                        sqlite3_result_int64(ctx, -3); // wrong text form
+                        return;
+                    }
+                    sqlite3_result_int64(ctx, 1); // match
+                } else {
+                    // Print actual bytes for debugging
+                    eprintln!("blob mismatch: expected {expected:?}, got {data:?}");
+                    sqlite3_result_int64(ctx, 0); // corrupted data
+                }
             }
         }
 
@@ -4038,8 +4044,10 @@ mod tests {
                 _argc: i32,
                 _argv: *mut *mut libc::c_void,
             ) {
-                CAPTURED_DB.store(sqlite3_context_db_handle(ctx), Ordering::SeqCst);
-                sqlite3_result_int(ctx, 1);
+                unsafe {
+                    CAPTURED_DB.store(sqlite3_context_db_handle(ctx), Ordering::SeqCst);
+                    sqlite3_result_int(ctx, 1);
+                }
             }
 
             assert_eq!(

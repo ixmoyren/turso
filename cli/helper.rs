@@ -1,6 +1,6 @@
 use clap::Parser;
 use nu_ansi_term::{Color, Style};
-use rustyline::completion::{extract_word, Completer, Pair};
+use rustyline::completion::{Completer, Pair, extract_word};
 use rustyline::highlight::Highlighter;
 use rustyline::hint::HistoryHinter;
 use rustyline::{Completer, Helper, Hinter, Validator};
@@ -12,15 +12,15 @@ use syntect::dumps::from_uncompressed_data;
 use syntect::easy::HighlightLines;
 use syntect::highlighting::ThemeSet;
 use syntect::parsing::{Scope, SyntaxSet};
-use syntect::util::{as_24_bit_terminal_escaped, LinesWithEndings};
+use syntect::util::{LinesWithEndings, as_24_bit_terminal_escaped};
 use turso_core::Connection;
 
 use crate::commands::CommandParser;
-use crate::config::{HighlightConfig, CONFIG_DIR};
+use crate::config::{CONFIG_DIR, HighlightConfig};
 use crate::dot_command::tokenize_dot_command;
 
 macro_rules! try_result {
-    ($expr:expr, $err:expr) => {
+    ($expr:expr_2021, $err:expr_2021) => {
         match $expr {
             Ok(val) => val,
             Err(_) => return Ok($err),

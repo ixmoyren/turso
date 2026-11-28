@@ -547,7 +547,7 @@ const FIXED_PARAMETERS: &[FixedParameter] = &[
 
 #[cfg(test)]
 mod tests {
-    use super::{find_parameter, ConfigParameter, Parameter, FIXED_PARAMETERS};
+    use super::{ConfigParameter, FIXED_PARAMETERS, Parameter, find_parameter};
 
     #[test]
     fn config_parameter_parses_sql_names() {

@@ -9,7 +9,7 @@
 
 use std::process::Command;
 use tempfile::NamedTempFile;
-use turso_dbhash::{hash_database, DbHashOptions};
+use turso_dbhash::{DbHashOptions, hash_database};
 
 /// Helper to create a test database with SQLite and return the file path.
 fn create_test_db(sql: &str) -> NamedTempFile {

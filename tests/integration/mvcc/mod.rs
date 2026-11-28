@@ -16,12 +16,12 @@ use crate::common::{ExecRows, TempDatabase};
 use crate::queued_io::{QueuedIo, QueuedIoOpKind};
 use asserting::prelude::*;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use turso_core::{
-    mvcc::persistent_storage::logical_log::LogTxFrameInfo, Clock, Completion, ConnectOpts,
-    Database, DatabaseOpts, EncryptionKey, EncryptionOpts, File, MonotonicInstant, OpenFlags,
-    OpenOptions, SessionRole, StepResult, WallClockInstant, IO,
+    Clock, Completion, ConnectOpts, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, File,
+    IO, MonotonicInstant, OpenFlags, OpenOptions, SessionRole, StepResult, WallClockInstant,
+    mvcc::persistent_storage::logical_log::LogTxFrameInfo,
 };
 use turso_sqlite::SqliteDialect;
 

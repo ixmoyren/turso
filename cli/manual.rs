@@ -1,15 +1,15 @@
-use include_dir::{include_dir, Dir};
+use include_dir::{Dir, include_dir};
 use rand::seq::IndexedRandom;
-use std::io::{stdout, IsTerminal, Write};
+use std::io::{IsTerminal, Write, stdout};
 use std::ops::ControlFlow;
 
 use termimad::{
-    crossterm::{
-        event::{read, Event, KeyCode, KeyEventKind},
-        queue,
-        terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
-    },
     Area, MadSkin, MadView,
+    crossterm::{
+        event::{Event, KeyCode, KeyEventKind, read},
+        queue,
+        terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
+    },
 };
 
 static MANUAL_DIR: Dir = include_dir!("$CARGO_MANIFEST_DIR/manuals");

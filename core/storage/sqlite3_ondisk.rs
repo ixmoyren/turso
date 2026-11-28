@@ -52,28 +52,28 @@ use crate::{
 use branches::{mark_unlikely, unlikely};
 use bytemuck::{Pod, Zeroable};
 use pack1::{I32BE, U16BE, U32BE};
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
 use super::pager::PageRef;
 pub use super::pager::{PageContent, PageInner};
 use super::wal::{OverflowFallbackCoverage, TursoRwLock, WalSharedMetadata, WalSharedRuntime};
 use crate::error::LimboError;
 use crate::fast_lock::SpinLock;
-use crate::io::{start_in_group, Buffer, Completion, CompletionGroup, FileSyncType, ReadComplete};
+use crate::io::{Buffer, Completion, CompletionGroup, FileSyncType, ReadComplete, start_in_group};
 use crate::numeric::Numeric;
 use crate::storage::btree::{payload_overflow_threshold_max, payload_overflow_threshold_min};
 use crate::storage::buffer_pool::BufferPool;
 use crate::storage::database::DatabaseStorage;
 use crate::storage::page_transform::{
-    page_codec_completion_error, PageCodecContext, PageLocation, PageTransform,
+    PageCodecContext, PageLocation, PageTransform, page_codec_completion_error,
 };
 use crate::storage::pager::Pager;
 use crate::storage::wal::READMARK_NOT_USED;
-use crate::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use crate::sync::Arc;
 use crate::sync::RwLock;
+use crate::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use crate::types::{SerialType, SerialTypeKind, TextRef, TextSubtype, ValueRef};
-use crate::{bail_corrupt_error, CompletionError, File, IOContext, Result, WalFileShared};
+use crate::{CompletionError, File, IOContext, Result, WalFileShared, bail_corrupt_error};
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use std::pin::Pin;
@@ -413,7 +413,7 @@ pub const WAL_MAGIC_BE: u32 = 0x377f0683;
 /// The WAL header is divided into the following fields stored in big-endian order.
 #[derive(Debug, Clone, Copy)]
 #[repr(C)] // This helps with encoding because rust does not respect the order in structs, so in
-           // this case we want to keep the order
+// this case we want to keep the order
 pub struct WalHeader {
     /// Magic number. 0x377f0682 or 0x377f0683
     /// If the LSB is 0, checksums are native byte order, else checksums are serialized
@@ -1919,7 +1919,9 @@ impl StreamingWalReader {
             let c1 = u32::from_be_bytes(fh[16..20].try_into().unwrap());
             let c2 = u32::from_be_bytes(fh[20..24].try_into().unwrap());
 
-            tracing::debug!("process_frames: page_no={page_no}, db_size={db_size}, s1={s1}, s2={s2}, c1={c1}, c2={c2}");
+            tracing::debug!(
+                "process_frames: page_no={page_no}, db_size={db_size}, s1={s1}, s2={s2}, c1={c1}, c2={c2}"
+            );
 
             if page_no == 0 {
                 tracing::debug!(

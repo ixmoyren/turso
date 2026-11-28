@@ -21,18 +21,18 @@ use rand_chacha::ChaCha8Rng;
 #[cfg(all(feature = "fts", not(target_family = "wasm")))]
 use turso_core::index_method::fts::FtsIndexMethod;
 use turso_core::{
+    MAIN_DB_ID, Numeric, Register, Result, Value,
     index_method::{
-        toy_vector_sparse_ivf::VectorSparseInvertedIndexMethod, IndexMethod, IndexMethodAttachment,
-        IndexMethodConfiguration, IndexMethodContext,
+        IndexMethod, IndexMethodAttachment, IndexMethodConfiguration, IndexMethodContext,
+        toy_vector_sparse_ivf::VectorSparseInvertedIndexMethod,
     },
     schema::IndexColumn,
     types::IOResult,
     vdbe::CollationSeq,
     vector::{self, vector_types::VectorType},
-    Numeric, Register, Result, Value, MAIN_DB_ID,
 };
 
-use crate::common::{limbo_exec_rows, limbo_exec_rows_fallible, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, limbo_exec_rows, limbo_exec_rows_fallible};
 use turso_core::SessionRole;
 use turso_sqlite::SqliteDialect;
 
@@ -527,9 +527,11 @@ fn vector_index_rejected_update_rollback(tmp_db: TempDatabase) {
             conn.execute("BEGIN").unwrap();
         }
         let error = conn.execute("UPDATE v SET e='zz' WHERE id=1").unwrap_err();
-        assert!(error
-            .to_string()
-            .contains("first value must be sparse vector"));
+        assert!(
+            error
+                .to_string()
+                .contains("first value must be sparse vector")
+        );
         assert_eq!(conn.get_auto_commit(), !explicit_transaction);
         assert_eq!(
             limbo_exec_rows(&conn, "SELECT id, vector_extract(e) FROM v"),
@@ -1745,8 +1747,10 @@ fn test_fts_score_uses_selected_match_index(tmp_db: TempDatabase) {
         "SELECT id, fts_score(body, 'quick') FROM docs WHERE fts_match(body, 'quick') AND id > 0 ORDER BY id",
     );
     assert_eq!(rows.len(), 2);
-    let [rusqlite::types::Value::Real(first), rusqlite::types::Value::Real(second)] =
-        [&rows[0][1], &rows[1][1]]
+    let [
+        rusqlite::types::Value::Real(first),
+        rusqlite::types::Value::Real(second),
+    ] = [&rows[0][1], &rows[1][1]]
     else {
         panic!("expected real FTS scores: {rows:?}");
     };
@@ -2370,11 +2374,13 @@ fn test_fts_mvcc_lifecycle(tmp_db: TempDatabase) {
             vec![rusqlite::types::Value::Integer(2)],
         ]
     );
-    assert!(limbo_exec_rows(
-        &conn,
-        "SELECT id FROM docs WHERE fts_match(body, 'ephemeral')"
-    )
-    .is_empty());
+    assert!(
+        limbo_exec_rows(
+            &conn,
+            "SELECT id FROM docs WHERE fts_match(body, 'ephemeral')"
+        )
+        .is_empty()
+    );
 
     conn.execute("BEGIN").unwrap();
     conn.execute("UPDATE docs SET body = 'durable update' WHERE id = 1")
@@ -2650,9 +2656,10 @@ fn fts_raise_fail_keeps_base_rows_and_index_in_sync(tmp_db: TempDatabase) {
     )
     .unwrap();
 
-    assert!(conn
-        .execute("INSERT INTO docs VALUES (1, 'first kept row'), (2, 'second rejected row')")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO docs VALUES (1, 'first kept row'), (2, 'second rejected row')")
+            .is_err()
+    );
 
     assert_eq!(
         limbo_exec_rows(&conn, "SELECT id FROM docs ORDER BY id"),
@@ -2667,9 +2674,10 @@ fn fts_raise_fail_keeps_base_rows_and_index_in_sync(tmp_db: TempDatabase) {
     );
 
     conn.execute("BEGIN").unwrap();
-    assert!(conn
-        .execute("INSERT INTO docs VALUES (3, 'transaction kept row'), (2, 'still rejected')")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO docs VALUES (3, 'transaction kept row'), (2, 'still rejected')")
+            .is_err()
+    );
     assert_eq!(
         limbo_exec_rows(
             &conn,
@@ -2700,9 +2708,10 @@ fn fts_raise_fail_keeps_base_rows_and_index_in_sync(tmp_db: TempDatabase) {
          SELECT RAISE(FAIL, 'after copy'); END",
     )
     .unwrap();
-    assert!(conn
-        .execute("INSERT INTO source VALUES (4, 'trigger kept row')")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO source VALUES (4, 'trigger kept row')")
+            .is_err()
+    );
     assert_eq!(
         limbo_exec_rows(
             &conn,
@@ -2749,11 +2758,13 @@ fn test_fts_mvcc_connection_isolation(tmp_db: TempDatabase) {
             vec![rusqlite::types::Value::Integer(2)],
         ]
     );
-    assert!(limbo_exec_rows(
-        &observer,
-        "SELECT id FROM docs WHERE fts_match(body, 'uncommitted')"
-    )
-    .is_empty());
+    assert!(
+        limbo_exec_rows(
+            &observer,
+            "SELECT id FROM docs WHERE fts_match(body, 'uncommitted')"
+        )
+        .is_empty()
+    );
     assert_eq!(
         limbo_exec_rows(
             &observer,
@@ -3067,11 +3078,13 @@ fn test_fts_mvcc_savepoint_rollback_does_not_block_concurrent_writer() {
             vec![rusqlite::types::Value::Integer(3)],
         ]
     );
-    assert!(limbo_exec_rows(
-        &second,
-        "SELECT id FROM docs WHERE fts_match(body, 'savepoint') AND id = 1"
-    )
-    .is_empty());
+    assert!(
+        limbo_exec_rows(
+            &second,
+            "SELECT id FROM docs WHERE fts_match(body, 'savepoint') AND id = 1"
+        )
+        .is_empty()
+    );
     assert_eq!(
         limbo_exec_rows(
             &second,
@@ -4332,11 +4345,13 @@ fn fts_rolled_back_optimize_restores_segments() {
         Some(7),
         "rollback must restore the seven pre-merge segments"
     );
-    assert!(limbo_exec_rows(
-        &conn,
-        "SELECT id FROM docs WHERE fts_match(body, 'ephemeralrollbacktoken')"
-    )
-    .is_empty());
+    assert!(
+        limbo_exec_rows(
+            &conn,
+            "SELECT id FROM docs WHERE fts_match(body, 'ephemeralrollbacktoken')"
+        )
+        .is_empty()
+    );
 
     conn.execute("INSERT INTO docs VALUES (8, 'surviving common document')")
         .unwrap();
@@ -5274,11 +5289,13 @@ fn fts_streaming_dml_collects_stable_rowids() {
          WHERE fts_match(content, 'common')",
     )
     .unwrap();
-    assert!(limbo_exec_rows(
-        &conn,
-        "SELECT id FROM docs WHERE fts_match(content, 'common')"
-    )
-    .is_empty());
+    assert!(
+        limbo_exec_rows(
+            &conn,
+            "SELECT id FROM docs WHERE fts_match(content, 'common')"
+        )
+        .is_empty()
+    );
     assert_eq!(
         limbo_exec_rows(
             &conn,
@@ -5291,11 +5308,13 @@ fn fts_streaming_dml_collects_stable_rowids() {
     conn.execute("DELETE FROM docs WHERE fts_match(content, 'updated')")
         .unwrap();
     assert!(limbo_exec_rows(&conn, "SELECT id FROM docs").is_empty());
-    assert!(limbo_exec_rows(
-        &conn,
-        "SELECT id FROM docs WHERE fts_match(content, 'updated')"
-    )
-    .is_empty());
+    assert!(
+        limbo_exec_rows(
+            &conn,
+            "SELECT id FROM docs WHERE fts_match(content, 'updated')"
+        )
+        .is_empty()
+    );
 }
 
 #[cfg(all(feature = "fts", not(target_family = "wasm")))]
@@ -6059,11 +6078,13 @@ fn fts_optimize_after_deleting_everything(tmp_db: TempDatabase) {
     assert!(
         limbo_exec_rows(&conn, "SELECT id FROM docs WHERE fts_match(body, 'common')").is_empty()
     );
-    assert!(limbo_exec_rows(
-        &conn,
-        "SELECT fts_score(body, 'common') FROM docs WHERE fts_match(body, 'common')"
-    )
-    .is_empty());
+    assert!(
+        limbo_exec_rows(
+            &conn,
+            "SELECT fts_score(body, 'common') FROM docs WHERE fts_match(body, 'common')"
+        )
+        .is_empty()
+    );
 
     conn.execute("OPTIMIZE INDEX docs_fts").unwrap();
     assert!(
@@ -7371,9 +7392,10 @@ fn rejected_index_method_value_keeps_row_and_index_consistent(tmp_db: TempDataba
     conn.execute("INSERT INTO vectors VALUES (1, vector32_sparse('[1,0,0]'))")
         .unwrap();
     conn.execute("BEGIN").unwrap();
-    assert!(conn
-        .execute("UPDATE vectors SET embedding = 'zz' WHERE id = 1")
-        .is_err());
+    assert!(
+        conn.execute("UPDATE vectors SET embedding = 'zz' WHERE id = 1")
+            .is_err()
+    );
     assert!(!conn.get_auto_commit(), "the transaction must survive");
     conn.execute("COMMIT").unwrap();
     let rows: Vec<(i64,)> = conn.exec_rows(

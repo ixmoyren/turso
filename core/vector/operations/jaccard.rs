@@ -1,6 +1,6 @@
 use crate::{
-    vector::vector_types::{Vector, VectorSparse, VectorType},
     LimboError, Result,
+    vector::vector_types::{Vector, VectorSparse, VectorType},
 };
 
 pub fn vector_distance_jaccard(v1: &Vector, v2: &Vector) -> Result<f64> {

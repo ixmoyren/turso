@@ -3,6 +3,7 @@ use crate::ast;
 use crate::translate::expr_context::ExprContext;
 
 use crate::{
+    LimboError, Result,
     function::{AccumulatorFunc, AggFunc},
     schema::Table,
     sync::Arc,
@@ -12,14 +13,13 @@ use crate::{
         builder::ProgramBuilder,
         insn::{AggStepData, Insn},
     },
-    LimboError, Result,
 };
 
 use super::{
     emitter::{OperationMode, Resolver, TranslateCtx},
     expr::{
-        resolve_expr, translate_condition_expr, translate_expr, translate_expr_no_constant_opt,
-        walk_expr, ConditionMetadata, NoConstantOptReason, WalkControl,
+        ConditionMetadata, NoConstantOptReason, WalkControl, resolve_expr,
+        translate_condition_expr, translate_expr, translate_expr_no_constant_opt, walk_expr,
     },
     expression_index::selected_expression_index,
     plan::{
@@ -943,7 +943,7 @@ pub fn translate_aggregation_step(
             });
             target_register
         }
-        AggFunc::External(ref func) => {
+        AggFunc::External(func) => {
             let registered_argc = func.agg_args().map_err(|_| {
                 LimboError::ExtensionError(
                     "External aggregate function called with wrong number of arguments".to_string(),

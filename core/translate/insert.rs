@@ -7,8 +7,8 @@ use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::schema::ColumnLayout;
 use crate::security::permission::Object;
 use crate::translate::collate::CollationSeq;
-use crate::translate::emitter::new_values::{emit_input_conversion, StatementValues};
 use crate::translate::emitter::RegisterColumn;
+use crate::translate::emitter::new_values::{StatementValues, emit_input_conversion};
 use crate::translate::emitter::{
     emit_index_column_value_old_image, emit_partial_index_where_old_image, gencol,
 };
@@ -16,36 +16,38 @@ use crate::translate::update::bind_set_expr;
 use crate::translate::{roles, row_security};
 use crate::turso_debug_assert;
 use crate::{
+    CaptureDataChangesExt, Connection, LimboError, Result, VirtualTable,
     error::{SQLITE_CONSTRAINT_NOTNULL, SQLITE_CONSTRAINT_PRIMARYKEY},
     schema::{
         self, BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, Index, IndexColumn,
-        ResolvedFkRef, Table, SQLITE_SEQUENCE_TABLE_NAME,
+        ResolvedFkRef, SQLITE_SEQUENCE_TABLE_NAME, Table,
     },
     sync::Arc,
     translate::{
         emitter::{
-            delete::emit_fk_child_decrement_on_delete, emit_cdc_autocommit_commit,
-            emit_cdc_full_record, emit_cdc_insns, emit_cdc_patch_record, emit_check_constraints,
-            emit_make_record, prepare_cdc_if_necessary, OperationMode, Resolver,
+            OperationMode, Resolver, delete::emit_fk_child_decrement_on_delete,
+            emit_cdc_autocommit_commit, emit_cdc_full_record, emit_cdc_insns,
+            emit_cdc_patch_record, emit_check_constraints, emit_make_record,
+            prepare_cdc_if_necessary,
         },
         expr::{
+            BindingBehavior, NoConstantOptReason, ReturningBufferCtx, WalkControl,
             bind_and_rewrite_expr, emit_constraint_values_decode, emit_returning_results,
             emit_returning_scan_back, process_returning_clause,
             restore_returning_row_image_in_cache, seed_returning_row_image_in_cache,
-            translate_expr, translate_expr_no_constant_opt, walk_expr, BindingBehavior,
-            NoConstantOptReason, ReturningBufferCtx, WalkControl,
+            translate_expr, translate_expr_no_constant_opt, walk_expr,
         },
         fkeys::{
-            build_index_affinity_string, child_index_for_fk, emit_fk_restrict_halt,
-            emit_fk_violation, emit_guarded_fk_decrement, emit_skip_if_any_null,
-            fk_constraint_info, index_probe, index_scan_match_any, open_read_index,
-            open_read_table, table_scan_match_any, ForeignKeyActions, SkipChildRowid,
+            ForeignKeyActions, SkipChildRowid, build_index_affinity_string, child_index_for_fk,
+            emit_fk_restrict_halt, emit_fk_violation, emit_guarded_fk_decrement,
+            emit_skip_if_any_null, fk_constraint_info, index_probe, index_scan_match_any,
+            open_read_index, open_read_table, table_scan_match_any,
         },
         plan::{
             ColumnMask, ColumnUsedMask, EvalAt, JoinedTable, NonFromClauseSubquery, Operation,
             QueryDestination, ResultSetColumn, TableReferences,
         },
-        planner::{collect_subquery_table_refs_in_expr, plan_ctes_as_outer_refs, ROWID_STRS},
+        planner::{ROWID_STRS, collect_subquery_table_refs_in_expr, plan_ctes_as_outer_refs},
         select::translate_insert_source_select,
         stmt_journal::{any_index_or_ipk_has_replace, set_insert_stmt_journal_flags},
         subquery::{
@@ -53,23 +55,22 @@ use crate::{
             plan_subqueries_from_returning,
         },
         trigger_exec::{
-            fire_trigger, get_triggers_including_temp, has_triggers_including_temp, TriggerContext,
+            TriggerContext, fire_trigger, get_triggers_including_temp, has_triggers_including_temp,
         },
-        upsert::{emit_upsert, resolve_upsert_target, ResolvedUpsertTarget},
+        upsert::{ResolvedUpsertTarget, emit_upsert, resolve_upsert_target},
     },
     util::normalize_ident,
     vdbe::{
+        BranchOffset,
         affinity::Affinity,
         builder::{
             CursorKey, CursorType, DmlColumnContext, DmlRowForm, ProgramBuilder, ProgramBuilderOpts,
         },
         insn::{
-            to_u32, CmpInsFlags, ConstraintInfo, IdxInsertFlags, InsertFlags, Insn,
-            RegisterOrLiteral,
+            CmpInsFlags, ConstraintInfo, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral,
+            to_u32,
         },
-        BranchOffset,
     },
-    CaptureDataChangesExt, Connection, LimboError, Result, VirtualTable,
 };
 use gencol::compute_generated_columns;
 use std::num::NonZeroUsize;
@@ -2380,11 +2381,7 @@ fn bind_insert(
     }
     program.set_resolve_type(on_conflict);
     while let Some(mut upsert_opt) = upsert.take() {
-        if let UpsertDo::Set {
-            ref mut sets,
-            ref mut where_clause,
-        } = &mut upsert_opt.do_clause
-        {
+        if let UpsertDo::Set { sets, where_clause } = &mut upsert_opt.do_clause {
             for set in sets.iter_mut() {
                 bind_set_expr(
                     &mut set.expr,
@@ -2393,7 +2390,7 @@ fn bind_insert(
                     resolver,
                 )?;
             }
-            if let Some(ref mut where_expr) = where_clause {
+            if let Some(where_expr) = where_clause {
                 bind_and_rewrite_expr(
                     where_expr,
                     None,
@@ -2896,7 +2893,7 @@ fn translate_rows_multiple<'short, 'long: 'short>(
     temp_table_ctx: &Option<TempTableCtx>,
     is_strict: bool,
 ) -> Result<()> {
-    if let Some(ref temp_table_ctx) = temp_table_ctx {
+    if let Some(temp_table_ctx) = temp_table_ctx {
         // Rewind loop to read from ephemeral table
         program.emit_insn(Insn::Rewind {
             cursor_id: temp_table_ctx.cursor_id,
@@ -4838,47 +4835,50 @@ pub fn emit_parent_side_fk_decrement_on_insert(
         // its child key was checked.
         let new_row_rowid = is_self_ref.then(|| insertion.key_register());
         let child_tbl = &pref.child_table;
-        if let Some(ix) = child_index_for_fk(resolver, database_id, &pref) {
-            let icur = open_read_index(program, &ix, database_id);
-            // Copy key into probe regs and apply child-index affinities
-            let probe_start = program.alloc_registers(n_cols);
-            for i in 0..n_cols {
-                program.emit_insn(Insn::Copy {
-                    src_reg: new_pk_start + i,
-                    dst_reg: probe_start + i,
-                    extra_amount: 0,
-                });
-            }
-            if let Some(count) = NonZeroUsize::new(n_cols) {
-                program.emit_insn(Insn::Affinity {
-                    start_reg: probe_start,
-                    count,
-                    affinities: build_index_affinity_string(&ix, child_tbl),
-                });
-            }
+        match child_index_for_fk(resolver, database_id, &pref) {
+            Some(ix) => {
+                let icur = open_read_index(program, &ix, database_id);
+                // Copy key into probe regs and apply child-index affinities
+                let probe_start = program.alloc_registers(n_cols);
+                for i in 0..n_cols {
+                    program.emit_insn(Insn::Copy {
+                        src_reg: new_pk_start + i,
+                        dst_reg: probe_start + i,
+                        extra_amount: 0,
+                    });
+                }
+                if let Some(count) = NonZeroUsize::new(n_cols) {
+                    program.emit_insn(Insn::Affinity {
+                        start_reg: probe_start,
+                        count,
+                        affinities: build_index_affinity_string(&ix, child_tbl),
+                    });
+                }
 
-            // Decrement once per matching child row
-            index_scan_match_any(program, icur, probe_start, n_cols, new_row_rowid, |p| {
-                let next = p.allocate_label();
-                emit_guarded_fk_decrement(p, next, is_deferred);
-                p.preassign_label_to_next_insn(next);
-                Ok(())
-            })?;
-        } else {
-            table_scan_match_any(
-                program,
-                &pref,
-                new_pk_start,
-                new_row_rowid.map(SkipChildRowid::Equal),
-                database_id,
-                resolver,
-                |p| {
+                // Decrement once per matching child row
+                index_scan_match_any(program, icur, probe_start, n_cols, new_row_rowid, |p| {
                     let next = p.allocate_label();
                     emit_guarded_fk_decrement(p, next, is_deferred);
                     p.preassign_label_to_next_insn(next);
                     Ok(())
-                },
-            )?;
+                })?;
+            }
+            _ => {
+                table_scan_match_any(
+                    program,
+                    &pref,
+                    new_pk_start,
+                    new_row_rowid.map(SkipChildRowid::Equal),
+                    database_id,
+                    resolver,
+                    |p| {
+                        let next = p.allocate_label();
+                        emit_guarded_fk_decrement(p, next, is_deferred);
+                        p.preassign_label_to_next_insn(next);
+                        Ok(())
+                    },
+                )?;
+            }
         }
         program.preassign_label_to_next_insn(skip_fk);
     }

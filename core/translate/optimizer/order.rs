@@ -1,8 +1,8 @@
+use crate::Result;
 use crate::ast::{self, SortOrder, TableInternalId};
-use crate::schema::{impl_effective_nulls_order, Column, Table};
+use crate::schema::{Column, Table, impl_effective_nulls_order};
 use crate::translate::expr_context::ExprContext;
 use crate::turso_assert_greater_than_or_equal;
-use crate::Result;
 use crate::{
     schema::{FromClauseSubquery, Index, Schema},
     translate::{
@@ -11,13 +11,13 @@ use crate::{
         expression_index::normalize_expr_for_index_matching,
         optimizer::access_method::AccessMethodParams,
         optimizer::constraints::{
-            usable_constraints_for_lhs_mask, RangeConstraintRef, TableConstraints,
+            RangeConstraintRef, TableConstraints, usable_constraints_for_lhs_mask,
         },
         plan::{
             GroupBy, IterationDirection, JoinInfo, JoinedTable, Operation, Plan, Scan,
             SimpleAggregate, TableReferences,
         },
-        planner::{table_mask_from_expr, TableMask},
+        planner::{TableMask, table_mask_from_expr},
     },
     util::exprs_are_equivalent,
 };

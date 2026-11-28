@@ -11,11 +11,11 @@ use crate::sqlstate::{
     SQLSTATE_INVALID_PARAMETER_VALUE, SQLSTATE_SYNTAX_ERROR, SQLSTATE_UNDEFINED_OBJECT,
 };
 use crate::{FunctionTypeUse, ParseError};
-use pg_query::protobuf::{
-    node::Node, CreateFunctionStmt, DefElem, FunctionParameter, FunctionParameterMode, TypeName,
-    VariableSetKind,
-};
 use pg_query::NodeEnum;
+use pg_query::protobuf::{
+    CreateFunctionStmt, DefElem, FunctionParameter, FunctionParameterMode, TypeName,
+    VariableSetKind, node::Node,
+};
 use std::collections::HashMap;
 
 /// The error for `stmt`, a CREATE FUNCTION or CREATE PROCEDURE statement of
@@ -62,7 +62,7 @@ fn check_create_function(sql: &str, stmt: &CreateFunctionStmt) -> Result<(), Par
     }
     match stmt.sql_body.as_ref().and_then(|body| body.node.as_ref()) {
         Some(Node::ReturnStmt(_)) => {
-            return Err(ParseError::not_supported("a RETURN function body"))
+            return Err(ParseError::not_supported("a RETURN function body"));
         }
         Some(_) => return Err(ParseError::not_supported("a BEGIN ATOMIC function body")),
         None => {}
@@ -386,16 +386,16 @@ fn check_parameter_features(
 ) -> Result<(), ParseError> {
     match parameter.mode() {
         FunctionParameterMode::FuncParamOut => {
-            return Err(ParseError::not_supported("an OUT parameter"))
+            return Err(ParseError::not_supported("an OUT parameter"));
         }
         FunctionParameterMode::FuncParamInout => {
-            return Err(ParseError::not_supported("an INOUT parameter"))
+            return Err(ParseError::not_supported("an INOUT parameter"));
         }
         FunctionParameterMode::FuncParamVariadic => {
-            return Err(ParseError::not_supported("a VARIADIC parameter"))
+            return Err(ParseError::not_supported("a VARIADIC parameter"));
         }
         FunctionParameterMode::FuncParamTable => {
-            return Err(ParseError::not_supported("RETURNS TABLE"))
+            return Err(ParseError::not_supported("RETURNS TABLE"));
         }
         FunctionParameterMode::FuncParamIn
         | FunctionParameterMode::FuncParamDefault

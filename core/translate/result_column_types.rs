@@ -5,7 +5,7 @@
 use crate::ast;
 
 use super::emitter::Resolver;
-use super::expr::expr_type::{type_of, BuiltinType, ExprType, TypeEnv};
+use super::expr::expr_type::{BuiltinType, ExprType, TypeEnv, type_of};
 use super::plan::{ResultSetColumn, TableReferences};
 use crate::schema::{Schema, Table};
 use crate::statement::{ColumnTypeInfo, ColumnTypeKind};

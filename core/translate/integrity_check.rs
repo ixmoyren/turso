@@ -6,12 +6,13 @@ use crate::translate::collate::CollationSeq;
 use crate::translate::expr::{emit_stored_column, emit_table_column};
 use crate::vdbe::builder::SelfTableContext;
 use crate::{
+    HashSet,
     schema::{BTreeTable, Index, Schema, Table},
     translate::{
         emitter::Resolver,
         expr::{
-            bind_and_rewrite_expr, translate_condition_expr, translate_expr_no_constant_opt,
-            BindingBehavior, ConditionMetadata, NoConstantOptReason,
+            BindingBehavior, ConditionMetadata, NoConstantOptReason, bind_and_rewrite_expr,
+            translate_condition_expr, translate_expr_no_constant_opt,
         },
         plan::{ColumnUsedMask, IterationDirection, JoinedTable, Operation, Scan, TableReferences},
     },
@@ -19,9 +20,8 @@ use crate::{
         builder::{CursorKey, CursorType, ProgramBuilder},
         insn::{CmpInsFlags, Insn, IntegrityCkData},
     },
-    HashSet,
 };
-use crate::{types::StrictType, Result};
+use crate::{Result, types::StrictType};
 
 /// Maximum number of errors to report with integrity check. If we exceed this number we will
 /// short circuit the procedure and return early to not waste time. SQLite uses 100 as default.

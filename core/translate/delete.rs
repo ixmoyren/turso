@@ -1,10 +1,11 @@
+use crate::Result;
 use crate::ast::{self, Expr, QualifiedName, RefAct, ResultColumn, TriggerEvent, With};
 use crate::namespace::NamespaceRef;
 use crate::schema::Table;
 use crate::security::policy::Command;
 use crate::sync::Arc;
-use crate::translate::emitter::{emit_program, Resolver};
-use crate::translate::expr::{process_returning_clause, walk_expr, WalkControl};
+use crate::translate::emitter::{Resolver, emit_program};
+use crate::translate::expr::{WalkControl, process_returning_clause, walk_expr};
 use crate::translate::optimizer::optimize_plan;
 use crate::translate::plan::{
     DeletePlan, DmlSafety, DmlSafetyReason, IterationDirection, JoinOrderMember, Operation, Plan,
@@ -21,7 +22,6 @@ use crate::translate::trigger_exec::has_triggers_including_temp;
 use crate::translate::{roles, row_security};
 use crate::util::normalize_ident;
 use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts};
-use crate::Result;
 
 use super::plan::{ColumnUsedMask, JoinedTable, TableReferences, WhereTerm};
 
@@ -293,17 +293,21 @@ pub fn prepare_delete_plan(
 ) -> Result<Plan> {
     let database_id = namespace.database_id;
     let btree_table_for_triggers = table.btree();
-    let table = if let Some(table) = table.virtual_table() {
-        // SQLite runs RETURNING on a virtual table as a BEFORE trigger, which it
-        // allows only for INSERT (sqlite3TriggersExist).
-        if !returning.is_empty() {
-            crate::bail_parse_error!("DELETE RETURNING is not available on virtual tables");
+    let table = match table.virtual_table() {
+        Some(table) => {
+            // SQLite runs RETURNING on a virtual table as a BEFORE trigger, which it
+            // allows only for INSERT (sqlite3TriggersExist).
+            if !returning.is_empty() {
+                crate::bail_parse_error!("DELETE RETURNING is not available on virtual tables");
+            }
+            Table::Virtual(table)
         }
-        Table::Virtual(table)
-    } else if let Some(table) = table.btree() {
-        Table::BTree(table)
-    } else {
-        crate::bail_parse_error!("Table is neither a virtual table nor a btree table");
+        _ => match table.btree() {
+            Some(table) => Table::BTree(table),
+            _ => {
+                crate::bail_parse_error!("Table is neither a virtual table nor a btree table");
+            }
+        },
     };
     let indexes = resolver.with_schema(database_id, |schema| {
         schema

@@ -11,18 +11,18 @@ mod sql_logging;
 use clap::Parser;
 use opts::{Opts, TxMode};
 #[cfg(not(antithesis))]
-use rand::rngs::StdRng;
-#[cfg(not(antithesis))]
 use rand::SeedableRng;
+#[cfg(not(antithesis))]
+use rand::rngs::StdRng;
 #[cfg(shuttle)]
 use shuttle::scheduler::Scheduler;
 use std::collections::HashSet;
 use std::ops::{Deref, DerefMut};
 use std::path::Path;
-use turso_stress::sync::atomic::{AtomicBool, Ordering};
 use turso_stress::sync::Arc;
 use turso_stress::sync::AsyncBarrier as Barrier;
 use turso_stress::sync::AsyncMutex as Mutex;
+use turso_stress::sync::atomic::{AtomicBool, Ordering};
 
 use crate::conn::{StressConn, StressDb};
 use crate::counter::StressCounter;
@@ -986,8 +986,8 @@ mod rollback_tests {
     use crate::conn::StressDb;
     use crate::sql_logging::SqlLogger;
     use turso::Value;
-    use turso_stress::sync::{Arc, AsyncMutex};
     use turso_stress::ThreadId;
+    use turso_stress::sync::{Arc, AsyncMutex};
 
     #[tokio::test]
     async fn rollback_open_transaction_discards_uncommitted_write() {

@@ -1,5 +1,5 @@
 use crate::sync::Arc;
-use intrusive_collections::{intrusive_adapter, LinkedList, LinkedListLink};
+use intrusive_collections::{LinkedList, LinkedListLink, intrusive_adapter};
 use roaring::RoaringBitmap;
 use rustc_hash::FxHashMap as HashMap;
 use tracing::trace;
@@ -823,7 +823,7 @@ impl PageCache {
         let uncommitted: Vec<(PageCacheKey, *mut PageCacheEntry)> = self
             .map
             .iter()
-            .filter(|(key, &entry_ptr)| {
+            .filter(|&(ref key, &entry_ptr)| {
                 let page = unsafe { &(*entry_ptr).page };
                 tx_dirty_pages.contains(key.0 as u32)
                     || page.is_dirty()
@@ -993,8 +993,8 @@ mod tests {
     use crate::storage::pager::{Page, PageRef};
     use crate::sync::Arc;
     use rand_chacha::{
-        rand_core::{Rng, SeedableRng},
         ChaCha8Rng,
+        rand_core::{Rng, SeedableRng},
     };
 
     fn create_key(id: usize) -> PageCacheKey {

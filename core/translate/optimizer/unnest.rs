@@ -125,24 +125,24 @@ use smallvec::SmallVec;
 use crate::translate::expr_context::TableMetadata;
 use crate::translate::plan::Plan;
 
+use crate::Result;
 use crate::function::AggFunc;
 use crate::schema::Table;
 use crate::sync::Arc;
 use crate::translate::{
     emitter::Resolver,
     expr::{
-        expr_contains_nondeterministic_scalar_function, expr_references_any_subquery,
+        WalkControl, expr_contains_nondeterministic_scalar_function, expr_references_any_subquery,
         expr_references_subquery_id, expr_type::TypeEnv, expression_can_fail_on_input,
-        get_expr_affinity, walk_expr, walk_expr_mut, WalkControl,
+        get_expr_affinity, walk_expr, walk_expr_mut,
     },
     plan::{
-        plan_is_correlated, Distinctness, GroupBy, JoinInfo, JoinOrigin, JoinType, JoinedTable,
-        QueryDestination, ResultSetColumn, SelectPlan, SubqueryState, TableReferences, WhereTerm,
-        WhereTermOrigin,
+        Distinctness, GroupBy, JoinInfo, JoinOrigin, JoinType, JoinedTable, QueryDestination,
+        ResultSetColumn, SelectPlan, SubqueryState, TableReferences, WhereTerm, WhereTermOrigin,
+        plan_is_correlated,
     },
 };
 use crate::util::exprs_are_equivalent;
-use crate::Result;
 
 /// Try each supported rewrite and return whether the plan changed.
 pub fn rewrite_correlated_subqueries(

@@ -3,19 +3,20 @@ use crate::ast::{
 };
 use crate::namespace::NamespaceRef;
 use crate::{
+    MAIN_DB_ID, Result, TEMP_DB_ID, VirtualTable,
     alloc::{self, TursoIteratorExt, TursoTryWithCapacityExt, TursoVecExt},
     function::{AccumulatorFunc, AggFunc},
     schema::{
         BTreeTable, ColDef, Column, FromClauseSubquery, Index, ParenthesizedJoinColumnSource,
-        ParenthesizedJoinColumnVisibility, PseudoCursorType, RecursiveCteInput, Table,
-        ROWID_SENTINEL, SCHEMA_TABLE_NAME_ALT, TEMP_SCHEMA_TABLE_NAME_ALT,
+        ParenthesizedJoinColumnVisibility, PseudoCursorType, ROWID_SENTINEL, RecursiveCteInput,
+        SCHEMA_TABLE_NAME_ALT, TEMP_SCHEMA_TABLE_NAME_ALT, Table,
     },
     translate::{
-        collate::{expr_text_collation, CollationSeq},
+        collate::{CollationSeq, expr_text_collation},
         emitter::{Resolver, UpdateRowSource},
         expr::{
-            as_binary_components, expr_data_type, find_unqualified_column, get_expr_affinity,
-            lookup_unqualified_column, StorageClassMask,
+            StorageClassMask, as_binary_components, expr_data_type, find_unqualified_column,
+            get_expr_affinity, lookup_unqualified_column,
         },
         expr_context::{ExprContext, TableMetadata},
         expression_index::{normalize_expr_for_index_matching, single_table_column_usage},
@@ -26,12 +27,11 @@ use crate::{
     types::SeekOp,
     util::exprs_are_equivalent,
     vdbe::{
+        BranchOffset, CursorID,
         affinity::{self, Affinity},
         builder::{CursorKey, CursorType, ProgramBuilder, Subroutine},
         insn::{CmpInsFlags, HashDistinctData, Insn},
-        BranchOffset, CursorID,
     },
-    Result, VirtualTable, MAIN_DB_ID, TEMP_DB_ID,
 };
 use rustc_hash::FxHashMap as HashMap;
 use smallvec::SmallVec;
@@ -40,7 +40,7 @@ use std::{cmp::Ordering, marker::PhantomData, sync::Arc};
 use crate::ast::TableInternalId;
 
 use super::emitter::OperationMode;
-use super::expr::expr_type::{query_column_type, type_ordering, ExprType};
+use super::expr::expr_type::{ExprType, query_column_type, type_ordering};
 
 /// Infer the affinity of a subquery result column from its expression.
 ///
@@ -5067,8 +5067,8 @@ mod tests {
 
     use super::*;
     use rand_chacha::{
-        rand_core::{Rng, SeedableRng},
         ChaCha8Rng,
+        rand_core::{Rng, SeedableRng},
     };
 
     type TestResult = std::result::Result<(), alloc::TryReserveError>;

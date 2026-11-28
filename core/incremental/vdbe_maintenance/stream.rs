@@ -1,11 +1,11 @@
+use crate::Result;
 use crate::alloc::{TursoIteratorExt, TursoVecExt};
 use crate::incremental::dag;
 use crate::schema::{BTreeCharacteristics, BTreeTable, Column};
 use crate::sync::Arc;
 use crate::turso_assert;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
-use crate::vdbe::insn::{to_u32, InsertFlags, Insn};
-use crate::Result;
+use crate::vdbe::insn::{InsertFlags, Insn, to_u32};
 
 #[derive(Debug, Clone)]
 pub(super) struct EphemeralDelta {

@@ -1,5 +1,5 @@
 #![cfg(unix)]
-use hegel::{generators as gs, TestCase};
+use hegel::{TestCase, generators as gs};
 use std::{fs, os::unix::fs::PermissionsExt};
 use turso_pg_dump_fuzzer::runner::Runner;
 
@@ -9,9 +9,11 @@ fn successful_cases_leave_no_artifacts(tc: TestCase) {
     let (root, runner) = fixture("ok", n);
     runner.check(&format!("SELECT {n};")).unwrap();
     assert_eq!(fs::read_dir(&runner.output).unwrap().count(), 0);
-    assert!(fs::read_to_string(root.path().join("calls"))
-        .unwrap()
-        .contains("DROP DATABASE"));
+    assert!(
+        fs::read_to_string(root.path().join("calls"))
+            .unwrap()
+            .contains("DROP DATABASE")
+    );
 }
 
 #[hegel::test(test_cases = 50)]
@@ -41,12 +43,16 @@ fn failures_preserve_sql_logs_and_cleanup(tc: TestCase) {
         "compatible"
     );
     assert_eq!(fs::read_to_string(cases[0].join("input.sql")).unwrap(), sql);
-    assert!(!fs::read_to_string(cases[0].join("failure.txt"))
-        .unwrap()
-        .is_empty());
-    assert!(fs::read_to_string(root.path().join("calls"))
-        .unwrap()
-        .contains("DROP DATABASE"));
+    assert!(
+        !fs::read_to_string(cases[0].join("failure.txt"))
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        fs::read_to_string(root.path().join("calls"))
+            .unwrap()
+            .contains("DROP DATABASE")
+    );
 }
 
 #[test]
@@ -205,9 +211,11 @@ fn replay_preserves_disabled_feature_metadata_without_filtering_sql(tc: TestCase
         .unwrap(),
         disabled
     );
-    assert!(fs::read_to_string(case.join("failure.txt"))
-        .unwrap()
-        .contains("dump ASTs differ"));
+    assert!(
+        fs::read_to_string(case.join("failure.txt"))
+            .unwrap()
+            .contains("dump ASTs differ")
+    );
     let flags = fs::read_to_string(root.path().join("dump-calls")).unwrap();
     assert!(!flags.contains("--no-privileges"));
 }
@@ -223,11 +231,22 @@ fn fixture(stage: &str, n: i32) -> (tempfile::TempDir, Runner) {
     };
     fs::write(root.path().join("actual"), actual).unwrap();
     let common = "#!/bin/sh\nroot=$(dirname \"$0\")\nstage=$(cat \"$root/stage\")\n";
-    let common = format!("{common}if [ \"$(basename \"$0\")\" = pg_dump ]; then printf '%s\\n' \"$@\" >> \"$root/dump-calls\"; fi\n");
+    let common = format!(
+        "{common}if [ \"$(basename \"$0\")\" = pg_dump ]; then printf '%s\\n' \"$@\" >> \"$root/dump-calls\"; fi\n"
+    );
     let scripts = [
-        ("server", "[ \"$stage\" = startup ] && exit 1\necho 'PostgreSQL server listening on 127.0.0.1:54321 (database: test.db)'\nexec sleep 60\n"),
-        ("psql", "printf '%s\\n' \"$@\" >> \"$root/calls\"\ncase \"$*\" in\n*'CREATE DATABASE'*) [ \"$stage\" = create ] && exit 1;;\n*'DROP DATABASE'*) [ \"$stage\" = cleanup ] && exit 1;;\n*--file*) [ \"$stage\" = bootstrap ] && exit 1;;\nesac\nexit 0\n"),
-        ("pg_dump", "[ \"$stage\" = dump ] && exit 1\nsource=reference\nwhile [ $# -gt 0 ]; do\ncase \"$1\" in\n--dbname) shift; case \"$1\" in *:54321/*) source=actual;; esac;;\n--file) shift; output=$1;;\nesac\nshift\ndone\ncp \"$root/$source\" \"$output\"\n"),
+        (
+            "server",
+            "[ \"$stage\" = startup ] && exit 1\necho 'PostgreSQL server listening on 127.0.0.1:54321 (database: test.db)'\nexec sleep 60\n",
+        ),
+        (
+            "psql",
+            "printf '%s\\n' \"$@\" >> \"$root/calls\"\ncase \"$*\" in\n*'CREATE DATABASE'*) [ \"$stage\" = create ] && exit 1;;\n*'DROP DATABASE'*) [ \"$stage\" = cleanup ] && exit 1;;\n*--file*) [ \"$stage\" = bootstrap ] && exit 1;;\nesac\nexit 0\n",
+        ),
+        (
+            "pg_dump",
+            "[ \"$stage\" = dump ] && exit 1\nsource=reference\nwhile [ $# -gt 0 ]; do\ncase \"$1\" in\n--dbname) shift; case \"$1\" in *:54321/*) source=actual;; esac;;\n--file) shift; output=$1;;\nesac\nshift\ndone\ncp \"$root/$source\" \"$output\"\n",
+        ),
     ];
     for (name, script) in scripts {
         let path = root.path().join(name);

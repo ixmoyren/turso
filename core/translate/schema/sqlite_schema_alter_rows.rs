@@ -10,12 +10,12 @@ use crate::sync::Arc;
 use crate::translate::alter::database_uses_mvcc;
 use crate::translate::collate::CollationSeq;
 use crate::translate::emitter::Resolver;
-use crate::translate::schema::sqlite_schema_rows::open_sqlite_schema_for_write;
 use crate::translate::schema::SQLITE_TABLEID;
+use crate::translate::schema::sqlite_schema_rows::open_sqlite_schema_for_write;
 use crate::translate::update::translate_update_for_schema_change;
 use crate::util::escape_sql_string_literal;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
-use crate::vdbe::insn::{to_u32, CmpInsFlags, InsertFlags, Insn, RegisterOrLiteral};
+use crate::vdbe::insn::{CmpInsFlags, InsertFlags, Insn, RegisterOrLiteral, to_u32};
 use crate::{LimboError, Result, TEMP_DB_ID};
 
 /// Renames a table in every row of `sqlite_schema` of its database, in its

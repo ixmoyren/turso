@@ -87,7 +87,7 @@ impl PartialEq<Cell> for turso_core::Value {
 
 #[macro_export]
 macro_rules! row {
-    ($($cell:expr),* $(,)?) => {
+    ($($cell:expr_2021),* $(,)?) => {
         vec![$($crate::assertions::Cell::from($cell)),*]
     };
 }
@@ -287,7 +287,7 @@ fn plan_failure(expression: &str, wanted: &str, details: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::common::{limbo_exec_rows, TempDatabase};
+    use crate::common::{TempDatabase, limbo_exec_rows};
 
     fn seeded_db() -> TempDatabase {
         let db = TempDatabase::new_empty();

@@ -1,4 +1,4 @@
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use clap::ValueEnum;
 
 #[derive(Clone, Copy, Debug, PartialEq, ValueEnum)]
@@ -50,8 +50,10 @@ pub fn disabled_features(enable: &[Feature], disable: &[Feature]) -> Result<Vec<
     }
     for feature in &enabled {
         if disable.contains(feature) {
-            bail!("feature {} is explicitly disabled but also enabled or required by an enabled feature",
-                feature.to_possible_value().unwrap().get_name());
+            bail!(
+                "feature {} is explicitly disabled but also enabled or required by an enabled feature",
+                feature.to_possible_value().unwrap().get_name()
+            );
         }
     }
     let mut disabled = DISABLED_BY_DEFAULT.to_vec();
@@ -85,7 +87,7 @@ fn prerequisite(feature: Feature) -> Option<Feature> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hegel::{generators as gs, TestCase};
+    use hegel::{TestCase, generators as gs};
 
     #[test]
     fn compatible_defaults_exclude_known_failures() {

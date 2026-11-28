@@ -45,8 +45,8 @@
 
 use super::test_db::MvccTestDbNoConn;
 use rand::seq::SliceRandom;
-use rand_chacha::rand_core::SeedableRng;
 use rand_chacha::ChaCha8Rng;
+use rand_chacha::rand_core::SeedableRng;
 use std::fmt::Write as _;
 use std::num::NonZero;
 use std::sync::Arc;

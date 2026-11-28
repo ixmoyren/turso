@@ -1,28 +1,28 @@
+use crate::Result;
 use crate::lexer::{Lexer, Token};
 use crate::token::TokenType::{self, *};
-use crate::Result;
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 use turso_ast::error::Error;
 use turso_ast::{
-    check::ColumnCount, AlterTable, AlterTableBody, As, Cmd, ColumnConstraint, ColumnDefinition,
-    CommonTableExpr, CompoundOperator, CompoundSelect, CreateTableBody, CreateTypeBody,
-    CreateVirtualTable, DeferSubclause, Distinctness, DomainConstraint, EqpFormat, Expr,
-    ForeignKeyClause, FrameBound, FrameClause, FrameExclude, FrameMode, FromClause, FunctionTail,
-    GeneratedColumnType, GroupBy, Indexed, IndexedColumn, InitDeferredPred, InsertBody,
-    JoinConstraint, JoinOperator, JoinType, JoinedSelectTable, LikeOperator, Limit, Literal,
-    Materialized, Name, NamedColumnConstraint, NamedTableConstraint, NullsOrder, OneSelect,
-    Operator, Over, PragmaBody, PragmaValue, QualifiedName, RefAct, RefArg, ResolveType,
-    ResultColumn, Select, SelectBody, SelectDistinctness, SelectTable, Set, SortOrder,
-    SortedColumn, Stmt, TableConstraint, TableOptions, TransactionType, TriggerCmd, TriggerEvent,
-    TriggerTime, Type, TypeField, TypeOperator, TypeParam, TypeSize, UnaryOperator, Update, Upsert,
-    UpsertDo, UpsertIndex, Variable, Window, WindowDef, With, MAX_ARRAY_DIMENSIONS,
+    AlterTable, AlterTableBody, As, Cmd, ColumnConstraint, ColumnDefinition, CommonTableExpr,
+    CompoundOperator, CompoundSelect, CreateTableBody, CreateTypeBody, CreateVirtualTable,
+    DeferSubclause, Distinctness, DomainConstraint, EqpFormat, Expr, ForeignKeyClause, FrameBound,
+    FrameClause, FrameExclude, FrameMode, FromClause, FunctionTail, GeneratedColumnType, GroupBy,
+    Indexed, IndexedColumn, InitDeferredPred, InsertBody, JoinConstraint, JoinOperator, JoinType,
+    JoinedSelectTable, LikeOperator, Limit, Literal, MAX_ARRAY_DIMENSIONS, Materialized, Name,
+    NamedColumnConstraint, NamedTableConstraint, NullsOrder, OneSelect, Operator, Over, PragmaBody,
+    PragmaValue, QualifiedName, RefAct, RefArg, ResolveType, ResultColumn, Select, SelectBody,
+    SelectDistinctness, SelectTable, Set, SortOrder, SortedColumn, Stmt, TableConstraint,
+    TableOptions, TransactionType, TriggerCmd, TriggerEvent, TriggerTime, Type, TypeField,
+    TypeOperator, TypeParam, TypeSize, UnaryOperator, Update, Upsert, UpsertDo, UpsertIndex,
+    Variable, Window, WindowDef, With, check::ColumnCount,
 };
-use turso_ast::{query_nested_too_deeply_message, MAX_QUERY_DEPTH};
+use turso_ast::{MAX_QUERY_DEPTH, query_nested_too_deeply_message};
 use turso_macros::match_ignore_ascii_case;
 
 macro_rules! peek_expect {
-    ( $parser:expr, $( $x:ident ),* $(,)?) => {
+    ( $parser:expr_2021, $( $x:ident ),* $(,)?) => {
         {
             let token = $parser.peek_no_eof()?;
             match token.token_type  {
@@ -43,7 +43,7 @@ macro_rules! peek_expect {
 }
 
 macro_rules! eat_assert {
-    ( $parser:expr, $( $x:ident ),* $(,)?) => {
+    ( $parser:expr_2021, $( $x:ident ),* $(,)?) => {
         {
             let token = $parser.eat().unwrap().unwrap();
 
@@ -72,7 +72,7 @@ macro_rules! eat_assert {
 }
 
 macro_rules! eat_expect {
-    ( $parser:expr, $( $x:ident ),* $(,)?) => {
+    ( $parser:expr_2021, $( $x:ident ),* $(,)?) => {
         {
             peek_expect!($parser, $( $x ),*);
             eat_assert!($parser, $( $x ),*)
@@ -639,7 +639,7 @@ impl<'a> Parser<'a> {
                                 Some(tok) => match tok?.token_type {
                                     TK_LP => open_parentheses += 1,
                                     TK_SELECT | TK_VALUES | TK_WITH => {
-                                        return Ok(open_parentheses > 0)
+                                        return Ok(open_parentheses > 0);
                                     }
                                     _ => return Ok(false),
                                 },
@@ -1184,8 +1184,9 @@ impl<'a> Parser<'a> {
     fn parse_with_stmt(&mut self) -> Result<Stmt> {
         let with = self.parse_with()?;
         debug_assert!(with.is_some());
-        let first_tok =
-            peek_expect!(self, TK_SELECT, TK_VALUES, TK_UPDATE, TK_DELETE, TK_INSERT, TK_REPLACE,);
+        let first_tok = peek_expect!(
+            self, TK_SELECT, TK_VALUES, TK_UPDATE, TK_DELETE, TK_INSERT, TK_REPLACE,
+        );
 
         match first_tok.token_type {
             TK_SELECT | TK_VALUES => Ok(Stmt::Select(self.parse_select_without_cte(with)?)),
@@ -2439,11 +2440,7 @@ impl<'a> Parser<'a> {
             TK_DISTINCT => {
                 eat_assert!(self, TK_DISTINCT);
                 eat_expect!(self, TK_FROM);
-                if not {
-                    Operator::Is
-                } else {
-                    Operator::IsNot
-                }
+                if not { Operator::Is } else { Operator::IsNot }
             }
             _ => {
                 if not {
@@ -5042,7 +5039,7 @@ impl<'a> Parser<'a> {
                     _ => {
                         return Err(Error::ParseError(
                             "expected STRUCT or UNION after AS".to_owned(),
-                        ))
+                        ));
                     }
                 }
             }
@@ -5174,7 +5171,7 @@ impl<'a> Parser<'a> {
                                     _ => {
                                         return Err(Error::ParseError(
                                             "expected function name in OPERATOR clause".to_owned(),
-                                        ))
+                                        ));
                                     }
                                 }
                             } else if matches!(self.peek()?, Some(t) if t.token_type == TK_ID) {
@@ -5197,7 +5194,7 @@ impl<'a> Parser<'a> {
                                                 return Err(Error::ParseError(
                                                     "expected function name in OPERATOR clause"
                                                         .to_owned(),
-                                                ))
+                                                ));
                                             }
                                         }
                                     }
@@ -5453,7 +5450,9 @@ impl<'a> Parser<'a> {
 
     fn parse_drop_stmt(&mut self) -> Result<Stmt> {
         eat_assert!(self, TK_DROP);
-        let tok = peek_expect!(self, TK_TABLE, TK_INDEX, TK_TRIGGER, TK_VIEW, TK_TYPE, TK_ID);
+        let tok = peek_expect!(
+            self, TK_TABLE, TK_INDEX, TK_TRIGGER, TK_VIEW, TK_TYPE, TK_ID
+        );
 
         match tok.token_type {
             TK_TABLE => {
@@ -5668,7 +5667,10 @@ mod tests {
 
         p.next_cmd().unwrap();
         let first = p.offset();
-        assert_eq!(&s[..first], "CREATE TABLE test (id INTEGER PRIMARY KEY AUTOINCREMENT, col_a TEXT, col_b TEXT, col_c TEXT, col_d TEXT); ");
+        assert_eq!(
+            &s[..first],
+            "CREATE TABLE test (id INTEGER PRIMARY KEY AUTOINCREMENT, col_a TEXT, col_b TEXT, col_c TEXT, col_d TEXT); "
+        );
 
         p.next_cmd().unwrap();
         let second = p.offset();

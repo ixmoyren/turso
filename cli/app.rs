@@ -1,45 +1,45 @@
 use crate::{
+    HISTORY_FILE,
     commands::{
+        Command, CommandParser,
         args::{DbConfigMode, EchoMode, HeadersMode, ParameterArgs, ParameterCommand, TimerMode},
         import::ImportFile,
-        Command, CommandParser,
     },
     config::Config,
     dot_command::tokenize_dot_command,
     helper::LimboHelper,
     input::{
-        get_io, get_writer, open_flags, ApplyWriter, DbLocation, NoopProgress, OutputMode,
-        ProgressSink, Settings, StderrProgress,
+        ApplyWriter, DbLocation, NoopProgress, OutputMode, ProgressSink, Settings, StderrProgress,
+        get_io, get_writer, open_flags,
     },
     manual,
     opcodes_dictionary::OPCODE_DESCRIPTIONS,
-    HISTORY_FILE,
 };
-use anyhow::{anyhow, Context};
+use anyhow::{Context, anyhow};
 use clap::Parser;
 use comfy_table::{
     Attribute, Cell, CellAlignment, ContentArrangement, ContentLineStyle, LineStyle, Row, Table,
     TableStyle,
 };
-use rustyline::{error::ReadlineError, history::DefaultHistory, Editor};
+use rustyline::{Editor, error::ReadlineError, history::DefaultHistory};
 use std::num::NonZeroUsize;
 use std::{
     fs::File,
     io::{self, BufRead, BufReader, IsTerminal, Write},
-    mem::{forget, ManuallyDrop},
+    mem::{ManuallyDrop, forget},
     path::PathBuf,
     sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
 };
 
 use tracing_appender::non_blocking::WorkerGuard;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 use turso_core::{
-    io_error, ConnectOpts, Connection, Database, EqpFormat, LimboError, Numeric, OpenFlags,
-    QueryMode, SessionRole, Statement, Value,
+    ConnectOpts, Connection, Database, EqpFormat, LimboError, Numeric, OpenFlags, QueryMode,
+    SessionRole, Statement, Value, io_error,
 };
 use turso_parser::complete::CompletionScanner;
 use turso_sqlite::SqliteDialect;
@@ -1060,7 +1060,7 @@ impl Limbo {
         statistics: Option<&mut QueryStatistics>,
     ) -> anyhow::Result<()> {
         match output {
-            Ok(Some(ref mut rows)) => {
+            Ok(Some(rows)) => {
                 let query_mode = rows.get_query_mode();
                 let output_mode = self.opts.output_mode;
 
@@ -1097,7 +1097,7 @@ impl Limbo {
             }
             Ok(None) => {}
 
-            Err(ref err) => {
+            &mut Err(ref err) => {
                 match err {
                     LimboError::Busy => {}
                     LimboError::Interrupt => {}
@@ -1552,7 +1552,10 @@ impl Limbo {
             ));
         }
         if columns.is_empty() {
-            anyhow::bail!("PRAGMA table_info returned no columns for view '{}'. The view may be corrupted or the database schema is invalid.", view_name);
+            anyhow::bail!(
+                "PRAGMA table_info returned no columns for view '{}'. The view may be corrupted or the database schema is invalid.",
+                view_name
+            );
         }
         Ok(columns.join(","))
     }
@@ -1567,8 +1570,8 @@ impl Limbo {
         match table_name {
             "sqlite_master" | "sqlite_schema" | "sqlite_temp_master" | "sqlite_temp_schema" => {
                 let schema = format!(
-                                    "CREATE TABLE {table_name} (\n type text,\n name text,\n tbl_name text,\n rootpage integer,\n sql text\n);",
-                                );
+                    "CREATE TABLE {table_name} (\n type text,\n name text,\n tbl_name text,\n rootpage integer,\n sql text\n);",
+                );
                 let _ = self.writeln(&schema);
                 return Ok(true);
             }
@@ -1607,7 +1610,9 @@ impl Limbo {
         db_prefix: &str,
         db_display_name: &str,
     ) -> anyhow::Result<()> {
-        let sql = format!("SELECT sql, type, name FROM {db_prefix}.sqlite_schema WHERE type IN ('table', 'index', 'view', 'trigger') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__turso_internal_%' ORDER BY CASE type WHEN 'table' THEN 1 WHEN 'view' THEN 2 WHEN 'index' THEN 3 WHEN 'trigger' THEN 4 END, rowid");
+        let sql = format!(
+            "SELECT sql, type, name FROM {db_prefix}.sqlite_schema WHERE type IN ('table', 'index', 'view', 'trigger') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__turso_internal_%' ORDER BY CASE type WHEN 'table' THEN 1 WHEN 'view' THEN 2 WHEN 'index' THEN 3 WHEN 'trigger' THEN 4 END, rowid"
+        );
 
         match self.conn.query(&sql) {
             Ok(Some(ref mut rows)) => {
@@ -1689,7 +1694,9 @@ impl Limbo {
                 Some(ref tbl_name) => format!(
                     "SELECT name FROM {name}.sqlite_schema WHERE type='index' AND tbl_name = '{tbl_name}' ORDER BY 1"
                 ),
-                None => format!("SELECT name FROM {name}.sqlite_schema WHERE type='index' ORDER BY 1"),
+                None => {
+                    format!("SELECT name FROM {name}.sqlite_schema WHERE type='index' ORDER BY 1")
+                }
             };
             let handler = |row: &turso_core::Row| {
                 if let Ok(Value::Text(idx)) = row.get::<&Value>(0) {
@@ -1704,7 +1711,9 @@ impl Limbo {
             };
             if let Err(err) = self.handle_row(&sql, handler) {
                 if err.to_string().contains("no such table: sqlite_schema") {
-                    return Err(anyhow::anyhow!("Unable to access database schema. The database may be using an older SQLite version or may not be properly initialized."));
+                    return Err(anyhow::anyhow!(
+                        "Unable to access database schema. The database may be using an older SQLite version or may not be properly initialized."
+                    ));
                 } else {
                     return Err(anyhow::anyhow!("Error querying schema: {}", err));
                 }
@@ -1742,7 +1751,9 @@ impl Limbo {
             };
             if let Err(e) = self.handle_row(&sql, handler) {
                 if e.to_string().contains("no such table: sqlite_schema") {
-                    return Err(anyhow::anyhow!("Unable to access database schema. The database may be using an older SQLite version or may not be properly initialized."));
+                    return Err(anyhow::anyhow!(
+                        "Unable to access database schema. The database may be using an older SQLite version or may not be properly initialized."
+                    ));
                 } else {
                     return Err(anyhow::anyhow!("Error querying schema: {}", e));
                 }
@@ -2163,16 +2174,22 @@ impl Limbo {
     }
 
     fn fetch_db_metadata(&mut self) -> anyhow::Result<DbMetadata> {
-        let page_size: i64 = if let Some(mut rows) = self.conn.query("PRAGMA page_size")? {
-            fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_size")?
-        } else {
-            anyhow::bail!("Failed to prepare PRAGMA page_size");
+        let page_size: i64 = match self.conn.query("PRAGMA page_size")? {
+            Some(mut rows) => {
+                fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_size")?
+            }
+            _ => {
+                anyhow::bail!("Failed to prepare PRAGMA page_size");
+            }
         };
 
-        let page_count: i64 = if let Some(mut rows) = self.conn.query("PRAGMA page_count")? {
-            fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_count")?
-        } else {
-            anyhow::bail!("Failed to prepare PRAGMA page_count");
+        let page_count: i64 = match self.conn.query("PRAGMA page_count")? {
+            Some(mut rows) => {
+                fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_count")?
+            }
+            _ => {
+                anyhow::bail!("Failed to prepare PRAGMA page_count");
+            }
         };
 
         let filename = PathBuf::from(self.opts.db_file.clone())

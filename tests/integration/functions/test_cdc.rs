@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use rusqlite::types::Value;
-use turso_core::types::ImmutableRecord;
 use turso_core::CDC_VERSION_CURRENT;
+use turso_core::types::ImmutableRecord;
 
 use crate::assertions::{AssertColumn, Cell};
-use crate::common::{limbo_exec_rows, limbo_exec_rows_fallible, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows, limbo_exec_rows_fallible};
 use asserting::prelude::*;
 
 fn replace_column_with_null(rows: Vec<Vec<Value>>, column: usize) -> Vec<Vec<Value>> {
@@ -426,9 +426,10 @@ fn test_cdc_failed_op(db: TempDatabase) {
         .unwrap();
     conn.execute("INSERT INTO t VALUES (1, 10), (2, 20)")
         .unwrap();
-    assert!(conn
-        .execute("INSERT INTO t VALUES (3, 30), (4, 40), (5, 10)")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO t VALUES (3, 30), (4, 40), (5, 10)")
+            .is_err()
+    );
     conn.execute("INSERT INTO t VALUES (6, 60), (7, 70)")
         .unwrap();
 
@@ -1736,11 +1737,11 @@ fn test_cdc_v2_txn_id_autocommit(db: TempDatabase) {
     assert_eq!(rows[0][0], rows[1][0]); // INSERT and COMMIT same txn_id
     assert_eq!(rows[0][1], Value::Integer(1)); // INSERT
     assert_eq!(rows[1][1], Value::Integer(2)); // COMMIT
-                                               // Statement 2: INSERT + COMMIT share same txn_id
+    // Statement 2: INSERT + COMMIT share same txn_id
     assert_eq!(rows[2][0], rows[3][0]); // INSERT and COMMIT same txn_id
     assert_eq!(rows[2][1], Value::Integer(1)); // INSERT
     assert_eq!(rows[3][1], Value::Integer(2)); // COMMIT
-                                               // Different statements have different txn_ids
+    // Different statements have different txn_ids
     assert_ne!(rows[0][0], rows[2][0]);
 }
 

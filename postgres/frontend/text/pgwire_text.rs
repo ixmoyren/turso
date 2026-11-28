@@ -8,11 +8,7 @@
 // and IsNull results.
 
 pub(super) fn encode_bool(value: bool) -> &'static str {
-    if value {
-        "t"
-    } else {
-        "f"
-    }
+    if value { "t" } else { "f" }
 }
 
 pub(super) fn encode_integer(value: i64) -> String {

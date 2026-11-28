@@ -7,7 +7,7 @@ use crate::incremental::dag;
 use crate::schema::BTreeTable;
 use crate::sync::Arc;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{walk_expr_mut, WalkControl};
+use crate::translate::expr::{WalkControl, walk_expr_mut};
 use crate::translate::plan::{
     ColumnUsedMask, IterationDirection, JoinedTable, Operation, Scan, TableReferences,
 };

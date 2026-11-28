@@ -1,7 +1,7 @@
 use crate::{
+    LimboError, Result, ValueBlob,
     alloc::{TursoAllocExt, TursoTryWithCapacityExt, TursoVecExt},
     vector::vector_types::{Vector, VectorType},
-    LimboError, Result, ValueBlob,
 };
 
 pub fn vector_to_text(vector: &Vector) -> String {

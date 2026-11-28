@@ -96,12 +96,14 @@ fn a_namespace_keeps_the_objects_stored_under_its_id(db: TempDatabase) {
     conn.execute("DELETE FROM app.t WHERE x = 16").unwrap();
     assert_eq!(query_i64(&conn, "SELECT count(*) FROM app.t"), 1);
     assert_eq!(query_i64(&conn, "SELECT count(*) FROM public.t"), 1);
-    assert!(conn
-        .execute("CREATE TABLE public.__turso_ns2_u(x INTEGER)")
-        .is_err());
-    assert!(conn
-        .execute("CREATE TABLE app.__turso_ns2_u(x INTEGER)")
-        .is_err());
+    assert!(
+        conn.execute("CREATE TABLE public.__turso_ns2_u(x INTEGER)")
+            .is_err()
+    );
+    assert!(
+        conn.execute("CREATE TABLE app.__turso_ns2_u(x INTEGER)")
+            .is_err()
+    );
     assert_eq!(
         query_i64(
             &conn,

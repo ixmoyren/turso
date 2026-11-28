@@ -1,14 +1,14 @@
-use super::checkpoint::{get_rows, FixedYieldInjector};
+use super::checkpoint::{FixedYieldInjector, get_rows};
 use super::database::MvccTestDb;
 use crate::mvcc::test_db::MvccTestDbNoConn;
 use std::sync::Arc;
+use turso_core::Connection;
+use turso_core::Result;
 use turso_core::mvcc::clock::MvccClock;
 use turso_core::mvcc::database::*;
 use turso_core::mvcc::yield_hooks::YieldPointMarker;
 use turso_core::types::IOResult;
 use turso_core::types::ImmutableRecord;
-use turso_core::Connection;
-use turso_core::Result;
 use turso_core::{ConnectOpts, LimboError};
 
 pub(crate) fn generate_simple_string_row(table_id: MVTableId, id: i64, data: &str) -> Row {
@@ -207,16 +207,17 @@ fn test_delete() {
 fn test_delete_nonexistent() {
     let db = MvccTestDb::new();
     let tx = db.mvcc_store.begin_tx(db.conn.get_pager()).unwrap();
-    assert!(!db
-        .mvcc_store
-        .delete(
-            tx,
-            RowID {
-                table_id: (-2).into(),
-                row_id: RowKey::Int(1)
-            },
-        )
-        .unwrap());
+    assert!(
+        !db.mvcc_store
+            .delete(
+                tx,
+                RowID {
+                    table_id: (-2).into(),
+                    row_id: RowKey::Int(1)
+                },
+            )
+            .unwrap()
+    );
 }
 
 /// What this test checks: Core MVCC read/write semantics hold for this operation sequence.
@@ -416,16 +417,17 @@ fn test_dirty_read_deleted() {
         .connect(ConnectOpts::new(SessionRole::Superuser))
         .unwrap();
     let tx2 = db.mvcc_store.begin_tx(conn2.get_pager()).unwrap();
-    assert!(db
-        .mvcc_store
-        .delete(
-            tx2,
-            RowID {
-                table_id: (-2).into(),
-                row_id: RowKey::Int(1)
-            },
-        )
-        .unwrap());
+    assert!(
+        db.mvcc_store
+            .delete(
+                tx2,
+                RowID {
+                    table_id: (-2).into(),
+                    row_id: RowKey::Int(1)
+                },
+            )
+            .unwrap()
+    );
 
     // T3 reads row with ID 1, but doesn't see the delete because T2 hasn't committed.
     let conn3 = db
@@ -1642,10 +1644,11 @@ fn test_committed_delete_tombstone_conflict() {
         .connect(ConnectOpts::new(SessionRole::Superuser))
         .unwrap();
     let tx_d = db.mvcc_store.begin_tx(conn_d.get_pager()).unwrap();
-    assert!(db
-        .mvcc_store
-        .delete(tx_d, RowID::new(table_id, RowKey::Int(1)))
-        .unwrap());
+    assert!(
+        db.mvcc_store
+            .delete(tx_d, RowID::new(table_id, RowKey::Int(1)))
+            .unwrap()
+    );
     commit_tx(db.mvcc_store.clone(), &conn_d, tx_d).unwrap();
 
     // T2: insert_btree_resident for the same row.

@@ -3,18 +3,17 @@ mod sqlite_schema_rows;
 
 pub use sqlite_schema_rows::SqliteCatalog;
 pub(crate) use sqlite_schema_rows::{
-    alloc_sqlite_schema_cursor, emit_delete_sequence_backing_table_row,
+    SchemaEntryType, alloc_sqlite_schema_cursor, emit_delete_sequence_backing_table_row,
     emit_open_sqlite_schema_cursor, emit_schema_entry, open_sqlite_schema_for_write,
-    SchemaEntryType,
 };
 
+use crate::HashMap;
+use crate::LimboError;
 use crate::dialect::{
     AutomaticIndex, CatalogCmd, CmdContext, CreateSchema, CreateTable, CreateType,
     CreateVirtualTable, DropSchema, DropTable, DropType, TableText,
 };
 use crate::sync::Arc;
-use crate::HashMap;
-use crate::LimboError;
 
 use crate::ext::VTabImpl;
 use crate::function::{Deterministic, Func, ResultType, ReturnType};
@@ -22,37 +21,37 @@ use crate::namespace::is_reserved_object_name;
 use crate::namespace::{NamespaceId, NamespaceRef};
 
 use crate::schema::{
-    create_table, translate_ident_to_string_literal, type_registry_key, BTreeCharacteristics,
-    BTreeTable, ColDef, Column, Schema, SchemaObjectType, StructDef, Table, Type, TypeDef,
-    TypeDefKind, UnionDef, SQLITE_SEQUENCE_TABLE_NAME, TURSO_TYPES_TABLE_NAME,
+    BTreeCharacteristics, BTreeTable, ColDef, Column, SQLITE_SEQUENCE_TABLE_NAME, Schema,
+    SchemaObjectType, StructDef, TURSO_TYPES_TABLE_NAME, Table, Type, TypeDef, TypeDefKind,
+    UnionDef, create_table, translate_ident_to_string_literal, type_registry_key,
 };
 use crate::stats::STATS_TABLE;
 use crate::storage::pager::CreateBTreeFlags;
 use crate::translate::catalog::CatalogContext;
 use crate::translate::collate::CollationSeq;
-use crate::translate::emitter::{prepare_cdc_if_necessary, Resolver};
+use crate::translate::emitter::{Resolver, prepare_cdc_if_necessary};
 use crate::translate::expr::expr_type::{
-    base_value_type, decode_type, first_and_third_arguments, iif_values, query_column_type,
-    value_type, BuiltinType, ExprType,
+    BuiltinType, ExprType, base_value_type, decode_type, first_and_third_arguments, iif_values,
+    query_column_type, value_type,
 };
-use crate::translate::expr::{takes_input_of_type, walk_expr, WalkControl};
+use crate::translate::expr::{WalkControl, takes_input_of_type, walk_expr};
 use crate::translate::fkeys::{emit_fk_drop_child_table_check, emit_fk_drop_table_check};
-use crate::translate::plan::{compound_column_affinity, Plan, QueryDestination};
+use crate::translate::plan::{Plan, QueryDestination, compound_column_affinity};
 use crate::translate::planner::ROWID_STRS;
 use crate::translate::select::{emit_select_plan, prepare_select_plan};
 use crate::translate::{ProgramBuilder, ProgramBuilderOpts};
 use crate::types::Conversion;
 use crate::util::{
-    check_expr_references_column, column_declared_type, dequote, escape_sql_string_literal,
-    is_builtin_strict_type, normalize_ident, quote_identifier, walk_expr_with_subqueries,
-    walk_schema_expressions, SchemaExprOwner, PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX,
+    PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, SchemaExprOwner, check_expr_references_column,
+    column_declared_type, dequote, escape_sql_string_literal, is_builtin_strict_type,
+    normalize_ident, quote_identifier, walk_expr_with_subqueries, walk_schema_expressions,
 };
 use crate::vdbe::builder::CursorType;
 use crate::vdbe::insn::{
     to_u32, {CmpInsFlags, Cookie, InsertFlags, Insn, RegisterOrLiteral},
 };
-use crate::{bail_parse_error, turso_assert, turso_assert_eq, Result};
-use crate::{Connection, Value, MAIN_DB_ID};
+use crate::{Connection, MAIN_DB_ID, Value};
+use crate::{Result, bail_parse_error, turso_assert, turso_assert_eq};
 
 use crate::ast;
 use crate::ast::ColumnDefinition;
@@ -114,30 +113,36 @@ pub(crate) fn validate_check_expr(
                 if filter_over.over_clause.is_some() {
                     bail_parse_error!("misuse of window function {}()", name.as_str());
                 }
-                if let Some(func) = resolver.resolve_function(name.as_str(), args.len())? {
-                    if func.is_aggregate() {
-                        bail_parse_error!("misuse of aggregate function {}()", name.as_str());
+                match resolver.resolve_function(name.as_str(), args.len())? {
+                    Some(func) => {
+                        if func.is_aggregate() {
+                            bail_parse_error!("misuse of aggregate function {}()", name.as_str());
+                        }
+                        if matches!(func, Func::Window(..)) {
+                            bail_parse_error!("misuse of window function {}()", name.as_str());
+                        }
                     }
-                    if matches!(func, Func::Window(..)) {
-                        bail_parse_error!("misuse of window function {}()", name.as_str());
+                    _ => {
+                        bail_parse_error!("no such function: {}", name.as_str());
                     }
-                } else {
-                    bail_parse_error!("no such function: {}", name.as_str());
                 }
             }
             ast::Expr::FunctionCallStar { name, filter_over } => {
                 if filter_over.over_clause.is_some() {
                     bail_parse_error!("misuse of window function {}()", name.as_str());
                 }
-                if let Some(func) = resolver.resolve_function(name.as_str(), 0)? {
-                    if func.is_aggregate() {
-                        bail_parse_error!("misuse of aggregate function {}()", name.as_str());
+                match resolver.resolve_function(name.as_str(), 0)? {
+                    Some(func) => {
+                        if func.is_aggregate() {
+                            bail_parse_error!("misuse of aggregate function {}()", name.as_str());
+                        }
+                        if matches!(func, Func::Window(..)) {
+                            bail_parse_error!("misuse of window function {}()", name.as_str());
+                        }
                     }
-                    if matches!(func, Func::Window(..)) {
-                        bail_parse_error!("misuse of window function {}()", name.as_str());
+                    _ => {
+                        bail_parse_error!("no such function: {}", name.as_str());
                     }
-                } else {
-                    bail_parse_error!("no such function: {}", name.as_str());
                 }
             }
             ast::Expr::Variable(_) => {
@@ -318,7 +323,7 @@ fn resolve_check_expr_type(
         }
         ast::Expr::Collate(inner, _) => resolve_check_expr_type(inner, columns, resolver),
         ast::Expr::Cast { type_name, .. } => {
-            if let Some(ref tn) = type_name {
+            if let Some(tn) = type_name {
                 resolve_type_name(&dequote(&tn.name), resolver)
             } else {
                 bail_parse_error!(
@@ -407,27 +412,33 @@ fn resolve_check_expr_type(
         }
         ast::Expr::NotNull(_) | ast::Expr::IsNull(_) => Ok(CheckExprType::Integer),
         ast::Expr::FunctionCall { name, args, .. } => {
-            if let Some(func) = resolver.resolve_function(name.as_str(), args.len())? {
-                resolve_func_return_type(&func, name.as_str(), args, columns, resolver)
-            } else {
-                bail_parse_error!(
-                    "cannot determine return type of function {}() in CHECK constraint; \
+            match resolver.resolve_function(name.as_str(), args.len())? {
+                Some(func) => {
+                    resolve_func_return_type(&func, name.as_str(), args, columns, resolver)
+                }
+                _ => {
+                    bail_parse_error!(
+                        "cannot determine return type of function {}() in CHECK constraint; \
                      wrap with CAST to specify the type, e.g. CAST({}(...) AS INTEGER)",
-                    name.as_str(),
-                    name.as_str()
-                );
+                        name.as_str(),
+                        name.as_str()
+                    );
+                }
             }
         }
         ast::Expr::FunctionCallStar { name, .. } => {
-            if let Some(func) = resolver.resolve_function(name.as_str(), 0)? {
-                resolve_func_return_type(&func, name.as_str(), &[], columns, resolver)
-            } else {
-                bail_parse_error!(
-                    "cannot determine return type of function {}() in CHECK constraint; \
+            match resolver.resolve_function(name.as_str(), 0)? {
+                Some(func) => {
+                    resolve_func_return_type(&func, name.as_str(), &[], columns, resolver)
+                }
+                _ => {
+                    bail_parse_error!(
+                        "cannot determine return type of function {}() in CHECK constraint; \
                      wrap with CAST to specify the type, e.g. CAST({}(...) AS INTEGER)",
-                    name.as_str(),
-                    name.as_str()
-                );
+                        name.as_str(),
+                        name.as_str()
+                    );
+                }
             }
         }
         _ => {
@@ -2828,20 +2839,20 @@ pub fn translate_create_type(
 
     // Validate encode/coerce/decode expressions for safety (only for custom types)
     if let ast::CreateTypeBody::CustomType {
-        ref params,
-        ref encode,
-        ref coerce,
-        ref decode,
+        params,
+        encode,
+        coerce,
+        decode,
         ..
     } = body
     {
-        if let Some(ref encode) = encode {
+        if let Some(encode) = encode {
             validate_type_expr(encode, "ENCODE", &resolver.catalog)?;
         }
-        if let Some(ref coerce) = coerce {
+        if let Some(coerce) = coerce {
             validate_type_expr(coerce, "COERCE", &resolver.catalog)?;
         }
-        if let Some(ref decode) = decode {
+        if let Some(decode) = decode {
             validate_type_expr(decode, "DECODE", &resolver.catalog)?;
         }
         crate::schema::check_type_param_use(params, encode, decode)?;
@@ -2929,16 +2940,16 @@ fn build_create_type_sql(name: &str, body: &ast::CreateTypeBody) -> String {
                     quote_ident(base)
                 )
             };
-            if let Some(ref encode) = encode {
+            if let Some(encode) = encode {
                 sql.push_str(&format!(" ENCODE {encode}"));
             }
-            if let Some(ref coerce) = coerce {
+            if let Some(coerce) = coerce {
                 sql.push_str(&format!(" COERCE {coerce}"));
             }
-            if let Some(ref decode) = decode {
+            if let Some(decode) = decode {
                 sql.push_str(&format!(" DECODE {decode}"));
             }
-            if let Some(ref default) = default {
+            if let Some(default) = default {
                 sql.push_str(&format!(" DEFAULT {default}"));
             }
             for op in operators {

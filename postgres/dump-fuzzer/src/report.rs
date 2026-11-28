@@ -1,7 +1,7 @@
 use crate::summary::{Engine, Summary};
 use comfy_table::{
-    presets::{ASCII_FULL_CONDENSED, UTF8_FULL_CONDENSED},
     Attribute, Cell, CellAlignment, Color, ContentArrangement, Table,
+    presets::{ASCII_FULL_CONDENSED, UTF8_FULL_CONDENSED},
 };
 use std::{collections::BTreeSet, io::IsTerminal, path::Path};
 
@@ -242,9 +242,5 @@ fn number(value: u64) -> Cell {
 }
 
 fn styled(cell: Cell, color: Color, enabled: bool) -> Cell {
-    if enabled {
-        cell.fg(color)
-    } else {
-        cell
-    }
+    if enabled { cell.fg(color) } else { cell }
 }

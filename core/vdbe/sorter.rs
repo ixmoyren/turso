@@ -4,7 +4,7 @@ use crate::{turso_assert, turso_assert_eq};
 use branches::mark_unlikely;
 
 use crate::sync::RwLock;
-use crate::sync::{atomic, Arc};
+use crate::sync::{Arc, atomic};
 use bumpalo::Bump;
 use std::cmp::{Eq, Ord, Ordering, PartialEq, PartialOrd, Reverse};
 use std::ptr::NonNull;
@@ -13,16 +13,16 @@ use std::rc::Rc;
 use crate::alloc::vec;
 use crate::alloc::*;
 use crate::io::TempFile;
-use crate::types::{cmp_in_column, IOCompletions, ValueIterator};
+use crate::types::{IOCompletions, ValueIterator, cmp_in_column};
+use crate::{CompletionError, io_yield_one, return_if_io};
 use crate::{
+    Result,
     error::LimboError,
-    io::{start_in_group, Buffer, Completion, CompletionGroup, File, IO},
+    io::{Buffer, Completion, CompletionGroup, File, IO, start_in_group},
     storage::sqlite3_ondisk::{read_varint, varint_len, write_varint},
     translate::collate::CollationSeq,
     types::{IOResult, ImmutableRecord, KeyInfo, RecordBuf, ValueRef},
-    Result,
 };
-use crate::{io_yield_one, return_if_io, CompletionError};
 
 /// Bit position of the 3-bit class rank in a normalized key.
 const NORM_CLASS_SHIFT: u32 = 61;
@@ -1102,13 +1102,13 @@ enum SortedChunkIOState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::PlatformIO;
     use crate::translate::collate::CollationSeq;
     use crate::types::{ImmutableRecord, Value, ValueRef, ValueType};
     use crate::util::IOExt;
-    use crate::PlatformIO;
     use rand_chacha::{
-        rand_core::{Rng, SeedableRng},
         ChaCha8Rng,
+        rand_core::{Rng, SeedableRng},
     };
 
     fn get_seed() -> u64 {

@@ -3,13 +3,6 @@
 //! keeps a single `Database` per file, and the per-connection catalog of
 //! attached databases.
 
-use crate::ast;
-use crate::connection_hooks::{ConnectionContext, ConnectionHooks};
-use crate::namespace::NamespaceId;
-use crate::schema::load::{load_steps, SchemaInstall, SchemaLoader, StepsFor};
-use crate::security::roles::{RoleId, SessionRole};
-use crate::types::IOResultOr;
-use crate::util::IOExt;
 #[cfg(feature = "io_memory_yield")]
 use crate::MemoryYieldIO;
 #[cfg(all(feature = "fs", target_os = "linux", feature = "io_uring", not(miri)))]
@@ -21,8 +14,20 @@ use crate::UringIO;
     not(miri)
 ))]
 use crate::WindowsIOCP;
+use crate::ast;
+use crate::connection_hooks::{ConnectionContext, ConnectionHooks};
+use crate::namespace::NamespaceId;
+use crate::schema::load::{SchemaInstall, SchemaLoader, StepsFor, load_steps};
+use crate::security::roles::{RoleId, SessionRole};
+use crate::types::IOResultOr;
+use crate::util::IOExt;
 use crate::{
-    alloc, bail_corrupt_error,
+    AtomicSyncMode, AtomicTempStore, AtomicTransactionState, Buffer, BufferPool, CipherMode,
+    Completion, CompletionError, Connection, DatabaseStorage, Dialect, EncryptionKey, IO, IOResult,
+    InternalVirtualTable, LimboError, MemoryIO, MvStore, OpenFlags, PageCodec, PageCodecId,
+    PageRef, Pager, PlatformIO, Result, SymbolTable, SyncMode, SyscallIO, TempStore,
+    TransactionState, VirtualTable, Wal, WalAutoActions, WalFile, WalFileShared, alloc,
+    bail_corrupt_error,
     busy::BusyHandler,
     ext,
     incremental::view::TransactionChanges,
@@ -30,7 +35,7 @@ use crate::{
     progress::ProgressHandler,
     return_if_io,
     schema::{self, Schema},
-    stats::{refresh_analyze_stats, refresh_analyze_stats_nonblock, RefreshAnalyzeStatsState},
+    stats::{RefreshAnalyzeStatsState, refresh_analyze_stats, refresh_analyze_stats_nonblock},
     storage::{
         self,
         checksum::CHECKSUM_REQUIRED_RESERVED_BYTES,
@@ -43,21 +48,15 @@ use crate::{
         sqlite3_ondisk::{DatabaseHeader, PageSize, RawVersion, TextEncoding, Version},
     },
     sync::{
-        self,
+        self, Arc, LazyLock, Mutex, RwLock, Weak,
         atomic::{
-            AtomicBool, AtomicI32, AtomicI64, AtomicIsize, AtomicU32, AtomicU64, AtomicU8,
+            AtomicBool, AtomicI32, AtomicI64, AtomicIsize, AtomicU8, AtomicU32, AtomicU64,
             AtomicUsize, Ordering,
         },
-        Arc, LazyLock, Mutex, RwLock, Weak,
     },
     turso_assert, turso_assert_greater_than_or_equal,
     types::{self, IOCompletions},
     vdbe::metrics::ConnectionMetrics,
-    AtomicSyncMode, AtomicTempStore, AtomicTransactionState, Buffer, BufferPool, CipherMode,
-    Completion, CompletionError, Connection, DatabaseStorage, Dialect, EncryptionKey, IOResult,
-    InternalVirtualTable, LimboError, MemoryIO, MvStore, OpenFlags, PageCodec, PageCodecId,
-    PageRef, Pager, PlatformIO, Result, SymbolTable, SyncMode, SyscallIO, TempStore,
-    TransactionState, VirtualTable, Wal, WalAutoActions, WalFile, WalFileShared, IO,
 };
 use arc_swap::{ArcSwap, ArcSwapOption};
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -70,7 +69,7 @@ use std::{fmt, ops::Deref};
 use storage::database::DatabaseFile;
 #[cfg(host_shared_wal)]
 use storage::shared_wal_coordination::MappedSharedWalCoordination;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
 /// Configuration for database features
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -2699,7 +2698,7 @@ impl Database {
         context: &EncryptionContext,
     ) -> Result<()> {
         use storage::sqlite3_ondisk::{
-            parse_wal_frame_header, WAL_FRAME_HEADER_SIZE, WAL_HEADER_SIZE,
+            WAL_FRAME_HEADER_SIZE, WAL_HEADER_SIZE, parse_wal_frame_header,
         };
         let Some(file) = wal.runtime.file.as_ref() else {
             return Ok(());
@@ -3498,8 +3497,9 @@ impl Database {
 
         #[cfg(host_shared_wal)]
         let (coordination_open_mode, sanitized_backfill_proof_on_open) =
-            if let Some(authority) = self.shared_wal_coordination()? {
-                let mode = match authority.open_mode() {
+            match self.shared_wal_coordination()? {
+                Some(authority) => {
+                    let mode = match authority.open_mode() {
                 storage::shared_wal_coordination::SharedWalCoordinationOpenMode::Exclusive => {
                     SharedWalCoordinationOpenTelemetryMode::Exclusive
                 }
@@ -3507,9 +3507,9 @@ impl Database {
                     SharedWalCoordinationOpenTelemetryMode::MultiProcess
                 }
             };
-                (Some(mode), authority.sanitized_backfill_proof_on_open())
-            } else {
-                (None, false)
+                    (Some(mode), authority.sanitized_backfill_proof_on_open())
+                }
+                _ => (None, false),
             };
         #[cfg(not(host_shared_wal))]
         let (coordination_open_mode, sanitized_backfill_proof_on_open) = (None, false);
@@ -4060,7 +4060,7 @@ impl Database {
         }
     }
 
-    pub fn get_mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> {
+    pub fn get_mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> + use<> {
         self.mv_store.load()
     }
 
@@ -4240,14 +4240,13 @@ impl DatabaseCatalog {
 mod database_tests {
     use std::sync::Arc;
 
-    use super::{is_memory_like, Database, DatabaseKey, InitState, DATABASE_MANAGER};
+    use super::{DATABASE_MANAGER, Database, DatabaseKey, InitState, is_memory_like};
     use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::storage::encryption::EncryptionKey;
     use crate::storage::page_transform::{PageCodec, PageCodecContext, PageCodecId};
     use crate::{
-        storage::database::DatabaseFile, ConnectOpts, DatabaseOpts, DatabaseStorage,
-        EncryptionOpts, IOResult, OpenDbAsyncState, OpenFlags, OpenOptions, PlatformIO,
-        SessionRole, IO,
+        ConnectOpts, DatabaseOpts, DatabaseStorage, EncryptionOpts, IO, IOResult, OpenDbAsyncState,
+        OpenFlags, OpenOptions, PlatformIO, SessionRole, storage::database::DatabaseFile,
     };
 
     #[test]
@@ -4286,8 +4285,8 @@ mod database_tests {
             )
             .unwrap();
             assert!(!pager.is_authenticated());
-            assert!(db
-                .new_connection(
+            assert!(
+                db.new_connection(
                     crate::security::roles::RoleId::SUPERUSER,
                     false,
                     Arc::new(pager),
@@ -4295,14 +4294,15 @@ mod database_tests {
                     0,
                     super::ConnectionContext::default()
                 )
-                .is_err());
+                .is_err()
+            );
 
             let pager = db._init(key.as_ref(), None);
             assert_eq!(pager.is_ok(), accepted);
             if let Ok(pager) = pager {
                 assert!(pager.is_authenticated());
-                assert!(db
-                    .new_connection(
+                assert!(
+                    db.new_connection(
                         crate::security::roles::RoleId::SUPERUSER,
                         false,
                         Arc::new(pager),
@@ -4310,7 +4310,8 @@ mod database_tests {
                         0,
                         super::ConnectionContext::default()
                     )
-                    .is_ok());
+                    .is_ok()
+                );
             }
         }
     }
@@ -4400,9 +4401,10 @@ mod database_tests {
         .unwrap();
         assert_eq!(cold.pager_state.page_size(), None);
         assert_eq!(cold.buffer_pool.get_page().len(), 4096);
-        assert!(cold
-            ._init(Some(&EncryptionKey::new_256([2; 32])), None)
-            .is_err());
+        assert!(
+            cold._init(Some(&EncryptionKey::new_256([2; 32])), None)
+                .is_err()
+        );
         assert_eq!(cold.pager_state.page_size(), None);
         assert_eq!(cold.buffer_pool.get_page().len(), 4096);
         let pager = cold
@@ -4500,9 +4502,10 @@ mod database_tests {
             Ok(_) => panic!("encryption and an external page codec must not share a pager"),
             Err(err) => err,
         };
-        assert!(err
-            .to_string()
-            .contains("built-in encryption cannot be combined with an external page codec"));
+        assert!(
+            err.to_string()
+                .contains("built-in encryption cannot be combined with an external page codec")
+        );
     }
 
     #[cfg(feature = "fs")]

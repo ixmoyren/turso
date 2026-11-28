@@ -1,6 +1,6 @@
 use std::ops::Deref;
 
-use crate::{connection::Connection, statement::Statement, Result};
+use crate::{Result, connection::Connection, statement::Statement};
 
 /// Options for transaction behavior. See [BEGIN
 /// TRANSACTION](http://www.sqlite.org/lang_transaction.html) for details.

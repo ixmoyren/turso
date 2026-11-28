@@ -30,20 +30,20 @@ use comfy_table::{
     Attribute, Cell, CellAlignment, ContentArrangement, ContentLineStyle, LineStyle, Row, Table,
     TableStyle,
 };
-use config::{TableConfig, CONFIG_DIR};
+use config::{CONFIG_DIR, TableConfig};
 use helper::LimboHelper;
+use rustyline::Editor;
 use rustyline::error::ReadlineError;
 use rustyline::history::DefaultHistory;
-use rustyline::Editor;
 use std::io::{IsTerminal, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 use tracing_appender::non_blocking::WorkerGuard;
+use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
-use tracing_subscriber::EnvFilter;
 use turso_core::{OpenFlags, SessionRole, Value};
 use turso_pg::{Connection, Error, Statement};
 use turso_pg_scanner::{Scanner, Segment};

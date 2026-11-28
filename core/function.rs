@@ -7,8 +7,8 @@ use turso_ext::{
     ValueDestructor,
 };
 
-use crate::translate::collate::{CollationSeq, TextCollation};
 use crate::LimboError;
+use crate::translate::collate::{CollationSeq, TextCollation};
 
 pub type ContextCollationFunction = unsafe extern "C" fn(
     context: usize,

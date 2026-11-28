@@ -5,8 +5,8 @@ use crate::types::IOResultOr;
 
 use crate::mvcc::clock::LogicalClock;
 use crate::mvcc::database::{
-    create_seek_range, MVTableId, MvStore, MvccReadSnapshot, Row, RowID, RowKey, RowVersions,
-    SortableIndexKey,
+    MVTableId, MvStore, MvccReadSnapshot, Row, RowID, RowKey, RowVersions, SortableIndexKey,
+    create_seek_range,
 };
 #[cfg(any(test, injected_yields))]
 use crate::mvcc::yield_hooks::{ProvidesYieldContext, YieldContext, YieldPointMarker};
@@ -15,12 +15,12 @@ use crate::storage::btree::{BTreeCursor, BTreeKey, CursorTrait};
 use crate::sync::Arc;
 use crate::translate::plan::IterationDirection;
 use crate::types::{
-    compare_immutable, IOCompletions, IOResult, ImmutableRecord, IndexInfo, SeekKey, SeekOp,
-    SeekResult, Value, ValueRef,
+    IOCompletions, IOResult, ImmutableRecord, IndexInfo, SeekKey, SeekOp, SeekResult, Value,
+    ValueRef, compare_immutable,
 };
-use crate::vdbe::metrics::{cursor_work, new_cursor_work_handle, CursorWorkHandle, CursorWorkRef};
 use crate::vdbe::Register;
-use crate::{return_if_io, Completion, Connection, LimboError, Pager, Result};
+use crate::vdbe::metrics::{CursorWorkHandle, CursorWorkRef, cursor_work, new_cursor_work_handle};
+use crate::{Completion, Connection, LimboError, Pager, Result, return_if_io};
 use std::any::Any;
 use std::fmt::Debug;
 use std::ops::Bound;
@@ -381,10 +381,10 @@ pub(crate) type MvccIterator<'l, T, A = TursoAllocator> =
 /// - For index iterators: The `MvStore.index_rows` SkipMap is held in an `Arc<MvStore>`
 ///   that outlives the cursor.
 macro_rules! static_iterator_hack {
-    ($iter:expr, $key_type:ty) => {
+    ($iter:expr_2021, $key_type:ty) => {
         static_iterator_hack!($iter, $key_type, crate::alloc::TursoAllocator)
     };
-    ($iter:expr, $key_type:ty, $alloc:ty) => {
+    ($iter:expr_2021, $key_type:ty, $alloc:ty) => {
         // SAFETY: See macro documentation above.
         unsafe {
             std::mem::transmute::<

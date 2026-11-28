@@ -7,13 +7,13 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::num::NonZeroUsize;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-use turso_ext::{
-    register_extension, scalar, Connection, ConstraintInfo, ConstraintOp, ConstraintUsage,
-    ExtResult, IndexInfo, OrderByInfo, ResultCode, ScalarDerive, ScalarFunc, StepResult,
-    VTabCursor, VTabKind, VTabModule, VTabModuleDerive, VTable, Value,
-};
 #[cfg(not(target_family = "wasm"))]
 use turso_ext::{BufferRef, Callback, VfsDerive, VfsExtension, VfsFile};
+use turso_ext::{
+    Connection, ConstraintInfo, ConstraintOp, ConstraintUsage, ExtResult, IndexInfo, OrderByInfo,
+    ResultCode, ScalarDerive, ScalarFunc, StepResult, VTabCursor, VTabKind, VTabModule,
+    VTabModuleDerive, VTable, Value, register_extension, scalar,
+};
 
 register_extension! {
     vtabs: { KVStoreVTabModule, TableStatsVtabModule },
@@ -128,7 +128,7 @@ impl VTabCursor for KVStoreCursor {
         if self.index.is_some_and(|c| c >= self.rows.len()) {
             return Err("cursor out of range".into());
         }
-        if let Some((_, ref comment, ref key, ref val)) = self.rows.get(self.index.unwrap_or(0)) {
+        if let Some((_, comment, key, val)) = self.rows.get(self.index.unwrap_or(0)) {
             match idx {
                 0 => Ok(Value::from_text(comment.clone())),
                 1 => Ok(Value::from_text(key.clone())), // key

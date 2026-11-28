@@ -1,18 +1,18 @@
-use turso_core::security::roles::SessionRole;
-use turso_core::storage::sqlite3_ondisk;
-use turso_core::sync::Arc;
 use turso_core::CheckpointMode;
 use turso_core::CheckpointResult;
 use turso_core::ConnectOpts;
 use turso_core::Connection;
 use turso_core::Database;
+use turso_core::IO;
 use turso_core::IOExt;
 use turso_core::IOResult;
 use turso_core::LimboError;
 use turso_core::PlatformIO;
 use turso_core::SyncMode;
 use turso_core::WalAutoActions;
-use turso_core::IO;
+use turso_core::security::roles::SessionRole;
+use turso_core::storage::sqlite3_ondisk;
+use turso_core::sync::Arc;
 use turso_sqlite::SqliteDialect;
 
 /// Returns an IO backend that supports shared WAL coordination on the host.

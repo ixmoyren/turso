@@ -7,67 +7,70 @@ use crate::dialect::{DependentObject, ScalarFuncContext, StatementTimes};
 use crate::error::SQLITE_CONSTRAINT_UNIQUE;
 use crate::function::{AccumulatorFunc, AlterTableFunc, WindowFunc};
 use crate::io::TempFile;
+use crate::mvcc::MvccClock;
 use crate::mvcc::cursor::{MvccCursorType, NextRowidResult};
 use crate::mvcc::database::{
     BootstrapState, CheckpointReadLockState, CheckpointStateMachine, TxID,
 };
-use crate::mvcc::MvccClock;
-use crate::namespace::{mangle_name, NamespaceId, NamespaceRef};
+use crate::namespace::{NamespaceId, NamespaceRef, mangle_name};
 use crate::numeric::Numeric;
 use crate::schema::alter_table::{
-    rename_identifiers, rewrite_check_expr_table_refs,
+    RewrittenView, rename_identifiers, rewrite_check_expr_table_refs,
     rewrite_column_level_fk_parent_columns_if_needed, rewrite_column_references_if_needed,
     rewrite_fk_parent_cols_if_self_ref, rewrite_fk_parent_table_if_needed,
     rewrite_inline_col_fk_target_if_needed, rewrite_select_namespace_table_refs,
     rewrite_select_table_refs, rewrite_trigger_cmd_table_refs, rewrite_view_sql_for_column_rename,
-    RewrittenView,
 };
 use crate::schema::{
-    render_gencol_expr_sql_with_new_names, ForeignKey, Schema, Table, EXPR_INDEX_SENTINEL,
-    SCHEMA_TABLE_NAME,
+    EXPR_INDEX_SENTINEL, ForeignKey, SCHEMA_TABLE_NAME, Schema, Table,
+    render_gencol_expr_sql_with_new_names,
 };
 use crate::security::permission::{Action, Object, PermissionDenied};
 use crate::state_machine::StateMachine;
 use crate::storage::btree::{
-    integrity_check, CursorStep, CursorTrait, IntegrityCheckError, IntegrityCheckState, KeptRead,
-    PageCategory,
+    CursorStep, CursorTrait, IntegrityCheckError, IntegrityCheckState, KeptRead, PageCategory,
+    integrity_check,
 };
 use crate::storage::database::DatabaseFile;
 use crate::storage::encryption::CipherMode;
 use crate::storage::journal_mode;
 use crate::storage::page_cache::PageCache;
 use crate::storage::pager::{
-    default_page1, CreateBTreeFlags, PageRef, SavepointResult, SharedPagerState,
+    CreateBTreeFlags, PageRef, SavepointResult, SharedPagerState, default_page1,
 };
 use crate::storage::sqlite3_ondisk::{DatabaseHeader, PageSize, RawVersion};
 use crate::translate::collate::CollationSeq;
 use crate::types::IOResultOr;
 use crate::types::{
-    compare_immutable, compare_record, AsValueRef, Extendable, IOCompletions, IOResult,
-    ImmutableRecord, IndexInfo, SeekResult, Text, ValueIterator,
+    AsValueRef, Extendable, IOCompletions, IOResult, ImmutableRecord, IndexInfo, SeekResult, Text,
+    ValueIterator, compare_immutable, compare_record,
 };
 use crate::types::{StorageClass, StrictType};
 use crate::util::{escape_sql_string_literal, normalize_ident, trim_ascii_whitespace};
+use crate::vdbe::ValueIteratorExt;
 use crate::vdbe::affinity::{
-    apply_numeric_affinity, real_to_i64, try_for_float, Affinity, NumericParseResult, ParsedNumber,
+    Affinity, NumericParseResult, ParsedNumber, apply_numeric_affinity, real_to_i64, try_for_float,
 };
 use crate::vdbe::hash_table::{
-    HashEntry, HashInsertResult, HashTable, HashTableConfig, PendingHashInsert, DEFAULT_MEM_BUDGET,
+    DEFAULT_MEM_BUDGET, HashEntry, HashInsertResult, HashTable, HashTableConfig, PendingHashInsert,
 };
 use crate::vdbe::insn::{AlterColumnData, ConstraintInfo, InsertFlags};
 use crate::vdbe::metrics::{HashJoinMetrics, StatementMetrics};
 use crate::vdbe::vacuum::VacuumInPlaceOpContext;
 use crate::vdbe::value::ComparisonOp;
-use crate::vdbe::ValueIteratorExt;
 use crate::vdbe::{
-    decode_serial_type_into_register, registers_to_ref_values, DeferredSeekState, EndStatement,
-    OpHashBuildState, OpHashProbeState, StepResult, TxnCleanup, VacuumOpState, WriteBaseline,
+    DeferredSeekState, EndStatement, OpHashBuildState, OpHashProbeState, StepResult, TxnCleanup,
+    VacuumOpState, WriteBaseline, decode_serial_type_into_register, registers_to_ref_values,
 };
 use crate::vector::{
-    vector1bit, vector32, vector32_sparse, vector64, vector8, vector_concat, vector_distance_cos,
-    vector_distance_dot, vector_distance_jaccard, vector_distance_l2, vector_extract, vector_slice,
+    vector_concat, vector_distance_cos, vector_distance_dot, vector_distance_jaccard,
+    vector_distance_l2, vector_extract, vector_slice, vector1bit, vector8, vector32,
+    vector32_sparse, vector64,
 };
 use crate::{
+    CaptureDataChangesInfo, CdcVersion, CheckpointMode, Clock, Completion, ConnectOpts, Connection,
+    Database, DatabaseStorage, IOExt, MAIN_DB_ID, MonotonicInstant, MvCursor, NonNan, OpenFlags,
+    QueryMode, Statement, TransactionState, ValueRef, WalAutoActions, WallClockInstant,
     connection::Row,
     get_cursor, info, is_attached_db,
     storage::wal::CheckpointResult,
@@ -78,9 +81,6 @@ use crate::{
         builder::CursorType,
         insn::{IdxInsertFlags, Insn, SavepointOp},
     },
-    CaptureDataChangesInfo, CdcVersion, CheckpointMode, Clock, Completion, ConnectOpts, Connection,
-    Database, DatabaseStorage, IOExt, MonotonicInstant, MvCursor, NonNan, OpenFlags, QueryMode,
-    Statement, TransactionState, ValueRef, WalAutoActions, WallClockInstant, MAIN_DB_ID,
 };
 use crate::{
     error::{
@@ -99,7 +99,7 @@ use std::str::FromStr;
 use std::{
     cell::Cell,
     num::NonZero,
-    sync::{atomic::Ordering, Arc},
+    sync::{Arc, atomic::Ordering},
 };
 use turso_macros::turso_debug_assert;
 
@@ -147,6 +147,7 @@ impl OpenedBTree {
 }
 
 use super::{
+    CommitState,
     array::{
         array_values_from_blob, compute_array_length, exec_array_slice, make_array_from_registers,
         parse_text_array, serialize_array_from_blob, values_to_record_blob,
@@ -155,28 +156,28 @@ use super::{
         AddSequenceData, AggStepData, ArrayEncodeData, ArrayEncodeTarget, ClearBtreeCount, Cookie,
         IntegrityCkData, IvmSumKind, RegisterOrLiteral, SorterOpenData,
     },
-    CommitState,
 };
 use crate::ast::{self, ForeignKeyClause, Name, QualifiedName, ResolveType};
 use crate::sync::RwLock;
 
 use super::sorter::Sorter;
 use crate::vdbe::vacuum::{
-    capture_custom_types, mirror_symbols, reject_unsupported_vacuum_auto_vacuum_mode,
-    vacuum_target_build_step, vacuum_target_opts_from_source, VacuumDbHeaderMeta,
-    VacuumTargetBuildConfig, VacuumTargetBuildContext,
+    VacuumDbHeaderMeta, VacuumTargetBuildConfig, VacuumTargetBuildContext, capture_custom_types,
+    mirror_symbols, reject_unsupported_vacuum_auto_vacuum_mode, vacuum_target_build_step,
+    vacuum_target_opts_from_source,
 };
 
 #[cfg(feature = "json")]
 use crate::{
-    function::JsonFunc, json, json::append_dbtype_as_jsonb, json::ensure_blob_arg_is_jsonb,
-    json::get_json, json::is_json_valid, json::json_array, json::json_array_length,
-    json::json_arrow_extract, json::json_arrow_shift_extract, json::json_error_position,
-    json::json_extract, json::json_from_raw_bytes_agg, json::json_insert, json::json_object,
-    json::json_patch, json::json_quote, json::json_remove, json::json_replace, json::json_set,
-    json::json_type, json::jsonb, json::jsonb_array, json::jsonb_extract, json::jsonb_insert,
-    json::jsonb_object, json::jsonb_patch, json::jsonb_remove, json::jsonb_replace,
-    json::jsonb_set, json::raw_jsonb_element_len, json::Conv, vdbe::value::sqlite_text_prefix,
+    function::JsonFunc, json, json::Conv, json::append_dbtype_as_jsonb,
+    json::ensure_blob_arg_is_jsonb, json::get_json, json::is_json_valid, json::json_array,
+    json::json_array_length, json::json_arrow_extract, json::json_arrow_shift_extract,
+    json::json_error_position, json::json_extract, json::json_from_raw_bytes_agg,
+    json::json_insert, json::json_object, json::json_patch, json::json_quote, json::json_remove,
+    json::json_replace, json::json_set, json::json_type, json::jsonb, json::jsonb_array,
+    json::jsonb_extract, json::jsonb_insert, json::jsonb_object, json::jsonb_patch,
+    json::jsonb_remove, json::jsonb_replace, json::jsonb_set, json::raw_jsonb_element_len,
+    vdbe::value::sqlite_text_prefix,
 };
 
 use super::{Program, ProgramState, Register};
@@ -186,8 +187,8 @@ use crate::connection::resolve_ext_path;
 use crate::security::roles::SessionRole;
 use crate::vdbe::builder::CursorTypeExt;
 use crate::{
-    bail_constraint_error, must_be_btree_cursor, ConstraintKind, ConstraintViolation, MvStore,
-    Pager, Result,
+    ConstraintKind, ConstraintViolation, MvStore, Pager, Result, bail_constraint_error,
+    must_be_btree_cursor,
 };
 
 type MvccCheckpointStateMachine = CheckpointStateMachine<MvccClock, DynAllocator>;
@@ -195,7 +196,7 @@ type MvccCheckpointStateMachine = CheckpointStateMachine<MvccClock, DynAllocator
 /// Macro to destructure an Insn enum variant, only to be used when it
 /// is *impossible* to be another variant.
 macro_rules! load_insn {
-    ($variant:ident { $($field:tt $(: $binding:pat)?),* $(,)? }, $insn:expr) => {
+    ($variant:ident { $($field:tt $(: $binding:pat)?),* $(,)? }, $insn:expr_2021) => {
         #[cfg(debug_assertions)]
         let Insn::$variant { $($field $(: $binding)?),* } = $insn else {
             panic!("Expected Insn::{}, got {:?}", stringify!($variant), $insn);
@@ -209,7 +210,7 @@ macro_rules! load_insn {
 }
 
 macro_rules! return_if_io {
-    ($state:expr, $expr:expr) => {
+    ($state:expr_2021, $expr:expr_2021) => {
         match $expr {
             Ok(IOResult::Done(v)) => v,
             Ok(IOResult::IO(io)) => return Ok($state.suspend_on_io(io)),
@@ -983,7 +984,7 @@ pub fn op_not_null(
 }
 
 macro_rules! comparison_opcode {
-    ($name:ident, $variant:ident, $op:expr, $jumps:expr) => {
+    ($name:ident, $variant:ident, $op:expr_2021, $jumps:expr_2021) => {
         #[inline(always)]
         pub fn $name(
             _program: &Program,
@@ -1088,7 +1089,7 @@ fn op_comparison_slow(
     let rhs_value = state.registers[rhs].get_value();
 
     macro_rules! take_jump_if {
-        ($should_take_jump:expr) => {
+        ($should_take_jump:expr_2021) => {
             if $should_take_jump {
                 state.pc = target_pc;
             } else {
@@ -2914,7 +2915,7 @@ fn convert_array_elements(
             (0, _) => {
                 return Err(LimboError::InternalError(format!(
                     "array for {target} has no dimensions"
-                )))
+                )));
             }
             (_, Value::Null) => Value::Null,
             (2.., Value::Blob(sub_array)) => {
@@ -4609,21 +4610,22 @@ fn open_connection_named_savepoints_for_db(
             return Ok(IOResult::Done(()));
         }
 
-        if let Some(mv_store) = conn.mv_store_for_db(db) {
-            let Some(tx_id) = conn.get_mv_tx_id_for_db(db) else {
-                return Ok(IOResult::Done(()));
-            };
-            for frame in frames {
-                mv_store.begin_named_savepoint(
-                    tx_id,
-                    frame.name.clone(),
-                    frame.starts_transaction,
-                    frame.deferred_fk_violations,
-                );
+        match conn.mv_store_for_db(db) {
+            Some(mv_store) => {
+                let Some(tx_id) = conn.get_mv_tx_id_for_db(db) else {
+                    return Ok(IOResult::Done(()));
+                };
+                for frame in frames {
+                    mv_store.begin_named_savepoint(
+                        tx_id,
+                        frame.name.clone(),
+                        frame.starts_transaction,
+                        frame.deferred_fk_violations,
+                    );
+                }
+                Ok(IOResult::Done(()))
             }
-            Ok(IOResult::Done(()))
-        } else {
-            open_named_savepoint_frames_on_wal_pager(pager, frames)
+            _ => open_named_savepoint_frames_on_wal_pager(pager, frames),
         }
     })
 }
@@ -6180,13 +6182,13 @@ pub fn op_program(
                 // When we have triggers or fk-actions with multi-row inserts, we can re-use
                 // cached statements by storing them key'd by the state.pc if we are in a loop
                 let pc_key = state.pc as usize;
-                let mut statement =
-                    if let Some(mut cached) = state.subprogram_stmt_cache.remove(&pc_key) {
+                let mut statement = match state.subprogram_stmt_cache.remove(&pc_key) {
+                    Some(mut cached) => {
                         cached.reset_for_subprogram_reuse();
                         cached
-                    } else {
-                        new_subprogram_statement(&subprogram, connection, pager)?
-                    };
+                    }
+                    _ => new_subprogram_statement(&subprogram, connection, pager)?,
+                };
                 statement.set_subprogram_depth(state.subprogram_depth + 1);
 
                 // Check if this is a trigger subprogram - if so, track execution
@@ -7101,7 +7103,7 @@ pub fn seek_internal(
                                     .expect("op_seek: cursor should be allocated")
                                     .as_btree_mut();
                                 let record = match &registers[*record_reg] {
-                                    Register::Record(ref record) => record,
+                                    Register::Record(record) => record,
                                     _ => unreachable!(
                                         "op_seek: record_reg should be a Record register when OpSeekKey::IndexKeyFromRegister is used"
                                     ),
@@ -7797,8 +7799,16 @@ fn update_agg_payload(
             // payload[1] is Float (r_err), payload[2] is Integer (approx),
             // payload[3] is Integer (ovrfl), payload[4] is Integer (count),
             // payload[5] and payload[6] are Integer (pos_inf, neg_inf)
-            let [acc, r_err_val, approx_val, ovrfl_val, count_val, pos_inf, neg_inf, ..] =
-                payload.as_mut_slice()
+            let [
+                acc,
+                r_err_val,
+                approx_val,
+                ovrfl_val,
+                count_val,
+                pos_inf,
+                neg_inf,
+                ..,
+            ] = payload.as_mut_slice()
             else {
                 return Err(LimboError::InternalError(
                     "Sum/Total: payload too short".to_string(),
@@ -7928,8 +7938,13 @@ fn update_agg_payload(
             if matches!(arg, Value::Null) {
                 return Ok(());
             }
-            let [acc, count_slot, first_separator_len_slot, separator_lengths_slot, ..] =
-                payload.as_mut_slice()
+            let [
+                acc,
+                count_slot,
+                first_separator_len_slot,
+                separator_lengths_slot,
+                ..,
+            ] = payload.as_mut_slice()
             else {
                 unreachable!("GroupConcat payload is initialized with four slots");
             };
@@ -9377,7 +9392,16 @@ fn inverse_agg_payload(
             if matches!(parsed, NumericArg::Null) {
                 return Ok(());
             }
-            let [acc, r_err_val, approx_val, ovrfl_val, count_val, pos_inf, neg_inf, ..] = payload
+            let [
+                acc,
+                r_err_val,
+                approx_val,
+                ovrfl_val,
+                count_val,
+                pos_inf,
+                neg_inf,
+                ..,
+            ] = payload
             else {
                 unreachable!(
                     "Sum/Total payload has acc/r_err/approx/ovrfl/count/pos_inf/neg_inf per init_agg_payload"
@@ -9474,7 +9498,13 @@ fn inverse_agg_payload(
             if matches!(arg, Value::Null) {
                 return Ok(());
             }
-            let [acc, count_slot, first_separator_len_slot, separator_lengths_slot, ..] = payload
+            let [
+                acc,
+                count_slot,
+                first_separator_len_slot,
+                separator_lengths_slot,
+                ..,
+            ] = payload
             else {
                 unreachable!("GroupConcat payload is initialized with four slots");
             };
@@ -9657,7 +9687,14 @@ pub fn op_agg_step(
                         match (arg, payload.as_mut_slice()) {
                             (
                                 Numeric::Integer(arg),
-                                [Value::Numeric(Numeric::Integer(acc)), _, Value::Numeric(Numeric::Integer(0)), _, Value::Numeric(Numeric::Integer(count)), ..],
+                                [
+                                    Value::Numeric(Numeric::Integer(acc)),
+                                    _,
+                                    Value::Numeric(Numeric::Integer(0)),
+                                    _,
+                                    Value::Numeric(Numeric::Integer(count)),
+                                    ..,
+                                ],
                             ) => {
                                 if let (Some(sum), Some(rows)) =
                                     (acc.checked_add(arg), count.checked_add(1))
@@ -9670,7 +9707,14 @@ pub fn op_agg_step(
                             }
                             (
                                 Numeric::Float(arg),
-                                [Value::Numeric(Numeric::Float(acc)), Value::Numeric(Numeric::Float(r_err)), Value::Numeric(Numeric::Integer(1)), Value::Numeric(Numeric::Integer(ovrfl)), Value::Numeric(Numeric::Integer(count)), ..],
+                                [
+                                    Value::Numeric(Numeric::Float(acc)),
+                                    Value::Numeric(Numeric::Float(r_err)),
+                                    Value::Numeric(Numeric::Integer(1)),
+                                    Value::Numeric(Numeric::Integer(ovrfl)),
+                                    Value::Numeric(Numeric::Integer(count)),
+                                    ..,
+                                ],
                             ) => {
                                 if let (Some((sum, err)), Some(rows)) = (
                                     kbn_step_finite(*acc, *r_err, f64::from(arg)),
@@ -9686,7 +9730,14 @@ pub fn op_agg_step(
                             }
                             (
                                 Numeric::Integer(arg),
-                                [Value::Numeric(Numeric::Float(acc)), Value::Numeric(Numeric::Float(r_err)), _, _, Value::Numeric(Numeric::Integer(count)), ..],
+                                [
+                                    Value::Numeric(Numeric::Float(acc)),
+                                    Value::Numeric(Numeric::Float(r_err)),
+                                    _,
+                                    _,
+                                    Value::Numeric(Numeric::Integer(count)),
+                                    ..,
+                                ],
                             ) if arg.unsigned_abs() < KBN_EXACT_INTEGER_LIMIT => {
                                 if let (Some((sum, err)), Some(rows)) = (
                                     kbn_step_finite(*acc, *r_err, arg as f64),
@@ -9716,8 +9767,12 @@ pub fn op_agg_step(
                     if let (Some(arg), Register::Aggregate(AggContext::Builtin(payload))) =
                         (arg, &mut state.registers[data.acc_reg])
                     {
-                        if let [Value::Numeric(Numeric::Float(acc)), Value::Numeric(Numeric::Float(r_err)), Value::Numeric(Numeric::Integer(count)), ..] =
-                            payload.as_mut_slice()
+                        if let [
+                            Value::Numeric(Numeric::Float(acc)),
+                            Value::Numeric(Numeric::Float(r_err)),
+                            Value::Numeric(Numeric::Integer(count)),
+                            ..,
+                        ] = payload.as_mut_slice()
                         {
                             if let (Some((sum, err)), Some(rows)) =
                                 (kbn_step_finite(*acc, *r_err, arg), count.checked_add(1))
@@ -9781,8 +9836,12 @@ fn op_agg_step_min_max(
     connection: &Connection,
     is_max: bool,
 ) -> InsnResult {
-    if let Ok([Register::Value(arg), Register::Aggregate(AggContext::Builtin(payload))]) =
-        state.registers.get_disjoint_mut([data.col, data.acc_reg])
+    if let Ok(
+        [
+            Register::Value(arg),
+            Register::Aggregate(AggContext::Builtin(payload)),
+        ],
+    ) = state.registers.get_disjoint_mut([data.col, data.acc_reg])
     {
         if let Some(best) = payload.first_mut() {
             let keeps_best = step_min_max(is_max, arg, best, data.collation)?;
@@ -9830,11 +9889,7 @@ fn step_min_max(
     }
     let better = matches!(best, Value::Null) || {
         let order = collation.compare(arg.as_ref(), best.as_ref());
-        if is_max {
-            order.is_gt()
-        } else {
-            order.is_lt()
-        }
+        if is_max { order.is_gt() } else { order.is_lt() }
     };
     if better {
         best.try_clone_from(arg)?;
@@ -11649,10 +11704,7 @@ pub fn op_function(
                                                     column_def.col_name.as_str(),
                                                 );
                                             }
-                                            ast::TableConstraint::Check {
-                                                ref mut expr,
-                                                ref mut source,
-                                            } => {
+                                            ast::TableConstraint::Check { expr, source } => {
                                                 rename_identifiers(
                                                     expr,
                                                     &rename_from,
@@ -13048,7 +13100,7 @@ pub fn op_idx_insert(
     }
 
     let record_to_insert = match &state.registers[record_reg] {
-        Register::Record(ref r) => r,
+        Register::Record(r) => r,
         o => {
             return Err(LimboError::InternalError(format!("expected record, got {o:?}")).into());
         }
@@ -14201,7 +14253,7 @@ pub fn op_destroy(
                 *state.active_op_state.destroy() =
                     OpDestroyState::DestroyBtree(Arc::new(RwLock::new(cursor)));
             }
-            OpDestroyState::DestroyBtree(ref mut cursor) => {
+            OpDestroyState::DestroyBtree(cursor) => {
                 let destroyed = cursor.write().btree_destroy();
                 let maybe_former_root_page = return_if_io!(state, destroyed);
                 state.registers[*former_root_reg]
@@ -16222,11 +16274,7 @@ pub fn op_is_true(
         // For non-NULL, optionally invert the boolean result
         Some(is_truthy) => {
             let result = if is_truthy { 1 } else { 0 };
-            if *invert {
-                1 - result
-            } else {
-                result
-            }
+            if *invert { 1 - result } else { result }
         }
     };
     state.registers[*dest].set_int(final_result);
@@ -17217,7 +17265,7 @@ pub fn op_rename_table(
             {
                 continue;
             }
-            if let Table::BTree(ref mut child_btree_arc) = Arc::make_mut(t_arc) {
+            if let Table::BTree(child_btree_arc) = Arc::make_mut(t_arc) {
                 let child_btree = Arc::make_mut(child_btree_arc);
                 for fk_arc in &mut child_btree.foreign_keys {
                     if references_renamed_table(fk_arc) {
@@ -17807,7 +17855,7 @@ pub fn op_alter_column(
             .expect("table being ALTERed should be in schema");
         let table = Arc::make_mut(table_arc);
 
-        let Table::BTree(ref mut btree_arc) = table else {
+        let Table::BTree(btree_arc) = table else {
             panic!("only btree tables can be altered");
         };
         let btree = Arc::make_mut(btree_arc);
@@ -17951,7 +17999,7 @@ pub fn op_alter_column(
             {
                 continue;
             }
-            if let Table::BTree(ref mut child_btree_arc) = Arc::make_mut(t_arc) {
+            if let Table::BTree(child_btree_arc) = Arc::make_mut(t_arc) {
                 let child_btree = Arc::make_mut(child_btree_arc);
                 for fk_arc in &mut child_btree.foreign_keys {
                     if !references_altered_table(fk_arc) {
@@ -20037,13 +20085,15 @@ fn op_vacuum_into_inner(
                 let source_pager = connection.get_pager_from_database_index(&source_db_id)?;
                 let source_auto_vacuum_mode = source_pager.get_auto_vacuum_mode();
                 reject_unsupported_vacuum_auto_vacuum_mode(source_auto_vacuum_mode)?;
-                let header_meta = if let Some(mv_store) = connection.mv_store_for_db(source_db_id) {
-                    let tx_id = connection.get_mv_tx_id_for_db(source_db_id);
-                    mv_store.with_header(VacuumDbHeaderMeta::from_source_header, tx_id.as_ref())?
-                } else {
-                    source_pager.io.block(|| {
+                let header_meta = match connection.mv_store_for_db(source_db_id) {
+                    Some(mv_store) => {
+                        let tx_id = connection.get_mv_tx_id_for_db(source_db_id);
+                        mv_store
+                            .with_header(VacuumDbHeaderMeta::from_source_header, tx_id.as_ref())?
+                    }
+                    _ => source_pager.io.block(|| {
                         source_pager.with_header(VacuumDbHeaderMeta::from_source_header)
-                    })?
+                    })?,
                 };
 
                 let reserved_space: u8 = if !is_attached_db(source_db_id) {
@@ -20325,7 +20375,7 @@ mod tests {
     use crate::translate::collate::CollationSeq;
     use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts};
     use crate::vdbe::{BranchOffset, PrepareContext};
-    use crate::{MemoryIO, IO};
+    use crate::{IO, MemoryIO};
 
     /// A weighted step must leave the same exact total as the weighted sum
     /// computed in 128-bit arithmetic, including when the i64 part wraps.

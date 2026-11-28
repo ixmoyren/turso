@@ -18,30 +18,30 @@ use crate::dialect::{
 use crate::translate::collate::CollationSeq;
 use std::sync::Arc;
 
+use crate::Connection;
+use crate::Result;
 use crate::ast;
 use crate::bail_parse_error;
-use crate::namespace::{NamespaceId, NamespaceRef, MANGLED_NAME_PREFIX};
+use crate::namespace::{MANGLED_NAME_PREFIX, NamespaceId, NamespaceRef};
 use crate::schema::{
-    BTreeTable, Sequence, AUTOINCREMENT_SEQ_PREFIX, SEQ_BACKING_TABLE_PREFIX,
-    SQLITE_SEQUENCE_TABLE_NAME,
+    AUTOINCREMENT_SEQ_PREFIX, BTreeTable, SEQ_BACKING_TABLE_PREFIX, SQLITE_SEQUENCE_TABLE_NAME,
+    Sequence,
 };
 use crate::storage::pager::CreateBTreeFlags;
 use crate::translate::emitter::Resolver;
 use crate::translate::expr::functions::{names_mangled_sequence, qualify_sequence_argument};
-use crate::translate::expr::{walk_expr_mut, WalkControl};
+use crate::translate::expr::{WalkControl, walk_expr_mut};
 use crate::translate::schema;
 use crate::translate::schema::{
-    emit_delete_sequence_backing_table_row, emit_schema_entry, open_sqlite_schema_for_write,
-    SchemaEntryType,
+    SchemaEntryType, emit_delete_sequence_backing_table_row, emit_schema_entry,
+    open_sqlite_schema_for_write,
 };
 use crate::translate::trigger_exec::rewrite_select_expressions;
 use crate::util::{escape_sql_string_literal, normalize_ident};
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
 use crate::vdbe::insn::{
-    to_u32, AddSequenceData, CmpInsFlags, Cookie, InsertFlags, Insn, RegisterOrLiteral,
+    AddSequenceData, CmpInsFlags, Cookie, InsertFlags, Insn, RegisterOrLiteral, to_u32,
 };
-use crate::Connection;
-use crate::Result;
 
 pub fn sequence_backing_table_name(seq_name: &str) -> String {
     String::from(SEQ_BACKING_TABLE_PREFIX) + seq_name

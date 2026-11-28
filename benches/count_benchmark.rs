@@ -13,9 +13,9 @@
 //! Run:  cargo bench -p turso_core --bench count_benchmark
 
 #[cfg(feature = "codspeed")]
-use codspeed_criterion_compat::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use codspeed_criterion_compat::{BenchmarkId, Criterion, criterion_group, criterion_main};
 #[cfg(not(feature = "codspeed"))]
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 use std::hint::black_box;
 use std::sync::Arc;

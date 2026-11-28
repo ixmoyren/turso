@@ -28,16 +28,15 @@ use turso_core::alloc::TryClone;
 use turso_core::ast;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::{
-    is_user_relation_name, BTreeTable, RelationKind, Schema, UniqueSet, SQLITE_SEQUENCE_TABLE_NAME,
+    BTreeTable, RelationKind, SQLITE_SEQUENCE_TABLE_NAME, Schema, UniqueSet, is_user_relation_name,
 };
 use turso_core::security::permission::{Action, Object, PermissionDenied};
 use turso_core::security::roles::RoleId;
 use turso_core::{
-    emit_sqlite_sequence_row_read, emit_sqlite_sequence_row_write, to_u32, AccessStatement,
-    Catalog, CatalogApply, CatalogCmd, CmdContext, CmdOrigin, CmpInsFlags, CollationSeq,
-    Connection, CreateTable, CursorType, DropColumn, InsertFlags, Insn, LimboError, LoadStep,
-    NewOwner, Numeric, OwnerColumn, ProgramBuilder, RegisterOrLiteral, RelationName, SqliteCatalog,
-    Value,
+    AccessStatement, Catalog, CatalogApply, CatalogCmd, CmdContext, CmdOrigin, CmpInsFlags,
+    CollationSeq, Connection, CreateTable, CursorType, DropColumn, InsertFlags, Insn, LimboError,
+    LoadStep, NewOwner, Numeric, OwnerColumn, ProgramBuilder, RegisterOrLiteral, RelationName,
+    SqliteCatalog, Value, emit_sqlite_sequence_row_read, emit_sqlite_sequence_row_write, to_u32,
 };
 
 use turso_core::MAIN_DB_ID;
@@ -47,14 +46,14 @@ use turso_pg_parser::sqlstate::{
     SQLSTATE_READ_ONLY_SQL_TRANSACTION, SQLSTATE_UNDEFINED_OBJECT, SQLSTATE_UNDEFINED_TABLE,
 };
 
-use crate::acl::{Acl, Privileges, PUBLIC_OID};
+use crate::acl::{Acl, PUBLIC_OID, Privileges};
 use crate::auth_members::role_does_not_exist;
 use crate::catalog::{engine_role_by_name, role_oid, role_oid_by_name};
-use crate::descriptions::{emit_delete_comments, Dropped};
+use crate::descriptions::{Dropped, emit_delete_comments};
 use crate::error::{not_supported, sqlstate_error, sqlstate_error_with_hint};
 use crate::policies::{self, TablePolicies};
 use crate::roles::schema_roles;
-use crate::schema_init::{is_stored_catalog_table, TableInit};
+use crate::schema_init::{TableInit, is_stored_catalog_table};
 use crate::schema_state::{change_schema_state, emit_catalog_apply, schema_state};
 use crate::unique_index::emit_unique_index_insert;
 use turso_core::security::policy::RowPolicy;
@@ -537,11 +536,12 @@ impl ClassCatalog {
             );
         }
         if class.relkind == RelationKind::Index {
-            assert!(self
-                .index_oids_by_table
-                .entry(class.relindrelid)
-                .or_default()
-                .insert(class.oid));
+            assert!(
+                self.index_oids_by_table
+                    .entry(class.relindrelid)
+                    .or_default()
+                    .insert(class.oid)
+            );
         }
         self.by_oid.insert(class.oid, class);
     }
@@ -798,7 +798,9 @@ pub(crate) fn schema_state_query(schema: &Schema) -> turso_core::Result<Option<S
             .zip(CLASS_COLUMNS)
             .any(|(column, name)| column.name.as_deref() != Some(name))
     {
-        return Err(not_supported("the database has a relation catalog from an earlier version of tursopg; this version does not open it"));
+        return Err(not_supported(
+            "the database has a relation catalog from an earlier version of tursopg; this version does not open it",
+        ));
     }
     Ok(Some(format!(
         "SELECT {} FROM {CLASSES_TABLE_NAME}",

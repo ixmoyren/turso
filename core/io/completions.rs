@@ -3,8 +3,8 @@ use core::fmt::{self, Debug};
 use std::{
     future::Future,
     sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc, OnceLock,
+        atomic::{AtomicUsize, Ordering},
     },
     task::{Poll, Waker},
 };
@@ -676,7 +676,7 @@ mod tests {
 
     #[test]
     fn group_stays_pending_until_its_callback_returns() {
-        use std::sync::{mpsc, Mutex};
+        use std::sync::{Mutex, mpsc};
         for child_error in [None, Some(CompletionError::Aborted)] {
             let (entered_tx, entered_rx) = mpsc::channel();
             let (release_tx, release_rx) = mpsc::channel::<()>();

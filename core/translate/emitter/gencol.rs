@@ -1,7 +1,7 @@
 use crate::schema::{BTreeTable, Column, ColumnLayout, ColumnsTopologicalSort, GeneratedType};
 use crate::translate::expr::{
-    emit_custom_type_encode_columns, emit_stored_column, maybe_apply_affinity, translate_expr,
-    translate_expr_no_constant_opt, NoConstantOptReason,
+    NoConstantOptReason, emit_custom_type_encode_columns, emit_stored_column, maybe_apply_affinity,
+    translate_expr, translate_expr_no_constant_opt,
 };
 use crate::translate::plan::ColumnMask;
 use crate::vdbe::builder::{DmlColumnContext, DmlRowForm, SelfTableContext};

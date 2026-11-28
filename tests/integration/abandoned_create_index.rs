@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use turso_core::{ConnectOpts, Database, MemoryYieldIO, SessionRole, StepResult, IO};
+use turso_core::{ConnectOpts, Database, IO, MemoryYieldIO, SessionRole, StepResult};
 use turso_sqlite::SqliteDialect;
 
 fn exec_sql(conn: &Arc<turso_core::Connection>, io: &dyn IO, sql: &str) -> turso_core::Result<()> {

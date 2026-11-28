@@ -3,9 +3,9 @@
 //! Each table's module lists the statements that create its own table.
 //! [`crate::open`] runs them in one transaction.
 
+use turso_core::Result;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::Schema;
-use turso_core::Result;
 
 use crate::{auth_members, catalog_table, classes, roles};
 

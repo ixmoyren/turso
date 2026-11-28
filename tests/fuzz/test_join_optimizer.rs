@@ -4,7 +4,7 @@ use rand::seq::SliceRandom;
 use rand::{Rng, RngExt};
 
 use super::helpers;
-use core_tester::common::{limbo_exec_rows, rng_from_time_or_env, TempDatabase};
+use core_tester::common::{TempDatabase, limbo_exec_rows, rng_from_time_or_env};
 use rusqlite::types::Value;
 use std::sync::Arc;
 

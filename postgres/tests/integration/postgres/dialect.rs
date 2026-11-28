@@ -110,12 +110,13 @@ fn test_postgres_access_share_lock_is_noop(db: TempDatabase) {
         "LOCK TABLE public.lock_items, public.missing_lock_table IN ACCESS SHARE MODE",
         "LOCK TABLE missing_schema.lock_items IN ACCESS SHARE MODE",
     ] {
-        assert!(conn
-            .prepare(sql)
-            .unwrap()
-            .run_collect_rows()
-            .unwrap()
-            .is_empty());
+        assert!(
+            conn.prepare(sql)
+                .unwrap()
+                .run_collect_rows()
+                .unwrap()
+                .is_empty()
+        );
     }
     writer
         .execute("INSERT INTO lock_items VALUES (43)")
@@ -161,12 +162,14 @@ fn test_postgres_access_share_lock_requires_transaction_at_execution(db: TempDat
 #[turso_macros::test(mvcc)]
 fn test_postgres_rejects_unsupported_transaction_commands(db: TempDatabase) {
     let conn = db.connect_postgres();
-    assert!(conn
-        .prepare("SET TRANSACTION SNAPSHOT '00000003-0000001B-1'")
-        .is_err());
-    assert!(conn
-        .prepare("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
-        .is_err());
+    assert!(
+        conn.prepare("SET TRANSACTION SNAPSHOT '00000003-0000001B-1'")
+            .is_err()
+    );
+    assert!(
+        conn.prepare("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+            .is_err()
+    );
 }
 
 #[turso_macros::test(mvcc)]
@@ -1938,7 +1941,9 @@ fn test_postgres_window_sum_avg_are_finite_after_infinite_values_leave_frame(db:
             "SELECT n, avg(x) OVER (ORDER BY n ROWS BETWEEN CURRENT ROW AND CURRENT ROW) \
              FROM t ORDER BY n",
         ),
-        ["1|Inf", "2|1.0", "3|2.0", "4|4.0", "5|-Inf", "6|Inf", "7|8.0"]
+        [
+            "1|Inf", "2|1.0", "3|2.0", "4|4.0", "5|-Inf", "6|Inf", "7|8.0"
+        ]
     );
     assert_eq!(
         rows_of(
@@ -4681,9 +4686,11 @@ fn test_postgres_oid_param_is_read_as_oid(db: TempDatabase) {
         count("SELECT count(*) FROM t WHERE o > $1", Value::from_i64(-1)).unwrap(),
         none
     );
-    assert!(count(
-        "SELECT count(*) FROM t WHERE o = $1",
-        Value::from_i64(4294967296)
-    )
-    .is_err());
+    assert!(
+        count(
+            "SELECT count(*) FROM t WHERE o = $1",
+            Value::from_i64(4294967296)
+        )
+        .is_err()
+    );
 }

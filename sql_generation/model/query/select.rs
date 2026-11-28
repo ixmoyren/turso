@@ -5,9 +5,8 @@ use indexmap::IndexSet;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use turso_core::ast::{
-    self,
+    self, SortOrder,
     fmt::{BlankContext, WriteSql},
-    SortOrder,
 };
 
 use crate::model::table::{JoinTable, JoinType, JoinedTable, Table};

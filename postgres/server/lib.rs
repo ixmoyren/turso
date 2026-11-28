@@ -1,31 +1,31 @@
 use std::fmt::Debug;
 use std::num::NonZero;
 use std::sync::{
-    atomic::{AtomicUsize, Ordering},
     Arc, Mutex,
+    atomic::{AtomicUsize, Ordering},
 };
 
 use async_trait::async_trait;
-use futures::{stream, Sink, SinkExt};
+use futures::{Sink, SinkExt, stream};
 use tokio::net::TcpListener;
 use tracing::{error, info};
 use turso_core::{ConnectOpts, Database, StatementTimes, Value, WallClockInstant};
 use turso_pg::{
-    split_statements, sql_parse_error, sqlstate_error, type_input, PgConnection,
-    StatementResultKind, TransactionState,
+    PgConnection, StatementResultKind, TransactionState, split_statements, sql_parse_error,
+    sqlstate_error, type_input,
 };
+use turso_pg_parser::ParseResult;
 use turso_pg_parser::cmdtag::CommandTag;
-use turso_pg_parser::copy::{parse_copy_to_stdout, CopyToStdout};
+use turso_pg_parser::copy::{CopyToStdout, parse_copy_to_stdout};
 use turso_pg_parser::sqlstate::{
     SQLSTATE_FEATURE_NOT_SUPPORTED, SQLSTATE_INVALID_PARAMETER_VALUE, SQLSTATE_PROTOCOL_VIOLATION,
 };
-use turso_pg_parser::ParseResult;
 
 use pgwire::api::auth::StartupHandler;
 use pgwire::api::portal::{Format, Portal};
 use pgwire::api::query::{
-    send_execution_response, send_query_response, send_ready_for_query, ExtendedQueryHandler,
-    SimpleQueryHandler,
+    ExtendedQueryHandler, SimpleQueryHandler, send_execution_response, send_query_response,
+    send_ready_for_query,
 };
 use pgwire::api::results::{
     DataRowEncoder, DescribePortalResponse, DescribeStatementResponse, FieldFormat, FieldInfo,
@@ -34,8 +34,8 @@ use pgwire::api::results::{
 use pgwire::api::stmt::{QueryParser, StoredStatement};
 use pgwire::api::store::{Entry, PortalStore};
 use pgwire::api::{
-    ClientInfo, ClientPortalStore, NoopHandler, PgWireConnectionState, PgWireServerHandlers, Type,
-    DEFAULT_NAME,
+    ClientInfo, ClientPortalStore, DEFAULT_NAME, NoopHandler, PgWireConnectionState,
+    PgWireServerHandlers, Type,
 };
 use pgwire::error::{ErrorInfo, PgWireError, PgWireResult};
 use pgwire::messages::copy::{CopyData, CopyDone, CopyOutResponse};
@@ -1158,8 +1158,8 @@ fn encode_binary(
     text_type: turso_pg::TextType,
     connection: &Arc<turso_core::Connection>,
 ) -> turso_core::Result<()> {
-    use turso_core::Numeric::{Float, Integer};
     use BinaryEncoding::{Bool, Bytea, Float8, Int2, Int4, Int8, OidAlias, Text};
+    use turso_core::Numeric::{Float, Integer};
     let encoding = BinaryEncoding::of(pg_type)
         .expect("build_field_info refuses binary format for a type without a binary encoding");
     let written = match (encoding, val) {
@@ -1191,7 +1191,7 @@ fn encode_binary(
         | (Bytea, Value::Numeric(_))
         | (Bool | Int2 | Int4 | Int8 | Float8 | Bytea | OidAlias, Value::Text(_))
         | (Bool | Int2 | Int4 | Int8 | Float8 | OidAlias, Value::Blob(_)) => {
-            return Err(binary_value_not_supported(pg_type))
+            return Err(binary_value_not_supported(pg_type));
         }
     };
     written.map_err(|e| turso_core::LimboError::InternalError(e.to_string()))
@@ -1365,8 +1365,10 @@ mod tests {
         client
             .simple_query("CREATE TABLE command_results (v INT)")
             .unwrap();
-        let messages = query_messages(&mut client,
-            "BEGIN; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY; LOCK TABLE command_results IN ACCESS SHARE MODE");
+        let messages = query_messages(
+            &mut client,
+            "BEGIN; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY; LOCK TABLE command_results IN ACCESS SHARE MODE",
+        );
         assert_eq!(messages.iter().map(|m| m.0).collect::<Vec<_>>(), b"CCCZ");
         assert_eq!(messages.last().unwrap().1, b"T");
         let messages = query_messages(&mut client, "INSERT INTO command_results VALUES (1)");
@@ -1933,8 +1935,15 @@ mod tests {
                 events.push(client.read_event().unwrap());
             }
             // ParseComplete, ParameterDescription, NoData, BindComplete, NoData.
-            let [BackendEvent::Other(b'1'), BackendEvent::Other(b't'), BackendEvent::Other(b'n'), BackendEvent::Other(b'2'), BackendEvent::Other(b'n'), BackendEvent::EmptyQueryResponse, BackendEvent::ReadyForQuery(b'T')] =
-                &events[..]
+            let [
+                BackendEvent::Other(b'1'),
+                BackendEvent::Other(b't'),
+                BackendEvent::Other(b'n'),
+                BackendEvent::Other(b'2'),
+                BackendEvent::Other(b'n'),
+                BackendEvent::EmptyQueryResponse,
+                BackendEvent::ReadyForQuery(b'T'),
+            ] = &events[..]
             else {
                 panic!("{sql:?}: {events:?}");
             };
@@ -2136,7 +2145,12 @@ mod tests {
     /// Checks that Execute got 0A000 and no rows, followed by ReadyForQuery
     /// with the transaction status `status`.
     fn assert_refused(events: &[BackendEvent], status: u8) {
-        let [_, _, BackendEvent::ErrorResponse(fields), BackendEvent::ReadyForQuery(got)] = events
+        let [
+            _,
+            _,
+            BackendEvent::ErrorResponse(fields),
+            BackendEvent::ReadyForQuery(got),
+        ] = events
         else {
             panic!("{events:?}");
         };

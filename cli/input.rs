@@ -211,7 +211,7 @@ pub fn get_io(db_location: DbLocation, io_choice: &str) -> anyhow::Result<Arc<dy
 
 #[cfg(all(test, target_os = "windows", feature = "experimental_win_iocp"))]
 mod tests {
-    use super::{get_io, DbLocation};
+    use super::{DbLocation, get_io};
 
     #[test]
     fn experimental_win_iocp_backend_is_available_for_path_databases() {

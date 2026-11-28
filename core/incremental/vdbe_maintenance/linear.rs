@@ -1,6 +1,6 @@
 use super::binding::{remap_bound_expr, seed_ephemeral_stream_cache, stream_table_references};
 use super::output::{EmittedNodeOutput, NodeOutputContract};
-use super::stream::{emit_ephemeral_delta_row, open_ephemeral_delta, EphemeralDelta};
+use super::stream::{EphemeralDelta, emit_ephemeral_delta_row, open_ephemeral_delta};
 use crate::ast;
 use crate::incremental::dag;
 use crate::schema::Schema;
@@ -8,12 +8,12 @@ use crate::security::roles::RoleId;
 use crate::sync::Arc;
 use crate::translate::emitter::Resolver;
 use crate::translate::expr::{
-    translate_condition_expr, translate_expr_no_constant_opt, ConditionMetadata,
-    NoConstantOptReason,
+    ConditionMetadata, NoConstantOptReason, translate_condition_expr,
+    translate_expr_no_constant_opt,
 };
 use crate::turso_assert;
 use crate::vdbe::builder::ProgramBuilder;
-use crate::vdbe::insn::{to_u32, InsertFlags, Insn};
+use crate::vdbe::insn::{InsertFlags, Insn, to_u32};
 use crate::{Connection, LimboError, Result};
 
 #[allow(clippy::too_many_arguments)]
@@ -319,7 +319,7 @@ pub(super) fn emit_pad(
             _ => {
                 return Err(LimboError::InternalError(
                     "padded stream changes its input's rowid provenance".to_string(),
-                ))
+                ));
             }
         }
     }

@@ -1,4 +1,4 @@
-use crate::sync::{atomic::AtomicU64, RwLock};
+use crate::sync::{RwLock, atomic::AtomicU64};
 use std::sync::atomic::Ordering;
 
 pub(crate) type ProgressHandlerCallback = Box<dyn Fn() -> bool + Send + Sync>;
@@ -77,8 +77,8 @@ impl ProgressHandler {
 mod tests {
     use super::*;
     use std::sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     };
 
     #[test]

@@ -61,7 +61,7 @@ pub use batch::{BatchResult, BatchStatement, IntoBatchStatement};
 pub use column::Column;
 pub use connection::Connection;
 pub use error::{BoxError, Error, Result};
-pub use params::{params_from_iter, IntoParams, IntoValue, Params};
+pub use params::{IntoParams, IntoValue, Params, params_from_iter};
 pub use protocol::ENCRYPTION_KEY_HEADER;
 pub use rows::{Row, Rows};
 pub use statement::Statement;

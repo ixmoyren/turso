@@ -2,14 +2,14 @@
 #![feature(allocator_api)]
 
 use std::{cell::Cell, ptr::NonNull, sync::Arc};
-use turso_core::{
-    alloc::{
-        current_allocation_site, set_allocator, AllocError, AllocationSite, ApiAllocator, Global,
-        Layout, SchemaAllocationSite, TursoAllocBackend,
-    },
-    SessionRole,
-};
 use turso_core::{ConnectOpts, Database, DatabaseOpts, LimboError, OpenOptions, PlatformIO, Value};
+use turso_core::{
+    SessionRole,
+    alloc::{
+        AllocError, AllocationSite, ApiAllocator, Global, Layout, SchemaAllocationSite,
+        TursoAllocBackend, current_allocation_site, set_allocator,
+    },
+};
 use turso_sqlite::SqliteDialect;
 
 thread_local! {

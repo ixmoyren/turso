@@ -1,4 +1,4 @@
-use super::checkpoint::{get_rows, FixedYieldInjector};
+use super::checkpoint::{FixedYieldInjector, get_rows};
 use super::test_db::MvccTestDbNoConn;
 use crate::mvcc::SqliteDialect;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -9,9 +9,8 @@ use turso_core::mvcc::database::CommitYieldPoint;
 use turso_core::mvcc::yield_hooks::YieldPointMarker;
 use turso_core::security::roles::SessionRole;
 use turso_core::{
-    Buffer, Clock, Completion, ConnectOpts, Connection, Database, File, LimboError, MemoryIO,
+    Buffer, Clock, Completion, ConnectOpts, Connection, Database, File, IO, LimboError, MemoryIO,
     MonotonicInstant, OpenFlags, Result, Statement, StepResult, SyncMode, Value, WallClockInstant,
-    IO,
 };
 
 fn pragma_int(conn: &Arc<Connection>, query: &str) -> i64 {

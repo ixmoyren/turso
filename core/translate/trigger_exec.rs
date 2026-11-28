@@ -10,19 +10,19 @@ use crate::translate::subquery::{
     emit_non_from_clause_subquery, plan_subqueries_in_expr_without_from_clause,
 };
 use crate::translate::{
-    build_program,
+    ProgramBuilder, ProgramBuilderOpts, build_program,
     emitter::Resolver,
     expr::{self, expr_type::column_custom_type_names, translate_expr, walk_expr_mut},
     new_program_builder,
     planner::ROWID_STRS,
-    translate_inner, ProgramBuilder, ProgramBuilderOpts,
+    translate_inner,
 };
 use crate::turso_assert;
 use crate::util::normalize_ident;
+use crate::vdbe::BranchOffset;
 use crate::vdbe::builder::DmlRowForm;
 use crate::vdbe::insn::{Insn, Subprogram};
-use crate::vdbe::BranchOffset;
-use crate::{bail_parse_error, QueryMode, Result};
+use crate::{QueryMode, Result, bail_parse_error};
 use std::cell::RefCell;
 use std::num::NonZero;
 
@@ -248,7 +248,7 @@ fn rewrite_upsert_exprs_for_subprogram(
             for set in sets.iter_mut() {
                 rewrite_trigger_expr_for_subprogram(&mut set.expr, ctx)?;
             }
-            if let Some(ref mut wc) = where_clause {
+            if let Some(wc) = where_clause {
                 rewrite_trigger_expr_for_subprogram(wc, ctx)?;
             }
         }

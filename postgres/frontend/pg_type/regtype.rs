@@ -1,7 +1,7 @@
 //! PostgreSQL's regtype type: the oid of a type.
 
 use super::oid::oid_input;
-use super::{built_in_type, lookup_type_name, type_format_name, NamedTypeKind};
+use super::{NamedTypeKind, built_in_type, lookup_type_name, type_format_name};
 use crate::catalog::{custom_type_name, user_type_oid};
 use crate::error::not_supported;
 use std::sync::Arc;
@@ -28,7 +28,7 @@ pub(crate) fn regtype_oid_of_text(conn: &Arc<Connection>, text: &str) -> Result<
             return Err(not_supported(format!(
                 "a regtype of the row type of the relation \"{}\"",
                 named.written_name
-            )))
+            )));
         }
     };
     if named.array_dimensions == 0 {

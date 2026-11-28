@@ -11,7 +11,7 @@
 
 use crate::error::sqlstate_error;
 use crate::session::relation_lookup_namespaces;
-use crate::text::{value_text, TextType};
+use crate::text::{TextType, value_text};
 use std::sync::Arc;
 use turso_core::{Connection, LimboError, Result, Row};
 use turso_pg_parser::sqlstate::{

@@ -1,4 +1,4 @@
-use rand::{seq::SliceRandom as _, RngExt};
+use rand::{RngExt, seq::SliceRandom as _};
 
 use crate::{
     generation::GenerationContext,
@@ -8,7 +8,7 @@ use crate::{
     },
 };
 
-use super::{one_of, ArbitraryFrom};
+use super::{ArbitraryFrom, one_of};
 
 pub mod binary;
 pub mod unary;
@@ -168,10 +168,10 @@ mod tests {
 
     use crate::{
         generation::{
-            pick, predicate::SimplePredicate, tests::TestContext, Arbitrary, ArbitraryFrom as _,
+            Arbitrary, ArbitraryFrom as _, pick, predicate::SimplePredicate, tests::TestContext,
         },
         model::{
-            query::predicate::{expr_to_value, Predicate},
+            query::predicate::{Predicate, expr_to_value},
             table::{SimValue, Table},
         },
     };

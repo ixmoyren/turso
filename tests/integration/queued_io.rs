@@ -5,9 +5,9 @@ use std::{
 };
 
 use turso_core::{
+    Buffer, Clock, Completion, CompletionError, File, IO, MonotonicInstant, OpenFlags,
+    WallClockInstant,
     io::{FileId, FileSyncType},
-    Buffer, Clock, Completion, CompletionError, File, MonotonicInstant, OpenFlags,
-    WallClockInstant, IO,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,13 +1,13 @@
 use crate::errors::{
-    Result, TursoError, TURSO_ETC, TURSO_FAILED_TO_PARSE_BYTE_ARRAY,
-    TURSO_FAILED_TO_PREPARE_STATEMENT,
+    Result, TURSO_ETC, TURSO_FAILED_TO_PARSE_BYTE_ARRAY, TURSO_FAILED_TO_PREPARE_STATEMENT,
+    TursoError,
 };
 use crate::turso_statement::TursoStatement;
 use crate::utils::native_method;
 use crate::utils::{set_err_msg_and_throw_exception, utf8_byte_arr_to_str};
+use jni::EnvUnowned;
 use jni::objects::{JByteArray, JObject};
 use jni::sys::jlong;
-use jni::EnvUnowned;
 use std::sync::Arc;
 use turso_core::Connection;
 
@@ -40,7 +40,7 @@ pub fn to_turso_connection(ptr: jlong) -> Result<&'static mut TursoConnection> {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoConnection__1close<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -56,7 +56,7 @@ pub extern "system" fn Java_tech_turso_core_TursoConnection__1close<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoConnection_prepareUtf8<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -100,7 +100,7 @@ pub extern "system" fn Java_tech_turso_core_TursoConnection_prepareUtf8<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoConnection__1getAutoCommit<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,

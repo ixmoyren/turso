@@ -12,9 +12,9 @@ use crate::mvcc::portable_logical::{PortableLogicalBuilder, PortableObjectMapEnt
 use crate::mvcc::yield_hooks::YieldPointMarker;
 use crate::mvcc::yield_points::{YieldInjector, YieldPoint};
 use crate::storage::sqlite3_ondisk::DatabaseHeader;
-use crate::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use crate::sync::Mutex;
 use crate::sync::RwLock;
+use crate::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use crate::{Completion, ConnectOpts, DatabaseOpts, LimboError, OpenFlags};
 use quickcheck::{Arbitrary, Gen};
 use quickcheck_macros::quickcheck;
@@ -777,14 +777,14 @@ fn test_checkpoint_snapshot_ts_clamps_below_inflight_preparing() {
     assert_eq!(store.checkpoint_snapshot_ts(), 1000);
 }
 
+use crate::Database;
+use crate::MemoryIO;
+use crate::Value;
 use crate::mvcc::cursor::MvccLazyCursor;
 use crate::mvcc::database::{MvStore, Row, RowID};
 use crate::schema::IndexColumn;
 use crate::security::roles::SessionRole;
 use crate::types::Text;
-use crate::Database;
-use crate::MemoryIO;
-use crate::Value;
 // Simple atomic clock implementation for testing
 
 fn setup_lazy_db(initial_keys: &[i64]) -> (MvccTestDb, u64, MVTableId, i64) {
@@ -1628,8 +1628,8 @@ fn test_index_shadow_scan_no_spurious_dep_on_stepped_over_key() {
     let mut scan = IndexShadowScan::default();
     // B-tree key 10: scan seeds at the first index key >= 10 (key 20), which is
     // ahead → row visible, predicate not evaluated.
-    assert!(scan
-        .btree_row_is_valid(
+    assert!(
+        scan.btree_row_is_valid(
             &store,
             table_id,
             reader_id,
@@ -1638,11 +1638,12 @@ fn test_index_shadow_scan_no_spurious_dep_on_stepped_over_key() {
                 &crate::vdbe::metrics::new_cursor_work_handle()
             ),
         )
-        .unwrap());
+        .unwrap()
+    );
     // B-tree key 30: scan (at key 20) is behind → steps over the tombstone.
     // It must advance past it WITHOUT evaluating the shadow predicate.
-    assert!(scan
-        .btree_row_is_valid(
+    assert!(
+        scan.btree_row_is_valid(
             &store,
             table_id,
             reader_id,
@@ -1651,7 +1652,8 @@ fn test_index_shadow_scan_no_spurious_dep_on_stepped_over_key() {
                 &crate::vdbe::metrics::new_cursor_work_handle()
             ),
         )
-        .unwrap());
+        .unwrap()
+    );
 
     let reader = store.txs.get(&reader_id).unwrap();
     assert_eq!(
@@ -2619,9 +2621,11 @@ fn test_gc_rule1_aborted_among_live_versions() {
     // Only aborted removed; superseded has e=5 > lwm=2 so retained
     assert_eq!(dropped, 1);
     assert_eq!(versions.len(), 2);
-    assert!(versions
-        .iter()
-        .all(|rv| rv.begin().is_some() || rv.end().is_some()));
+    assert!(
+        versions
+            .iter()
+            .all(|rv| rv.begin().is_some() || rv.end().is_some())
+    );
 }
 
 /// Garbage collection removes only versions that are provably unreachable and keeps versions still required for visibility and safety.
@@ -3914,12 +3918,12 @@ fn on_checkpoint_end_runs_before_blocking_checkpoint_unlock() {
     use crate::io::FileSyncType;
     use crate::mvcc;
     use crate::mvcc::database::{LogRecord, RowVersion};
-    use crate::mvcc::persistent_storage::logical_log::{LogHeader, OnSerializationComplete};
     use crate::mvcc::persistent_storage::DurableStorage;
+    use crate::mvcc::persistent_storage::logical_log::{LogHeader, OnSerializationComplete};
     use crate::storage::encryption::EncryptionContext;
     use crate::storage::sqlite3_ondisk::DatabaseHeader;
     use crate::storage::wal::{CheckpointMode, TursoRwLock};
-    use crate::{CheckpointResult, File, Result, IO};
+    use crate::{CheckpointResult, File, IO, Result};
 
     #[derive(Debug)]
     struct ObserveCheckpointEndStorage {
@@ -4129,10 +4133,11 @@ fn commit_validation_reports_conflict_for_evicted_tombstone_writer() {
         .connect(ConnectOpts::new(SessionRole::Superuser))
         .unwrap();
     let tx2 = db.mvcc_store.begin_tx(conn2.pager.load().clone()).unwrap();
-    assert!(db
-        .mvcc_store
-        .update(tx2, generate_simple_string_row((-2).into(), 1, "updated"))
-        .unwrap());
+    assert!(
+        db.mvcc_store
+            .update(tx2, generate_simple_string_row((-2).into(), 1, "updated"))
+            .unwrap()
+    );
 
     // Recreate the state T2's validation observes mid-race: another
     // transaction deleted the B-tree-resident row, its tombstone still

@@ -21,7 +21,7 @@ use crate::alloc::{TryReserveError, TursoFromIterator};
 use crate::translate::plan::BitSet;
 use crate::types::IOResultOr;
 use crate::types::{Extendable, Text, ValueBlob};
-use crate::{turso_assert, turso_assert_ne, turso_debug_assert, NonNan};
+use crate::{NonNan, turso_assert, turso_assert_ne, turso_debug_assert};
 pub mod affinity;
 pub mod array;
 pub mod bloom_filter;
@@ -39,10 +39,11 @@ pub mod value;
 #[allow(unused_imports)] // for benchmarks
 pub use crate::translate::collate::CollationSeq;
 use crate::{
+    ValueRef, WalAutoActions,
     alloc::{DynAllocator, TryClone},
     error::LimboError,
     function::FuncCtx,
-    mvcc::{database::CommitStateMachine, MvccClock},
+    mvcc::{MvccClock, database::CommitStateMachine},
     numeric::Numeric,
     return_if_io,
     schema::Trigger,
@@ -58,10 +59,9 @@ use crate::{
             VacuumIntoOpContext,
         },
         hash_table::HashTable,
-        metrics::{cursor_work, new_cursor_work_handle, CursorWorkHandle, StatementMetrics},
+        metrics::{CursorWorkHandle, StatementMetrics, cursor_work, new_cursor_work_handle},
         vacuum::VacuumInPlaceOpContext,
     },
-    ValueRef, WalAutoActions,
 };
 use smallvec::SmallVec;
 
@@ -70,13 +70,13 @@ use crate::ast::{EqpFormat, ResolveType};
 use crate::json::JsonCacheCell;
 use crate::sync::RwLock;
 use crate::{
+    AtomicBool, CaptureDataChangesInfo, Connection, MvStore, Result, Statement, TransactionState,
+};
+use crate::{
     storage::pager::Pager,
     translate::plan::ResultSetColumn,
     types::{AggContext, Cursor, ImmutableRecord, RecordBuf, Value},
     vdbe::{builder::CursorType, insn::Insn},
-};
-use crate::{
-    AtomicBool, CaptureDataChangesInfo, Connection, MvStore, Result, Statement, TransactionState,
 };
 use branches::{mark_unlikely, unlikely};
 use builder::{CursorKey, QueryMode};
@@ -90,20 +90,20 @@ use crate::storage::sqlite3_ondisk::split_varint;
 use crate::vdbe::bloom_filter::BloomFilter;
 use crate::vdbe::rowset::RowSet;
 use explain::{
-    insn_to_row_with_comment, ExplainInfo, EXPLAIN_COLUMNS, EXPLAIN_QUERY_PLAN_COLUMNS,
-    EXPLAIN_QUERY_PLAN_JSON_COLUMNS,
+    EXPLAIN_COLUMNS, EXPLAIN_QUERY_PLAN_COLUMNS, EXPLAIN_QUERY_PLAN_JSON_COLUMNS, ExplainInfo,
+    insn_to_row_with_comment,
 };
 use std::{
     collections::HashMap,
     num::NonZero,
     ops::Deref,
     sync::{
-        atomic::{AtomicI64, AtomicIsize, Ordering},
         Arc,
+        atomic::{AtomicI64, AtomicIsize, Ordering},
     },
     task::Waker,
 };
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
 const MAX_CHECK_INTERVAL: u64 = 256;
 
@@ -830,7 +830,7 @@ struct ActiveOpStateSlot {
 }
 
 macro_rules! active_state_accessor {
-    ($name:ident, $variant:ident, $ty:ty, $init:expr) => {
+    ($name:ident, $variant:ident, $ty:ty, $init:expr_2021) => {
         fn $name(&mut self) -> &mut $ty {
             if matches!(self.state, ActiveOpState::None) {
                 // None owns nothing, so skip the drop glue of the enum that
@@ -2178,7 +2178,7 @@ impl Register {
 
 #[macro_export]
 macro_rules! must_be_btree_cursor {
-    ($cursor_id:expr, $cursor_ref:expr, $state:expr, $insn_name:expr) => {{
+    ($cursor_id:expr_2021, $cursor_ref:expr_2021, $state:expr_2021, $insn_name:expr_2021) => {{
         let (_, cursor_type) = $cursor_ref.get($cursor_id).unwrap();
         if matches!(
             cursor_type,
@@ -2197,7 +2197,7 @@ macro_rules! must_be_btree_cursor {
 /// and nothing else
 #[macro_export]
 macro_rules! get_cursor {
-    ($state:expr, $cursor_id:expr) => {
+    ($state:expr_2021, $cursor_id:expr_2021) => {
         $state
             .cursors
             .get_mut($cursor_id)
@@ -2495,12 +2495,15 @@ impl Program {
                 break;
             }
             // Current program is done, pop next subprogram from queue
-            if let Some(next) = explain_state.pending.pop_front() {
-                explain_state.current = Some(next);
-                state.pc = 0;
-            } else {
-                explain_state.current = None;
-                return Ok(StepResult::Done);
+            match explain_state.pending.pop_front() {
+                Some(next) => {
+                    explain_state.current = Some(next);
+                    state.pc = 0;
+                }
+                _ => {
+                    explain_state.current = None;
+                    return Ok(StepResult::Done);
+                }
             }
         }
 
@@ -3480,9 +3483,9 @@ impl Program {
             CommitState::CommittingAttachedMvcc { .. }
         ) {
             let (step_result, db_id) = {
-                let CommitState::CommittingAttachedMvcc {
-                    state_machine,
-                    db_id,
+                let &mut CommitState::CommittingAttachedMvcc {
+                    ref mut state_machine,
+                    ref mut db_id,
                     mv_store: ref attached_mv,
                 } = &mut program_state.commit_state
                 else {
@@ -4453,7 +4456,7 @@ pub trait ValueIteratorExt {
     /// Returns the number of registers filled, which is less than `dests.len()` when the record
     /// has fewer elements; registers past the returned count are left untouched.
     fn decode_into_registers_after(&mut self, skip: usize, dests: &mut [Register])
-        -> Result<usize>;
+    -> Result<usize>;
 }
 
 impl<'a> ValueIteratorExt for crate::types::ValueIterator<'a> {
@@ -4714,7 +4717,7 @@ pub(crate) fn decode_serial_type_into_register(
 mod tests {
     use super::*;
 
-    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::panic::{AssertUnwindSafe, catch_unwind};
 
     #[test]
     fn change_count_increment_matches_atomic_wraparound() {

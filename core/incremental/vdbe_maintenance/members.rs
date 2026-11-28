@@ -23,11 +23,11 @@ use crate::function::{Func, FuncCtx, ScalarFunc};
 use crate::namespace::NamespaceId;
 use crate::schema::Schema;
 use crate::translate::collate::CollationSeq;
+use crate::vdbe::BranchOffset;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
 use crate::vdbe::insn::{
-    to_u32, CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral,
+    CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral, to_u32,
 };
-use crate::vdbe::BranchOffset;
 use crate::{LimboError, Result};
 
 /// An open member table: every column but the last (`mult`) is its primary

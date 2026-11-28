@@ -1,7 +1,6 @@
 use crate::ast::{
-    self,
+    self, SortOrder, TableInternalId,
     fmt::{BlankContext, SqlWriter, ToSqlContext, WriteSql},
-    SortOrder, TableInternalId,
 };
 use core::fmt;
 use std::fmt::{Display, Formatter};

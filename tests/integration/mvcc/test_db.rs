@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use turso_core::alloc::DynAllocator;
-use turso_core::io::{MemoryIO, PlatformIO, IO};
-use turso_core::mvcc::database::MvStore;
+use turso_core::io::{IO, MemoryIO, PlatformIO};
 use turso_core::mvcc::MvccClock;
+use turso_core::mvcc::database::MvStore;
 use turso_core::{
     ConnectOpts, Connection, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, OpenFlags,
     SessionRole,

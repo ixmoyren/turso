@@ -24,12 +24,13 @@
 //! dead, it must leave that slot in place.
 
 use crate::{
-    io::{Completion, File, FileSyncType, OpenFlags, SharedWalLockKind, SharedWalMappedRegion, IO},
+    CompletionError, HashMap, LimboError, Result,
+    io::{Completion, File, FileSyncType, IO, OpenFlags, SharedWalLockKind, SharedWalMappedRegion},
     sync::{
-        atomic::{AtomicU32, AtomicU64, Ordering},
         Arc, LazyLock, Mutex, RwLock,
+        atomic::{AtomicU32, AtomicU64, Ordering},
     },
-    turso_assert, CompletionError, HashMap, LimboError, Result,
+    turso_assert,
 };
 use std::mem::size_of;
 use std::path::{Path, PathBuf};
@@ -3094,9 +3095,11 @@ mod tests {
         assert!(reopened.try_find_frame(7, 0, 1, None).is_err());
         assert!(reopened.try_iter_latest_frames(0, 1).is_err());
         reopened.file = original;
-        assert!(reopened
-            .has_visible_frame(1)
-            .expect("retry visibility lookup"));
+        assert!(
+            reopened
+                .has_visible_frame(1)
+                .expect("retry visibility lookup")
+        );
         assert_eq!(
             reopened
                 .try_find_frame(7, 0, 1, None)
@@ -3123,9 +3126,9 @@ mod tests {
         assert_eq!(reopened.find_frame(7, 0, 1, None), Some(1));
     }
 
+    use crate::io::IO;
     #[cfg(not(all(target_os = "windows", feature = "experimental_win_iocp")))]
     use crate::io::PlatformIO;
-    use crate::io::IO;
     use std::sync::Arc;
 
     fn colliding_page_ids(count: usize) -> Vec<u64> {

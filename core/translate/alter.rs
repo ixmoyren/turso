@@ -9,7 +9,7 @@ use crate::schema::RelationKind;
 use crate::sync::Arc;
 use crate::translate::row_security;
 use crate::types::StrictType;
-use crate::{turso_assert_eq, turso_assert_ne, SymbolTable};
+use crate::{SymbolTable, turso_assert_eq, turso_assert_ne};
 
 use super::{
     index::emit_refill_index,
@@ -20,20 +20,21 @@ use super::{
     },
 };
 use crate::{
+    LimboError, Numeric, Result, Value, ValueRef,
     schema::alter_table::{
         rename_identifiers, rewrite_check_expr_table_refs, rewrite_trigger_cmd_table_refs,
         rewrite_view_sql_for_column_rename,
     },
     schema::{
-        collect_column_dependencies_of_expr, BTreeTable, CheckConstraint, Column, ColumnLayout,
-        ForeignKey, FromDefinitionFlags, Index, Schema, Table, EXPR_INDEX_SENTINEL,
+        BTreeTable, CheckConstraint, Column, ColumnLayout, EXPR_INDEX_SENTINEL, ForeignKey,
+        FromDefinitionFlags, Index, Schema, Table, collect_column_dependencies_of_expr,
     },
     translate::{
         collate::key_collation,
-        emitter::{emit_check_constraints, gencol::compute_virtual_columns, Resolver},
+        emitter::{Resolver, emit_check_constraints, gencol::compute_virtual_columns},
         expr::{
-            emit_stored_column, expr_type::column_type, translate_expr_no_constant_opt, walk_expr,
-            walk_expr_mut, NoConstantOptReason, WalkControl,
+            NoConstantOptReason, WalkControl, emit_stored_column, expr_type::column_type,
+            translate_expr_no_constant_opt, walk_expr, walk_expr_mut,
         },
         index::expression_type_ordering,
         plan::{
@@ -46,10 +47,9 @@ use crate::{
     vdbe::{
         affinity::Affinity,
         builder::{CursorType, DmlColumnContext, DmlRowForm, ProgramBuilder},
-        insn::{to_u32, AddColumnData, Cookie, Insn, RegisterOrLiteral},
+        insn::{AddColumnData, Cookie, Insn, RegisterOrLiteral, to_u32},
     },
     vtab::VirtualTable,
-    LimboError, Numeric, Result, Value, ValueRef,
 };
 use either::Either;
 use rustc_hash::FxHashSet as HashSet;
@@ -2970,7 +2970,7 @@ fn rewrite_trigger_sql_for_column_rename(
         let _ = walk_expr_mut(
             &mut when_expr.clone(),
             &mut |ex: &mut ast::Expr| -> Result<WalkControl> {
-                if let ast::Expr::Id(ref name) | ast::Expr::Name(ref name) = ex {
+                if let &mut ast::Expr::Id(ref name) | &mut ast::Expr::Name(ref name) = ex {
                     if normalize_ident(name.as_str()) == *old_col_norm {
                         has_bare_old_col = true;
                     }
@@ -3775,7 +3775,7 @@ fn apply_one_select_for_column_rename(
                 }
             }
 
-            if let Some(ref mut from_clause) = from {
+            if let Some(from_clause) = from {
                 apply_from_clause_for_column_rename(
                     mode,
                     from_clause,
@@ -3789,7 +3789,7 @@ fn apply_one_select_for_column_rename(
                 )?;
             }
 
-            if let Some(ref mut where_expr) = where_clause {
+            if let Some(where_expr) = where_clause {
                 apply_expr_for_column_rename(
                     mode,
                     where_expr,
@@ -3824,7 +3824,7 @@ fn apply_one_select_for_column_rename(
                 )?;
             }
 
-            if let Some(ref mut group_by) = group_by {
+            if let Some(group_by) = group_by {
                 for expr in &mut group_by.exprs {
                     apply_expr_for_column_rename(
                         mode,
@@ -4484,7 +4484,7 @@ fn validate_trigger_columns_after_drop(
                         return Ok(Some(bad));
                     }
                 }
-                if let Some(ref where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     if let Some(bad) = validate_expr_column_refs_after_drop(
                         where_expr,
                         &visible_columns,
@@ -4533,7 +4533,7 @@ fn validate_trigger_columns_after_drop(
                     altered_database_id,
                     None,
                 );
-                if let Some(ref where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     if let Some(bad) = validate_expr_column_refs_after_drop(
                         where_expr,
                         cmd_table_cols.as_deref().unwrap_or(&[]),
@@ -5450,7 +5450,7 @@ fn check_column_ref_valid(
             let col_norm = normalize_ident(col.as_str());
             if ns_norm.eq_ignore_ascii_case("new") || ns_norm.eq_ignore_ascii_case("old") {
                 // NEW.col / OLD.col — validate against owning table columns
-                if let Some(ref cols) = owning_table_columns {
+                if let Some(cols) = owning_table_columns {
                     if !cols.contains(&col_norm) {
                         return Some(format!("{ns}.{col}"));
                     }

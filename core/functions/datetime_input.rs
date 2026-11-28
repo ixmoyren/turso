@@ -48,7 +48,7 @@ pub fn exec_temporal_encode(value: &Value, type_name: &Value) -> Result<Value> {
         _ => {
             return Err(LimboError::InvalidArgument(format!(
                 "temporal_encode: unknown type {type_name}"
-            )))
+            )));
         }
     };
     let input = match value {
@@ -58,7 +58,7 @@ pub fn exec_temporal_encode(value: &Value, type_name: &Value) -> Result<Value> {
             return Err(error(format!(
                 "only text can be converted to {}",
                 ty.name()
-            )))
+            )));
         }
     };
     let fields = Fields::read(input, ty)?;
@@ -178,14 +178,14 @@ impl Fields {
                 return Ok(Self {
                     time: Some(0),
                     ..Self::default()
-                })
+                });
             }
             word @ ("infinity" | "-infinity" | "epoch" | "now" | "today" | "tomorrow"
             | "yesterday" | "allballs") => {
                 return Err(error(format!(
                     "the {} value \"{word}\" is not supported",
                     ty.name()
-                )))
+                )));
             }
             _ => {}
         }

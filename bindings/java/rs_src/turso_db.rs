@@ -1,10 +1,10 @@
-use crate::errors::{Result, TursoError, SQLITE_MISUSE, TURSO_ETC};
+use crate::errors::{Result, SQLITE_MISUSE, TURSO_ETC, TursoError};
 use crate::turso_connection::TursoConnection;
 use crate::utils::native_method;
 use crate::utils::set_err_msg_and_throw_exception;
+use jni::EnvUnowned;
 use jni::objects::{JByteArray, JObject, JString};
 use jni::sys::{jint, jlong};
-use jni::EnvUnowned;
 use std::sync::Arc;
 use turso_core::{
     ConnectOpts, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, OpenFlags, SessionRole,
@@ -49,7 +49,7 @@ fn to_turso_db(ptr: jlong) -> Result<&'static mut TursoDB> {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(clippy::arc_with_non_send_sync)]
 pub extern "system" fn Java_tech_turso_core_TursoDB_openUtf8<'local>(
     env: EnvUnowned<'local>,
@@ -98,7 +98,7 @@ pub extern "system" fn Java_tech_turso_core_TursoDB_openUtf8<'local>(
 /// Opens a database with encryption support.
 /// cipher and hexkey must both be set, or both be null for an unencrypted database.
 /// Throws an exception if only one of them is null.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(clippy::arc_with_non_send_sync)]
 pub extern "system" fn Java_tech_turso_core_TursoDB_openWithEncryptionUtf8<'local>(
     env: EnvUnowned<'local>,
@@ -199,7 +199,7 @@ pub extern "system" fn Java_tech_turso_core_TursoDB_openWithEncryptionUtf8<'loca
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoDB_connect0<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -244,7 +244,7 @@ pub extern "system" fn Java_tech_turso_core_TursoDB_connect0<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoDB_close0<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,
@@ -260,7 +260,7 @@ pub extern "system" fn Java_tech_turso_core_TursoDB_close0<'local>(
     })
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_tech_turso_core_TursoDB_throwJavaException<'local>(
     env: EnvUnowned<'local>,
     obj: JObject<'local>,

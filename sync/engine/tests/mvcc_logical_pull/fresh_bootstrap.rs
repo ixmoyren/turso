@@ -3,7 +3,7 @@ use std::sync::Arc;
 use turso_core::DatabaseOpts;
 use turso_sync_engine::Result;
 
-use crate::harness::{database_opts, InProcessServer, Remote, Replica};
+use crate::harness::{InProcessServer, Remote, Replica, database_opts};
 
 const LOG_WITH_ARRAY_COLUMN: &[&str] = &[
     "CREATE TABLE items (x)",

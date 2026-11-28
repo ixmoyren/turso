@@ -2,9 +2,8 @@ use crate::storage::btree::{BTreeKey, CursorStep, CursorTrait, SavePositionResul
 use crate::sync::Arc;
 use crate::types::{IOResultOr, ImmutableRecord, IndexInfo};
 use crate::{
-    return_if_io,
+    LimboError, Pager, Register, return_if_io,
     types::{IOResult, SeekKey, SeekOp, SeekResult, Value},
-    LimboError, Pager, Register,
 };
 
 /// Read cursor for a transactionally maintained materialized-view btree.
@@ -291,10 +290,10 @@ fn read_only_error() -> Box<LimboError> {
 mod tests {
     //! Cursor behavior when the btree cursor returns IO (pending).
     use super::*;
+    use crate::Register;
     use crate::io::Completion;
     use crate::storage::btree::{BTreeKey, CursorStep, CursorTrait};
     use crate::types::{IOCompletions, ImmutableRecord, IndexInfo};
-    use crate::Register;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     /// Mock btree cursor that tracks calls and can simulate IO pending states.

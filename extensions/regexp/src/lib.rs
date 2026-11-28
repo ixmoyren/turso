@@ -1,5 +1,5 @@
 use regex::Regex;
-use turso_ext::{register_extension, scalar, Value, ValueType};
+use turso_ext::{Value, ValueType, register_extension, scalar};
 
 register_extension! {
     scalars: { regexp, regexp_like, regexp_substr, regexp_replace, regexp_capture }

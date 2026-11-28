@@ -18,7 +18,7 @@ static SQLITE_VERSION_C_STRING: OnceLock<CString> = OnceLock::new();
 
 /// Global B-tree search counter exposed to the TCL test harness as
 /// `sqlite_search_count`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(non_upper_case_globals)]
 pub static mut sqlite3_search_count: ffi::c_int = 0;
 
@@ -26,7 +26,7 @@ pub static mut sqlite3_search_count: ffi::c_int = 0;
 /// btree_varint_test command (upstream test3.c). `buf` must have room for
 /// 9 bytes. Returns the number of bytes written. Not part of the sqlite3
 /// API.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn turso_test_put_varint(buf: *mut u8, value: u64) -> ffi::c_int {
     let buf = unsafe { std::slice::from_raw_parts_mut(buf, 9) };
     turso_core::storage::sqlite3_ondisk::write_varint(buf, value) as ffi::c_int
@@ -36,7 +36,7 @@ pub unsafe extern "C" fn turso_test_put_varint(buf: *mut u8, value: u64) -> ffi:
 /// [`turso_test_put_varint`]. `buf` must hold at least 9 readable bytes.
 /// Returns the number of bytes consumed and stores the decoded value in
 /// `*out`, or returns 0 if the bytes are not a valid varint.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn turso_test_get_varint(buf: *const u8, out: *mut u64) -> ffi::c_int {
     let buf = unsafe { std::slice::from_raw_parts(buf, 9) };
     match turso_core::storage::sqlite3_ondisk::read_varint(buf) {
@@ -49,7 +49,7 @@ pub unsafe extern "C" fn turso_test_get_varint(buf: *const u8, out: *mut u64) ->
 }
 
 /// Enable all experimental features for databases opened after this call.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub extern "C" fn turso_enable_experimental() {
     EXPERIMENTAL_ENABLED.store(true, Ordering::Release);
 }
@@ -267,8 +267,10 @@ impl sqlite3 {
     }
 
     unsafe fn clone_from_raw(db: *mut sqlite3) -> Arc<sqlite3> {
-        Arc::increment_strong_count(db);
-        Arc::from_raw(db)
+        unsafe {
+            Arc::increment_strong_count(db);
+            Arc::from_raw(db)
+        }
     }
 }
 
@@ -368,36 +370,38 @@ fn func_slots() -> &'static Mutex<[Option<FuncSlot>; MAX_CUSTOM_FUNCS]> {
 }
 
 unsafe fn dispatch_func_bridge(slot_id: usize, argc: i32, argv: *const ExtValue) -> ExtValue {
-    let (x_func, p_app, db) = {
-        let slots = func_slots().lock().unwrap();
-        match slots[slot_id].as_ref() {
-            Some(s) => (s.x_func, s.p_app, s.db),
-            None => return ExtValue::null(),
-        }
-    };
+    unsafe {
+        let (x_func, p_app, db) = {
+            let slots = func_slots().lock().unwrap();
+            match slots[slot_id].as_ref() {
+                Some(s) => (s.x_func, s.p_app, s.db),
+                None => return ExtValue::null(),
+            }
+        };
 
-    // The C callback reads these via sqlite3_value_* functions.
-    let mut args: Vec<sqlite3_value> = (0..argc as usize)
-        .map(|i| sqlite3_value::new(Value::from_ffi_ref(&*argv.add(i)).unwrap_or(Value::Null)))
-        .collect();
-    let mut arg_ptrs: Vec<*mut ffi::c_void> = args
-        .iter_mut()
-        .map(|arg| arg as *mut sqlite3_value as *mut ffi::c_void)
-        .collect();
+        // The C callback reads these via sqlite3_value_* functions.
+        let mut args: Vec<sqlite3_value> = (0..argc as usize)
+            .map(|i| sqlite3_value::new(Value::from_ffi_ref(&*argv.add(i)).unwrap_or(Value::Null)))
+            .collect();
+        let mut arg_ptrs: Vec<*mut ffi::c_void> = args
+            .iter_mut()
+            .map(|arg| arg as *mut sqlite3_value as *mut ffi::c_void)
+            .collect();
 
-    let mut ctx = SqliteContext {
-        result: ExtValue::null(),
-        p_app: p_app as *mut ffi::c_void,
-        db: db as *mut sqlite3,
-    };
+        let mut ctx = SqliteContext {
+            result: ExtValue::null(),
+            p_app: p_app as *mut ffi::c_void,
+            db: db as *mut sqlite3,
+        };
 
-    x_func(
-        &mut ctx as *mut SqliteContext as *mut ffi::c_void,
-        argc,
-        arg_ptrs.as_mut_ptr(),
-    );
+        x_func(
+            &mut ctx as *mut SqliteContext as *mut ffi::c_void,
+            argc,
+            arg_ptrs.as_mut_ptr(),
+        );
 
-    ctx.result
+        ctx.result
+    }
 }
 
 // 32 pre-generated bridge functions — one per slot.
@@ -411,7 +415,7 @@ macro_rules! func_bridge {
             _context_destructor: Option<turso_ext::ContextDestructor>,
             _value_destructor: Option<turso_ext::ValueDestructor>,
         ) -> ExtValue {
-            dispatch_func_bridge($id, argc, argv)
+            unsafe { dispatch_func_bridge($id, argc, argv) }
         }
     };
 }
@@ -488,7 +492,7 @@ static FUNC_BRIDGES: [ScalarFunction; MAX_CUSTOM_FUNCS] = [
 
 static INIT_DONE: std::sync::Once = std::sync::Once::new();
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_initialize() -> ffi::c_int {
     INIT_DONE.call_once(|| {
         // Use try_init() instead of init() to avoid panicking if a global
@@ -500,62 +504,64 @@ pub unsafe extern "C" fn sqlite3_initialize() -> ffi::c_int {
     SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_shutdown() -> ffi::c_int {
     SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[allow(clippy::arc_with_non_send_sync)]
 pub unsafe extern "C" fn sqlite3_open(
     filename: *const ffi::c_char,
     db_out: *mut *mut sqlite3,
 ) -> ffi::c_int {
-    trace!("sqlite3_open");
-    let rc = sqlite3_initialize();
-    if rc != SQLITE_OK {
-        return rc;
-    }
-    if filename.is_null() {
-        return SQLITE_MISUSE;
-    }
-    if db_out.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let filename_cstr = CStr::from_ptr(filename);
-    let filename_str = match filename_cstr.to_str() {
-        Ok(s) => s,
-        Err(_) => return SQLITE_MISUSE,
-    };
-    let io: Arc<dyn turso_core::IO> = match filename_str {
-        ":memory:" => Arc::new(turso_core::MemoryIO::new()),
-        _ => match turso_core::PlatformIO::new() {
-            Ok(io) => Arc::new(io),
-            Err(_) => return SQLITE_CANTOPEN,
-        },
-    };
-    match turso_core::Database::open_file_with_flags(
-        io.clone(),
-        filename_str,
-        turso_core::OpenFlags::default(),
-        default_db_opts(),
-        None,
-        Arc::new(SqliteDialect),
-    ) {
-        Ok(db) => {
-            let conn = db
-                .connect(ConnectOpts::new(SessionRole::Superuser))
-                .unwrap();
-            let filename = match filename_str {
-                ":memory:" => CString::new("".to_string()).unwrap(),
-                _ => CString::from(filename_cstr),
-            };
-            *db_out = sqlite3::new(io, db, conn, filename).into_raw();
-            SQLITE_OK
+    unsafe {
+        trace!("sqlite3_open");
+        let rc = sqlite3_initialize();
+        if rc != SQLITE_OK {
+            return rc;
         }
-        Err(e) => {
-            trace!("error opening database {}: {:?}", filename_str, e);
-            SQLITE_CANTOPEN
+        if filename.is_null() {
+            return SQLITE_MISUSE;
+        }
+        if db_out.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let filename_cstr = CStr::from_ptr(filename);
+        let filename_str = match filename_cstr.to_str() {
+            Ok(s) => s,
+            Err(_) => return SQLITE_MISUSE,
+        };
+        let io: Arc<dyn turso_core::IO> = match filename_str {
+            ":memory:" => Arc::new(turso_core::MemoryIO::new()),
+            _ => match turso_core::PlatformIO::new() {
+                Ok(io) => Arc::new(io),
+                Err(_) => return SQLITE_CANTOPEN,
+            },
+        };
+        match turso_core::Database::open_file_with_flags(
+            io.clone(),
+            filename_str,
+            turso_core::OpenFlags::default(),
+            default_db_opts(),
+            None,
+            Arc::new(SqliteDialect),
+        ) {
+            Ok(db) => {
+                let conn = db
+                    .connect(ConnectOpts::new(SessionRole::Superuser))
+                    .unwrap();
+                let filename = match filename_str {
+                    ":memory:" => CString::new("".to_string()).unwrap(),
+                    _ => CString::from(filename_cstr),
+                };
+                *db_out = sqlite3::new(io, db, conn, filename).into_raw();
+                SQLITE_OK
+            }
+            Err(e) => {
+                trace!("error opening database {}: {:?}", filename_str, e);
+                SQLITE_CANTOPEN
+            }
         }
     }
 }
@@ -666,129 +672,133 @@ fn parse_uri_filename(uri: &str) -> Result<(String, bool, bool), ()> {
     Ok((path, is_memory, cache_shared))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_open_v2(
     filename: *const ffi::c_char,
     db_out: *mut *mut sqlite3,
     flags: ffi::c_int,
     _z_vfs: *const ffi::c_char,
 ) -> ffi::c_int {
-    trace!("sqlite3_open_v2");
-    let rc = sqlite3_initialize();
-    if rc != SQLITE_OK {
-        return rc;
-    }
-    if filename.is_null() || db_out.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let filename_cstr = CStr::from_ptr(filename);
-    let filename_str = match filename_cstr.to_str() {
-        Ok(s) => s,
-        Err(_) => return SQLITE_MISUSE,
-    };
-
-    // Determine the effective filename and whether to use in-memory IO
-    let (effective_filename, use_memory, cache_shared) =
-        if (flags & SQLITE_OPEN_URI) != 0 && filename_str.starts_with("file:") {
-            match parse_uri_filename(filename_str) {
-                Ok(result) => result,
-                Err(()) => return SQLITE_CANTOPEN,
-            }
-        } else if (flags & SQLITE_OPEN_MEMORY) != 0 || filename_str == ":memory:" {
-            (":memory:".to_string(), true, false)
-        } else if filename_str.is_empty() {
-            // SQLite opens a private on-disk database for "" and deletes it
-            // when the connection closes.
-            (
-                temp_database_path().to_string_lossy().into_owned(),
-                false,
-                false,
-            )
-        } else {
-            (filename_str.to_string(), false, false)
+    unsafe {
+        trace!("sqlite3_open_v2");
+        let rc = sqlite3_initialize();
+        if rc != SQLITE_OK {
+            return rc;
+        }
+        if filename.is_null() || db_out.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let filename_cstr = CStr::from_ptr(filename);
+        let filename_str = match filename_cstr.to_str() {
+            Ok(s) => s,
+            Err(_) => return SQLITE_MISUSE,
         };
-    let temp_path = if filename_str.is_empty() && !use_memory {
-        Some(std::path::PathBuf::from(&effective_filename))
-    } else {
-        None
-    };
 
-    // Open read-only when asked to, and also when the file exists but is
-    // not writable: SQLite falls back to read-only access in that case
-    // instead of failing to open.
-    let file_is_readonly = !use_memory
-        && std::fs::metadata(&effective_filename)
-            .map(|m| m.permissions().readonly())
-            .unwrap_or(false);
-    let file_open_flags = if (flags & SQLITE_OPEN_READONLY) != 0 || file_is_readonly {
-        turso_core::OpenFlags::ReadOnly
-    } else {
-        turso_core::OpenFlags::default()
-    };
-
-    let use_shared_memory = use_memory && cache_shared;
-
-    let (io, db) = if use_shared_memory {
-        match turso_core::Database::open_shared_memory(&effective_filename, Arc::new(SqliteDialect))
-        {
-            Ok(db) => (db.io.clone(), db),
-            Err(e) => {
-                trace!("error opening shared memory database {effective_filename}: {e:?}");
-                return SQLITE_CANTOPEN;
-            }
-        }
-    } else if use_memory {
-        let io: Arc<dyn turso_core::IO> = Arc::new(turso_core::MemoryIO::new());
-        match turso_core::Database::open_file_with_flags(
-            io.clone(),
-            ":memory:",
-            turso_core::OpenFlags::default(),
-            default_db_opts(),
-            None,
-            Arc::new(SqliteDialect),
-        ) {
-            Ok(db) => (io, db),
-            Err(e) => {
-                trace!("error opening memory database: {e:?}");
-                return SQLITE_CANTOPEN;
-            }
-        }
-    } else {
-        let io: Arc<dyn turso_core::IO> = match turso_core::PlatformIO::new() {
-            Ok(io) => Arc::new(io),
-            Err(_) => return SQLITE_CANTOPEN,
-        };
-        match turso_core::Database::open_file_with_flags(
-            io.clone(),
-            &effective_filename,
-            file_open_flags,
-            default_db_opts(),
-            None,
-            Arc::new(SqliteDialect),
-        ) {
-            Ok(db) => (io, db),
-            Err(e) => {
-                trace!("error opening database {effective_filename}: {e:?}");
-                return SQLITE_CANTOPEN;
-            }
-        }
-    };
-
-    match db.connect(ConnectOpts::new(SessionRole::Superuser)) {
-        Ok(conn) => {
-            let stored_filename = if use_memory || temp_path.is_some() {
-                CString::new("".to_string()).unwrap()
+        // Determine the effective filename and whether to use in-memory IO
+        let (effective_filename, use_memory, cache_shared) =
+            if (flags & SQLITE_OPEN_URI) != 0 && filename_str.starts_with("file:") {
+                match parse_uri_filename(filename_str) {
+                    Ok(result) => result,
+                    Err(()) => return SQLITE_CANTOPEN,
+                }
+            } else if (flags & SQLITE_OPEN_MEMORY) != 0 || filename_str == ":memory:" {
+                (":memory:".to_string(), true, false)
+            } else if filename_str.is_empty() {
+                // SQLite opens a private on-disk database for "" and deletes it
+                // when the connection closes.
+                (
+                    temp_database_path().to_string_lossy().into_owned(),
+                    false,
+                    false,
+                )
             } else {
-                CString::new(effective_filename).unwrap()
+                (filename_str.to_string(), false, false)
             };
-            let handle = sqlite3::new(io, db, conn, stored_filename);
-            handle.inner.lock().unwrap().temp_path = temp_path;
-            *db_out = handle.into_raw();
-            SQLITE_OK
-        }
-        Err(e) => {
-            trace!("error connecting to database: {:?}", e);
-            SQLITE_CANTOPEN
+        let temp_path = if filename_str.is_empty() && !use_memory {
+            Some(std::path::PathBuf::from(&effective_filename))
+        } else {
+            None
+        };
+
+        // Open read-only when asked to, and also when the file exists but is
+        // not writable: SQLite falls back to read-only access in that case
+        // instead of failing to open.
+        let file_is_readonly = !use_memory
+            && std::fs::metadata(&effective_filename)
+                .map(|m| m.permissions().readonly())
+                .unwrap_or(false);
+        let file_open_flags = if (flags & SQLITE_OPEN_READONLY) != 0 || file_is_readonly {
+            turso_core::OpenFlags::ReadOnly
+        } else {
+            turso_core::OpenFlags::default()
+        };
+
+        let use_shared_memory = use_memory && cache_shared;
+
+        let (io, db) = if use_shared_memory {
+            match turso_core::Database::open_shared_memory(
+                &effective_filename,
+                Arc::new(SqliteDialect),
+            ) {
+                Ok(db) => (db.io.clone(), db),
+                Err(e) => {
+                    trace!("error opening shared memory database {effective_filename}: {e:?}");
+                    return SQLITE_CANTOPEN;
+                }
+            }
+        } else if use_memory {
+            let io: Arc<dyn turso_core::IO> = Arc::new(turso_core::MemoryIO::new());
+            match turso_core::Database::open_file_with_flags(
+                io.clone(),
+                ":memory:",
+                turso_core::OpenFlags::default(),
+                default_db_opts(),
+                None,
+                Arc::new(SqliteDialect),
+            ) {
+                Ok(db) => (io, db),
+                Err(e) => {
+                    trace!("error opening memory database: {e:?}");
+                    return SQLITE_CANTOPEN;
+                }
+            }
+        } else {
+            let io: Arc<dyn turso_core::IO> = match turso_core::PlatformIO::new() {
+                Ok(io) => Arc::new(io),
+                Err(_) => return SQLITE_CANTOPEN,
+            };
+            match turso_core::Database::open_file_with_flags(
+                io.clone(),
+                &effective_filename,
+                file_open_flags,
+                default_db_opts(),
+                None,
+                Arc::new(SqliteDialect),
+            ) {
+                Ok(db) => (io, db),
+                Err(e) => {
+                    trace!("error opening database {effective_filename}: {e:?}");
+                    return SQLITE_CANTOPEN;
+                }
+            }
+        };
+
+        match db.connect(ConnectOpts::new(SessionRole::Superuser)) {
+            Ok(conn) => {
+                let stored_filename = if use_memory || temp_path.is_some() {
+                    CString::new("".to_string()).unwrap()
+                } else {
+                    CString::new(effective_filename).unwrap()
+                };
+                let handle = sqlite3::new(io, db, conn, stored_filename);
+                handle.inner.lock().unwrap().temp_path = temp_path;
+                *db_out = handle.into_raw();
+                SQLITE_OK
+            }
+            Err(e) => {
+                trace!("error connecting to database: {:?}", e);
+                SQLITE_CANTOPEN
+            }
         }
     }
 }
@@ -799,69 +809,75 @@ fn temp_database_path() -> std::path::PathBuf {
     std::env::temp_dir().join(format!("turso-temp-{}-{n}.db", std::process::id()))
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_close(db: *mut sqlite3) -> ffi::c_int {
-    trace!("sqlite3_close");
-    if db.is_null() {
-        return SQLITE_OK;
-    }
-    {
-        let mut inner = (*db).inner.lock().unwrap();
-        if inner.e_open_state == SQLITE_STATE_ZOMBIE {
-            return SQLITE_MISUSE;
+    unsafe {
+        trace!("sqlite3_close");
+        if db.is_null() {
+            return SQLITE_OK;
         }
-        if !inner.stmt_list.is_null() {
-            set_db_err_msg(
-                &mut inner,
-                SQLITE_BUSY,
-                "unable to close due to unfinalized statements or unfinished backups",
-            );
-            return SQLITE_BUSY;
+        {
+            let mut inner = (*db).inner.lock().unwrap();
+            if inner.e_open_state == SQLITE_STATE_ZOMBIE {
+                return SQLITE_MISUSE;
+            }
+            if !inner.stmt_list.is_null() {
+                set_db_err_msg(
+                    &mut inner,
+                    SQLITE_BUSY,
+                    "unable to close due to unfinalized statements or unfinished backups",
+                );
+                return SQLITE_BUSY;
+            }
         }
+        drop(Arc::from_raw(db));
+        SQLITE_OK
     }
-    drop(Arc::from_raw(db));
-    SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_close_v2(db: *mut sqlite3) -> ffi::c_int {
-    trace!("sqlite3_close_v2");
-    if db.is_null() {
-        return SQLITE_OK;
-    }
-    {
-        let mut inner = (*db).inner.lock().unwrap();
-        if inner.e_open_state == SQLITE_STATE_ZOMBIE {
-            return SQLITE_MISUSE;
+    unsafe {
+        trace!("sqlite3_close_v2");
+        if db.is_null() {
+            return SQLITE_OK;
         }
-        if !inner.stmt_list.is_null() {
-            inner.e_open_state = SQLITE_STATE_ZOMBIE;
+        {
+            let mut inner = (*db).inner.lock().unwrap();
+            if inner.e_open_state == SQLITE_STATE_ZOMBIE {
+                return SQLITE_MISUSE;
+            }
+            if !inner.stmt_list.is_null() {
+                inner.e_open_state = SQLITE_STATE_ZOMBIE;
+            }
         }
+        drop(Arc::from_raw(db));
+        SQLITE_OK
     }
-    drop(Arc::from_raw(db));
-    SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_db_filename(
     db: *mut sqlite3,
     db_name: *const ffi::c_char,
 ) -> *const ffi::c_char {
-    if db.is_null() {
-        return std::ptr::null();
-    }
-    if !db_name.is_null() {
-        let name = CStr::from_ptr(db_name);
-        if name.to_bytes() != b"main" {
+    unsafe {
+        if db.is_null() {
             return std::ptr::null();
         }
+        if !db_name.is_null() {
+            let name = CStr::from_ptr(db_name);
+            if name.to_bytes() != b"main" {
+                return std::ptr::null();
+            }
+        }
+        let db = &*db;
+        let inner = db.inner.lock().unwrap();
+        inner.filename.as_ptr()
     }
-    let db = &*db;
-    let inner = db.inner.lock().unwrap();
-    inner.filename.as_ptr()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_trace_v2(
     _db: *mut sqlite3,
     _mask: ffi::c_uint,
@@ -873,35 +889,35 @@ pub unsafe extern "C" fn sqlite3_trace_v2(
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_progress_handler(
     db: *mut sqlite3,
     n: ffi::c_int,
     callback: Option<unsafe extern "C" fn(*mut ffi::c_void) -> ffi::c_int>,
     context: *mut ffi::c_void,
 ) {
-    if db.is_null() {
-        return;
-    }
-
-    let db_ref = &*db;
-    let inner = match db_ref.inner.lock() {
-        Ok(guard) => guard,
-        Err(_) => return,
-    };
-
-    match callback {
-        Some(c_callback) if n > 0 => {
-            let ctx = context as usize;
-            let cb = c_callback;
-            inner.conn.set_progress_handler(
-                n as u64,
-                Some(Box::new(move || unsafe {
-                    cb(ctx as *mut ffi::c_void) != 0
-                })),
-            );
+    unsafe {
+        if db.is_null() {
+            return;
         }
-        _ => inner.conn.set_progress_handler(0, None),
+
+        let db_ref = &*db;
+        let inner = match db_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return,
+        };
+
+        match callback {
+            Some(c_callback) if n > 0 => {
+                let ctx = context as usize;
+                let cb = c_callback;
+                inner.conn.set_progress_handler(
+                    n as u64,
+                    Some(Box::new(move || cb(ctx as *mut ffi::c_void) != 0)),
+                );
+            }
+            _ => inner.conn.set_progress_handler(0, None),
+        }
     }
 }
 
@@ -926,43 +942,45 @@ type BusyHandlerFn = unsafe extern "C" fn(*mut ffi::c_void, ffi::c_int) -> ffi::
 /// There can only be a single busy handler defined for each database connection. Setting a new
 /// busy handler clears any previously set handler. Note that calling sqlite3_busy_timeout()
 /// will change the busy handler and thus clear any previously set busy handler.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_busy_handler(
     db: *mut sqlite3,
     callback: Option<BusyHandlerFn>,
     context: *mut ffi::c_void,
 ) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
-    }
-
-    let db_ref = &*db;
-    let inner = match db_ref.inner.lock() {
-        Ok(guard) => guard,
-        Err(_) => return SQLITE_MISUSE,
-    };
-
-    match callback {
-        None => {
-            // Clear the busy handler
-            inner.conn.set_busy_handler(None);
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
         }
-        Some(c_callback) => {
-            // We need a Rust wrapper for the C callback
-            // The context pointer is captured by value and must remain valid for the
-            // lifetime of the handler (caller's responsibility per SQLite spec)
-            let ctx = context as usize; // Convert to usize for Send+Sync
-            let cb = c_callback;
-            inner
-                .conn
-                .set_busy_handler(Some(Box::new(move |count: i32| {
-                    // SAFETY: Caller guarantees context validity for the handler's lifetime
-                    unsafe { cb(ctx as *mut ffi::c_void, count as ffi::c_int) }
-                })));
-        }
-    }
 
-    SQLITE_OK
+        let db_ref = &*db;
+        let inner = match db_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return SQLITE_MISUSE,
+        };
+
+        match callback {
+            None => {
+                // Clear the busy handler
+                inner.conn.set_busy_handler(None);
+            }
+            Some(c_callback) => {
+                // We need a Rust wrapper for the C callback
+                // The context pointer is captured by value and must remain valid for the
+                // lifetime of the handler (caller's responsibility per SQLite spec)
+                let ctx = context as usize; // Convert to usize for Send+Sync
+                let cb = c_callback;
+                inner
+                    .conn
+                    .set_busy_handler(Some(Box::new(move |count: i32| {
+                        // SAFETY: Caller guarantees context validity for the handler's lifetime
+                        cb(ctx as *mut ffi::c_void, count as ffi::c_int)
+                    })));
+            }
+        }
+
+        SQLITE_OK
+    }
 }
 
 /// Set a busy timeout for the database connection.
@@ -977,24 +995,26 @@ pub unsafe extern "C" fn sqlite3_busy_handler(
 ///
 /// There can only be a single busy handler for a database connection. Setting a busy timeout
 /// clears any previously set busy handler.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_db_readonly(
     db: *mut sqlite3,
     db_name: *const ffi::c_char,
 ) -> ffi::c_int {
-    if db.is_null() {
-        return -1;
-    }
-    let name = if db_name.is_null() {
-        "main"
-    } else {
-        match CStr::from_ptr(db_name).to_str() {
-            Ok(name) => name,
-            Err(_) => return -1,
+    unsafe {
+        if db.is_null() {
+            return -1;
         }
-    };
-    let inner = (*db).inner.lock().unwrap();
-    database_readonly(&inner.conn, name)
+        let name = if db_name.is_null() {
+            "main"
+        } else {
+            match CStr::from_ptr(db_name).to_str() {
+                Ok(name) => name,
+                Err(_) => return -1,
+            }
+        };
+        let inner = (*db).inner.lock().unwrap();
+        database_readonly(&inner.conn, name)
+    }
 }
 
 /// Returns 1 if the named database is read-only, 0 if it is writable, and -1
@@ -1010,26 +1030,28 @@ fn database_readonly(conn: &turso_core::Connection, name: &str) -> ffi::c_int {
     conn.is_readonly(database_id) as ffi::c_int
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_busy_timeout(db: *mut sqlite3, ms: ffi::c_int) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
+        }
+
+        let db_ref = &*db;
+        let inner = match db_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return SQLITE_MISUSE,
+        };
+
+        let duration = if ms <= 0 {
+            std::time::Duration::ZERO
+        } else {
+            std::time::Duration::from_millis(ms as u64)
+        };
+
+        inner.conn.set_busy_timeout(duration);
+        SQLITE_OK
     }
-
-    let db_ref = &*db;
-    let inner = match db_ref.inner.lock() {
-        Ok(guard) => guard,
-        Err(_) => return SQLITE_MISUSE,
-    };
-
-    let duration = if ms <= 0 {
-        std::time::Duration::ZERO
-    } else {
-        std::time::Duration::from_millis(ms as u64)
-    };
-
-    inner.conn.set_busy_timeout(duration);
-    SQLITE_OK
 }
 
 /// Callback type for sqlite3_set_authorizer: (userData, actionCode, arg1,
@@ -1049,7 +1071,7 @@ pub type sqlite3_authorizer_callback = unsafe extern "C" fn(
 /// silently lose the enforcement they registered for. PHP ignores this
 /// return value when it installs its authorizer at open, so refusing does
 /// not break it. Implement for real once core grows an authorization hook.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_set_authorizer(
     db: *mut sqlite3,
     _callback: Option<sqlite3_authorizer_callback>,
@@ -1061,16 +1083,18 @@ pub unsafe extern "C" fn sqlite3_set_authorizer(
     SQLITE_ERROR
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_context_db_handle(context: *mut ffi::c_void) -> *mut ffi::c_void {
-    if context.is_null() {
-        return std::ptr::null_mut();
+    unsafe {
+        if context.is_null() {
+            return std::ptr::null_mut();
+        }
+        let ctx = &*(context as *const SqliteContext);
+        ctx.db as *mut ffi::c_void
     }
-    let ctx = &*(context as *const SqliteContext);
-    ctx.db as *mut ffi::c_void
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_prepare_v2(
     raw_db: *mut sqlite3,
     sql: *const ffi::c_char,
@@ -1078,85 +1102,87 @@ pub unsafe extern "C" fn sqlite3_prepare_v2(
     out_stmt: *mut *mut sqlite3_stmt,
     tail: *mut *const ffi::c_char,
 ) -> ffi::c_int {
-    if raw_db.is_null() || sql.is_null() || out_stmt.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let db_handle = sqlite3::clone_from_raw(raw_db);
-    let mut db = db_handle.inner.lock().unwrap();
-    if db.e_open_state == SQLITE_STATE_ZOMBIE {
-        return set_db_err_code(&mut db, SQLITE_MISUSE);
-    }
-    // SQLite C-API contract (https://www.sqlite.org/c3ref/prepare.html):
-    //   If nByte is negative, zSql is read up to the first zero terminator.
-    //   If nByte is positive, it is the number of bytes read from zSql.
-    // Without this branch, the function unconditionally walks until NUL — over-reads
-    // any non-NUL-terminated Rust `&str` passed by rusqlite/libsqlite3-sys, producing
-    // misleading parse errors from neighbouring memory.
-    let sql_bytes: &[u8] = if n_byte < 0 {
-        CStr::from_ptr(sql).to_bytes()
-    } else {
-        let bounded = std::slice::from_raw_parts(sql.cast::<u8>(), n_byte as usize);
-        bounded
-            .iter()
-            .position(|&b| b == 0)
-            .map_or(bounded, |i| &bounded[..i])
-    };
-    let sql_str = match std::str::from_utf8(sql_bytes) {
-        Ok(s) => s,
-        Err(_) => {
+    unsafe {
+        if raw_db.is_null() || sql.is_null() || out_stmt.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let db_handle = sqlite3::clone_from_raw(raw_db);
+        let mut db = db_handle.inner.lock().unwrap();
+        if db.e_open_state == SQLITE_STATE_ZOMBIE {
             return set_db_err_code(&mut db, SQLITE_MISUSE);
         }
-    };
-    let stmt = match db.conn.prepare(sql_str) {
-        Ok(stmt) => stmt,
-        // The C API contract (https://www.sqlite.org/c3ref/prepare.html)
-        // treats SQL with nothing to compile (empty string, whitespace,
-        // comments) as success with *ppStmt set to NULL, while core
-        // reports it as an error so the higher-level bindings can throw.
-        Err(LimboError::InvalidArgument(ref msg))
-            if msg == "The supplied SQL string contains no statements" =>
-        {
-            if !tail.is_null() {
-                *tail = sql.add(sql_bytes.len());
+        // SQLite C-API contract (https://www.sqlite.org/c3ref/prepare.html):
+        //   If nByte is negative, zSql is read up to the first zero terminator.
+        //   If nByte is positive, it is the number of bytes read from zSql.
+        // Without this branch, the function unconditionally walks until NUL — over-reads
+        // any non-NUL-terminated Rust `&str` passed by rusqlite/libsqlite3-sys, producing
+        // misleading parse errors from neighbouring memory.
+        let sql_bytes: &[u8] = if n_byte < 0 {
+            CStr::from_ptr(sql).to_bytes()
+        } else {
+            let bounded = std::slice::from_raw_parts(sql.cast::<u8>(), n_byte as usize);
+            bounded
+                .iter()
+                .position(|&b| b == 0)
+                .map_or(bounded, |i| &bounded[..i])
+        };
+        let sql_str = match std::str::from_utf8(sql_bytes) {
+            Ok(s) => s,
+            Err(_) => {
+                return set_db_err_code(&mut db, SQLITE_MISUSE);
             }
-            *out_stmt = std::ptr::null_mut();
-            return SQLITE_OK;
+        };
+        let stmt = match db.conn.prepare(sql_str) {
+            Ok(stmt) => stmt,
+            // The C API contract (https://www.sqlite.org/c3ref/prepare.html)
+            // treats SQL with nothing to compile (empty string, whitespace,
+            // comments) as success with *ppStmt set to NULL, while core
+            // reports it as an error so the higher-level bindings can throw.
+            Err(LimboError::InvalidArgument(ref msg))
+                if msg == "The supplied SQL string contains no statements" =>
+            {
+                if !tail.is_null() {
+                    *tail = sql.add(sql_bytes.len());
+                }
+                *out_stmt = std::ptr::null_mut();
+                return SQLITE_OK;
+            }
+            Err(err) => {
+                return set_db_err(&mut db, err);
+            }
+        };
+        if !tail.is_null() {
+            // The parser's consumed-bytes position includes whitespace it lexed
+            // past, but the C contract points the tail at the first byte past
+            // the end of the statement: just after the terminating ';'. When
+            // the statement ends without a semicolon, the consumed position is
+            // already the answer, so only step back over whitespace that
+            // follows a ';'.
+            let mut off = stmt.tail_offset();
+            let mut p = off;
+            while p > 0 && (*(sql.add(p - 1).cast::<u8>())).is_ascii_whitespace() {
+                p -= 1;
+            }
+            if p > 0 && *(sql.add(p - 1).cast::<u8>()) == b';' {
+                off = p;
+            }
+            *tail = sql.add(off);
         }
-        Err(err) => {
-            return set_db_err(&mut db, err);
-        }
-    };
-    if !tail.is_null() {
-        // The parser's consumed-bytes position includes whitespace it lexed
-        // past, but the C contract points the tail at the first byte past
-        // the end of the statement: just after the terminating ';'. When
-        // the statement ends without a semicolon, the consumed position is
-        // already the answer, so only step back over whitespace that
-        // follows a ';'.
-        let mut off = stmt.tail_offset();
-        let mut p = off;
-        while p > 0 && (*(sql.add(p - 1).cast::<u8>())).is_ascii_whitespace() {
-            p -= 1;
-        }
-        if p > 0 && *(sql.add(p - 1).cast::<u8>()) == b';' {
-            off = p;
-        }
-        *tail = sql.add(off);
+        let new_stmt = Box::leak(Box::new(sqlite3_stmt::new(db_handle.clone(), stmt)));
+
+        new_stmt.next = db.stmt_list;
+        db.stmt_list = new_stmt;
+
+        *out_stmt = new_stmt;
+        SQLITE_OK
     }
-    let new_stmt = Box::leak(Box::new(sqlite3_stmt::new(db_handle.clone(), stmt)));
-
-    new_stmt.next = db.stmt_list;
-    db.stmt_list = new_stmt;
-
-    *out_stmt = new_stmt;
-    SQLITE_OK
 }
 
 /// sqlite3_prepare_v3 is identical to sqlite3_prepare_v2 but accepts a
 /// `prep_flags` parameter (e.g. SQLITE_PREPARE_PERSISTENT) which is a hint
 /// to the query planner. Turso does not use these hints yet, so we delegate
 /// directly to sqlite3_prepare_v2.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_prepare_v3(
     db: *mut sqlite3,
     sql: *const ffi::c_char,
@@ -1165,95 +1191,101 @@ pub unsafe extern "C" fn sqlite3_prepare_v3(
     out_stmt: *mut *mut sqlite3_stmt,
     tail: *mut *const ffi::c_char,
 ) -> ffi::c_int {
-    sqlite3_prepare_v2(db, sql, n_byte, out_stmt, tail)
+    unsafe { sqlite3_prepare_v2(db, sql, n_byte, out_stmt, tail) }
 }
 
 unsafe fn stmt_run_to_completion(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    let stmt_ref = &mut *stmt;
-    while stmt_ref.stmt.execution_state().is_running() {
-        let result = sqlite3_step(stmt);
-        if result != SQLITE_DONE && result != SQLITE_ROW {
-            return result;
-        }
-    }
-    SQLITE_OK
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sqlite3_finalize(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    if stmt.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let stmt_ref = &mut *stmt;
-
-    // first, finalize any execution if it was unfinished
-    // (for example, many drivers can consume just one row and finalize statement after that, while there still can be work to do)
-    // (this is necessary because queries like INSERT INTO t VALUES (1), (2), (3) RETURNING id return values within a transaction)
-    let result = stmt_run_to_completion(stmt);
-
-    {
-        let mut db_inner = stmt_ref.db.inner.lock().unwrap();
-
-        if db_inner.stmt_list == stmt {
-            db_inner.stmt_list = stmt_ref.next;
-        } else {
-            let mut current = db_inner.stmt_list;
-            while !current.is_null() {
-                let current_ref = &mut *current;
-                if current_ref.next == stmt {
-                    current_ref.next = stmt_ref.next;
-                    break;
-                }
-                current = current_ref.next;
+    unsafe {
+        let stmt_ref = &mut *stmt;
+        while stmt_ref.stmt.execution_state().is_running() {
+            let result = sqlite3_step(stmt);
+            if result != SQLITE_DONE && result != SQLITE_ROW {
+                return result;
             }
         }
+        SQLITE_OK
     }
-
-    for (_idx, destructor_opt, ptr) in stmt_ref.destructors.drain(..) {
-        if let Some(destructor_fn) = destructor_opt {
-            destructor_fn(ptr);
-        }
-    }
-    stmt_ref.clear_text_cache();
-    let _ = Box::from_raw(stmt);
-    result
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sqlite3_finalize(stmt: *mut sqlite3_stmt) -> ffi::c_int {
+    unsafe {
+        if stmt.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let stmt_ref = &mut *stmt;
+
+        // first, finalize any execution if it was unfinished
+        // (for example, many drivers can consume just one row and finalize statement after that, while there still can be work to do)
+        // (this is necessary because queries like INSERT INTO t VALUES (1), (2), (3) RETURNING id return values within a transaction)
+        let result = stmt_run_to_completion(stmt);
+
+        {
+            let mut db_inner = stmt_ref.db.inner.lock().unwrap();
+
+            if db_inner.stmt_list == stmt {
+                db_inner.stmt_list = stmt_ref.next;
+            } else {
+                let mut current = db_inner.stmt_list;
+                while !current.is_null() {
+                    let current_ref = &mut *current;
+                    if current_ref.next == stmt {
+                        current_ref.next = stmt_ref.next;
+                        break;
+                    }
+                    current = current_ref.next;
+                }
+            }
+        }
+
+        for (_idx, destructor_opt, ptr) in stmt_ref.destructors.drain(..) {
+            if let Some(destructor_fn) = destructor_opt {
+                destructor_fn(ptr);
+            }
+        }
+        stmt_ref.clear_text_cache();
+        let _ = Box::from_raw(stmt);
+        result
+    }
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_step(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    let stmt = &mut *stmt;
-    let db = &stmt.db;
-    // Do not hold the handle lock across the step. A user-defined function
-    // invoked mid-step may re-enter the C API on the same handle (SQLite
-    // allows e.g. a nested prepare/step from inside a scalar callback), and
-    // re-locking the non-reentrant mutex on the same thread deadlocks.
-    // Nothing here needs the lock while stepping: core's Connection is
-    // internally synchronized, and the statement itself was never protected
-    // by the handle lock to begin with.
-    let res = stmt.stmt.run_one_step_blocking(|| Ok(()), || Ok(()));
-    let rc = match res {
-        Ok(Some(_)) => {
-            stmt.clear_text_cache();
-            SQLITE_ROW
-        }
-        Ok(None) => {
-            stmt.clear_text_cache();
-            SQLITE_DONE
-        }
-        Err(LimboError::Busy) => set_db_err_code(&mut db.inner.lock().unwrap(), SQLITE_BUSY),
-        Err(LimboError::Interrupt) => {
-            set_db_err_code(&mut db.inner.lock().unwrap(), SQLITE_INTERRUPT)
-        }
-        Err(err) => {
-            let mut db_inner = db.inner.lock().unwrap();
-            set_db_err(&mut db_inner, err)
-        }
-    };
-    let current = stmt.stmt.metrics().search_count;
-    let delta = current - stmt.prev_search_count;
-    stmt.prev_search_count = current;
-    sqlite3_search_count = sqlite3_search_count.saturating_add(delta as ffi::c_int);
-    rc
+    unsafe {
+        let stmt = &mut *stmt;
+        let db = &stmt.db;
+        // Do not hold the handle lock across the step. A user-defined function
+        // invoked mid-step may re-enter the C API on the same handle (SQLite
+        // allows e.g. a nested prepare/step from inside a scalar callback), and
+        // re-locking the non-reentrant mutex on the same thread deadlocks.
+        // Nothing here needs the lock while stepping: core's Connection is
+        // internally synchronized, and the statement itself was never protected
+        // by the handle lock to begin with.
+        let res = stmt.stmt.run_one_step_blocking(|| Ok(()), || Ok(()));
+        let rc = match res {
+            Ok(Some(_)) => {
+                stmt.clear_text_cache();
+                SQLITE_ROW
+            }
+            Ok(None) => {
+                stmt.clear_text_cache();
+                SQLITE_DONE
+            }
+            Err(LimboError::Busy) => set_db_err_code(&mut db.inner.lock().unwrap(), SQLITE_BUSY),
+            Err(LimboError::Interrupt) => {
+                set_db_err_code(&mut db.inner.lock().unwrap(), SQLITE_INTERRUPT)
+            }
+            Err(err) => {
+                let mut db_inner = db.inner.lock().unwrap();
+                set_db_err(&mut db_inner, err)
+            }
+        };
+        let current = stmt.stmt.metrics().search_count;
+        let delta = current - stmt.prev_search_count;
+        stmt.prev_search_count = current;
+        sqlite3_search_count = sqlite3_search_count.saturating_add(delta as ffi::c_int);
+        rc
+    }
 }
 
 type exec_callback = Option<
@@ -1269,7 +1301,7 @@ type exec_callback = Option<
 /// every statement is prepared with sqlite3_prepare_v2 and the next one
 /// starts at the tail it returns, so comments, quoted text and trigger
 /// bodies are split by the parser, never by a semicolon search.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_exec(
     db: *mut sqlite3,
     sql: *const ffi::c_char,
@@ -1277,190 +1309,204 @@ pub unsafe extern "C" fn sqlite3_exec(
     context: *mut ffi::c_void,
     err: *mut *mut ffi::c_char,
 ) -> ffi::c_int {
-    if db.is_null() || sql.is_null() {
-        return SQLITE_MISUSE;
-    }
-    trace!("sqlite3_exec(sql={:?})", CStr::from_ptr(sql));
-    set_db_err_code(&mut (*db).inner.lock().unwrap(), SQLITE_OK);
+    unsafe {
+        if db.is_null() || sql.is_null() {
+            return SQLITE_MISUSE;
+        }
+        trace!("sqlite3_exec(sql={:?})", CStr::from_ptr(sql));
+        set_db_err_code(&mut (*db).inner.lock().unwrap(), SQLITE_OK);
 
-    let mut rc = SQLITE_OK;
-    let mut sql = sql;
-    while *sql != 0 {
-        let mut stmt: *mut sqlite3_stmt = std::ptr::null_mut();
-        let mut tail: *const ffi::c_char = std::ptr::null();
-        rc = sqlite3_prepare_v2(db, sql, -1, &mut stmt, &mut tail);
-        if rc != SQLITE_OK {
-            break;
-        }
-        sql = tail;
-        // A null statement means only whitespace or comments were left.
-        if stmt.is_null() {
-            continue;
-        }
-        let mut column_names: Vec<CString> = Vec::new();
-        loop {
-            let step_rc = sqlite3_step(stmt);
-            if step_rc != SQLITE_ROW {
-                let finalize_rc = sqlite3_finalize(stmt);
-                rc = if step_rc == SQLITE_DONE {
-                    finalize_rc
-                } else {
-                    step_rc
-                };
+        let mut rc = SQLITE_OK;
+        let mut sql = sql;
+        while *sql != 0 {
+            let mut stmt: *mut sqlite3_stmt = std::ptr::null_mut();
+            let mut tail: *const ffi::c_char = std::ptr::null();
+            rc = sqlite3_prepare_v2(db, sql, -1, &mut stmt, &mut tail);
+            if rc != SQLITE_OK {
                 break;
             }
-            let Some(callback) = callback else {
+            sql = tail;
+            // A null statement means only whitespace or comments were left.
+            if stmt.is_null() {
                 continue;
-            };
-            let n_cols = sqlite3_column_count(stmt);
-            if column_names.is_empty() {
-                column_names = (0..n_cols as usize)
-                    .map(|i| CString::new((*stmt).stmt.get_column_name(i).as_bytes()).unwrap())
-                    .collect();
             }
-            let mut col_ptrs: Vec<*mut ffi::c_char> = column_names
-                .iter()
-                .map(|name| name.as_ptr() as *mut ffi::c_char)
-                .collect();
-            let mut value_ptrs: Vec<*mut ffi::c_char> = (0..n_cols)
-                .map(|i| sqlite3_column_text(stmt, i) as *mut ffi::c_char)
-                .collect();
-            if callback(
-                context,
-                n_cols,
-                value_ptrs.as_mut_ptr(),
-                col_ptrs.as_mut_ptr(),
-            ) != 0
-            {
-                sqlite3_finalize(stmt);
-                rc = set_db_err_code(&mut (*db).inner.lock().unwrap(), SQLITE_ABORT);
+            let mut column_names: Vec<CString> = Vec::new();
+            loop {
+                let step_rc = sqlite3_step(stmt);
+                if step_rc != SQLITE_ROW {
+                    let finalize_rc = sqlite3_finalize(stmt);
+                    rc = if step_rc == SQLITE_DONE {
+                        finalize_rc
+                    } else {
+                        step_rc
+                    };
+                    break;
+                }
+                let Some(callback) = callback else {
+                    continue;
+                };
+                let n_cols = sqlite3_column_count(stmt);
+                if column_names.is_empty() {
+                    column_names = (0..n_cols as usize)
+                        .map(|i| CString::new((*stmt).stmt.get_column_name(i).as_bytes()).unwrap())
+                        .collect();
+                }
+                let mut col_ptrs: Vec<*mut ffi::c_char> = column_names
+                    .iter()
+                    .map(|name| name.as_ptr() as *mut ffi::c_char)
+                    .collect();
+                let mut value_ptrs: Vec<*mut ffi::c_char> = (0..n_cols)
+                    .map(|i| sqlite3_column_text(stmt, i) as *mut ffi::c_char)
+                    .collect();
+                if callback(
+                    context,
+                    n_cols,
+                    value_ptrs.as_mut_ptr(),
+                    col_ptrs.as_mut_ptr(),
+                ) != 0
+                {
+                    sqlite3_finalize(stmt);
+                    rc = set_db_err_code(&mut (*db).inner.lock().unwrap(), SQLITE_ABORT);
+                    break;
+                }
+            }
+            if rc != SQLITE_OK {
                 break;
             }
         }
-        if rc != SQLITE_OK {
-            break;
-        }
-    }
 
-    if !err.is_null() {
-        *err = if rc == SQLITE_OK {
-            std::ptr::null_mut()
-        } else {
-            CStr::from_ptr(sqlite3_errmsg(db)).to_owned().into_raw()
-        };
+        if !err.is_null() {
+            *err = if rc == SQLITE_OK {
+                std::ptr::null_mut()
+            } else {
+                CStr::from_ptr(sqlite3_errmsg(db)).to_owned().into_raw()
+            };
+        }
+        rc
     }
-    rc
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_reset(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    if stmt.is_null() {
-        // sqlite3 returns SQLITE_OK if( pStmt==0 ){
-        return SQLITE_OK;
-    }
-    let stmt = &mut *stmt;
-    // first, finalize any execution if it was unfinished
-    // (for example, many drivers can consume just one row and finalize statement after that, while there still can be work to do)
-    // (this is necessary because queries like INSERT INTO t VALUES (1), (2), (3) RETURNING id return values within a transaction)
-    let result = stmt_run_to_completion(stmt);
-    if let Err(err) = stmt.stmt.reset() {
-        if result == SQLITE_OK {
-            return handle_limbo_err(err, std::ptr::null_mut());
+    unsafe {
+        if stmt.is_null() {
+            // sqlite3 returns SQLITE_OK if( pStmt==0 ){
+            return SQLITE_OK;
         }
+        let stmt = &mut *stmt;
+        // first, finalize any execution if it was unfinished
+        // (for example, many drivers can consume just one row and finalize statement after that, while there still can be work to do)
+        // (this is necessary because queries like INSERT INTO t VALUES (1), (2), (3) RETURNING id return values within a transaction)
+        let result = stmt_run_to_completion(stmt);
+        if let Err(err) = stmt.stmt.reset() {
+            if result == SQLITE_OK {
+                return handle_limbo_err(err, std::ptr::null_mut());
+            }
+        }
+        stmt.prev_search_count = 0;
+        stmt.clear_text_cache();
+        result
     }
-    stmt.prev_search_count = 0;
-    stmt.clear_text_cache();
-    result
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_changes64(db: *mut sqlite3) -> i64 {
-    let db: &sqlite3 = &*db;
-    let inner = db.inner.lock().unwrap();
-    inner.conn.changes()
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sqlite3_changes(db: *mut sqlite3) -> ffi::c_int {
-    sqlite3_changes64(db) as ffi::c_int
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sqlite3_stmt_readonly(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    if stmt.is_null() {
-        return 1;
+    unsafe {
+        let db: &sqlite3 = &*db;
+        let inner = db.inner.lock().unwrap();
+        inner.conn.changes()
     }
-    if (*stmt).stmt.get_program().is_readonly() {
-        1
-    } else {
-        0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sqlite3_changes(db: *mut sqlite3) -> ffi::c_int {
+    unsafe { sqlite3_changes64(db) as ffi::c_int }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sqlite3_stmt_readonly(stmt: *mut sqlite3_stmt) -> ffi::c_int {
+    unsafe {
+        if stmt.is_null() {
+            return 1;
+        }
+        if (*stmt).stmt.get_program().is_readonly() {
+            1
+        } else {
+            0
+        }
     }
 }
 
 /// True if the statement has been stepped but has neither returned
 /// SQLITE_DONE nor been reset.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_stmt_busy(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    if stmt.is_null() {
-        return 0;
+    unsafe {
+        if stmt.is_null() {
+            return 0;
+        }
+        (*stmt).stmt.is_busy() as ffi::c_int
     }
-    (*stmt).stmt.is_busy() as ffi::c_int
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_stmt_status(
     stmt: *mut sqlite3_stmt,
     op: ffi::c_int,
     reset_flg: ffi::c_int,
 ) -> ffi::c_int {
-    if stmt.is_null() {
-        return 0;
+    unsafe {
+        if stmt.is_null() {
+            return 0;
+        }
+
+        let stmt = &mut *stmt;
+        let counter = match op {
+            SQLITE_STMTSTATUS_FULLSCAN_STEP => turso_core::StatementStatusCounter::FullscanStep,
+            SQLITE_STMTSTATUS_SORT => turso_core::StatementStatusCounter::Sort,
+            SQLITE_STMTSTATUS_VM_STEP => turso_core::StatementStatusCounter::VmStep,
+            SQLITE_STMTSTATUS_REPREPARE => turso_core::StatementStatusCounter::Reprepare,
+            SQLITE_STMTSTATUS_RUN => turso_core::StatementStatusCounter::Run,
+            LIBSQL_STMTSTATUS_ROWS_READ => turso_core::StatementStatusCounter::RowsRead,
+            LIBSQL_STMTSTATUS_ROWS_WRITTEN => turso_core::StatementStatusCounter::RowsWritten,
+            SQLITE_STMTSTATUS_AUTOINDEX
+            | SQLITE_STMTSTATUS_FILTER_MISS
+            | SQLITE_STMTSTATUS_FILTER_HIT
+            | SQLITE_STMTSTATUS_MEMUSED => return 0,
+            _ => return 0,
+        };
+
+        let value = stmt.stmt.stmt_status(counter);
+        if reset_flg != 0 {
+            stmt.stmt.reset_stmt_status(counter);
+        }
+
+        value.min(ffi::c_int::MAX as u64) as ffi::c_int
     }
-
-    let stmt = &mut *stmt;
-    let counter = match op {
-        SQLITE_STMTSTATUS_FULLSCAN_STEP => turso_core::StatementStatusCounter::FullscanStep,
-        SQLITE_STMTSTATUS_SORT => turso_core::StatementStatusCounter::Sort,
-        SQLITE_STMTSTATUS_VM_STEP => turso_core::StatementStatusCounter::VmStep,
-        SQLITE_STMTSTATUS_REPREPARE => turso_core::StatementStatusCounter::Reprepare,
-        SQLITE_STMTSTATUS_RUN => turso_core::StatementStatusCounter::Run,
-        LIBSQL_STMTSTATUS_ROWS_READ => turso_core::StatementStatusCounter::RowsRead,
-        LIBSQL_STMTSTATUS_ROWS_WRITTEN => turso_core::StatementStatusCounter::RowsWritten,
-        SQLITE_STMTSTATUS_AUTOINDEX
-        | SQLITE_STMTSTATUS_FILTER_MISS
-        | SQLITE_STMTSTATUS_FILTER_HIT
-        | SQLITE_STMTSTATUS_MEMUSED => return 0,
-        _ => return 0,
-    };
-
-    let value = stmt.stmt.stmt_status(counter);
-    if reset_flg != 0 {
-        stmt.stmt.reset_stmt_status(counter);
-    }
-
-    value.min(ffi::c_int::MAX as u64) as ffi::c_int
 }
 
 /// Iterate over all prepared statements in the database.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_next_stmt(
     db: *mut sqlite3,
     stmt: *mut sqlite3_stmt,
 ) -> *mut sqlite3_stmt {
-    if db.is_null() {
-        return std::ptr::null_mut();
-    }
-    if stmt.is_null() {
-        let db = &*db;
-        let db = db.inner.lock().unwrap();
-        db.stmt_list
-    } else {
-        let stmt = &mut *stmt;
-        stmt.next
+    unsafe {
+        if db.is_null() {
+            return std::ptr::null_mut();
+        }
+        if stmt.is_null() {
+            let db = &*db;
+            let db = db.inner.lock().unwrap();
+            db.stmt_list
+        } else {
+            let stmt = &mut *stmt;
+            stmt.next
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_serialize(
     _db: *mut sqlite3,
     _schema: *const ffi::c_char,
@@ -1471,7 +1517,7 @@ pub unsafe extern "C" fn sqlite3_serialize(
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_deserialize(
     _db: *mut sqlite3,
     _schema: *const ffi::c_char,
@@ -1482,53 +1528,57 @@ pub unsafe extern "C" fn sqlite3_deserialize(
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_get_autocommit(db: *mut sqlite3) -> ffi::c_int {
-    if db.is_null() {
-        return 1;
-    }
-    let db: &sqlite3 = &*db;
-    let inner = db.inner.lock().unwrap();
-    if inner.conn.get_auto_commit() {
-        1
-    } else {
-        0
+    unsafe {
+        if db.is_null() {
+            return 1;
+        }
+        let db: &sqlite3 = &*db;
+        let inner = db.inner.lock().unwrap();
+        if inner.conn.get_auto_commit() { 1 } else { 0 }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_total_changes64(db: *mut sqlite3) -> i64 {
-    let db: &sqlite3 = &*db;
-    let inner = db.inner.lock().unwrap();
-    inner.conn.total_changes()
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sqlite3_total_changes(db: *mut sqlite3) -> ffi::c_int {
-    sqlite3_total_changes64(db) as ffi::c_int
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sqlite3_last_insert_rowid(db: *mut sqlite3) -> i64 {
-    let db: &sqlite3 = &*db;
-    let inner = db.inner.lock().unwrap();
-    inner.conn.last_insert_rowid()
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sqlite3_interrupt(db: *mut sqlite3) {
-    if db.is_null() {
-        return;
+    unsafe {
+        let db: &sqlite3 = &*db;
+        let inner = db.inner.lock().unwrap();
+        inner.conn.total_changes()
     }
-    let db_ref = &*db;
-    let inner = match db_ref.inner.lock() {
-        Ok(guard) => guard,
-        Err(_) => return,
-    };
-    inner.conn.interrupt();
 }
 
-extern "C" {
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sqlite3_total_changes(db: *mut sqlite3) -> ffi::c_int {
+    unsafe { sqlite3_total_changes64(db) as ffi::c_int }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sqlite3_last_insert_rowid(db: *mut sqlite3) -> i64 {
+    unsafe {
+        let db: &sqlite3 = &*db;
+        let inner = db.inner.lock().unwrap();
+        inner.conn.last_insert_rowid()
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sqlite3_interrupt(db: *mut sqlite3) {
+    unsafe {
+        if db.is_null() {
+            return;
+        }
+        let db_ref = &*db;
+        let inner = match db_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return,
+        };
+        inner.conn.interrupt();
+    }
+}
+
+unsafe extern "C" {
     /// Variadic implementations in varargs.c; each decodes its va_list and
     /// calls the turso_* backends below. Declared argument-less because they
     /// are only referenced as `sym` jump targets, never called from Rust.
@@ -1540,7 +1590,7 @@ extern "C" {
 /// Exported trampolines for the variadic sqlite3_mprintf/sqlite3_snprintf;
 /// same mechanism as sqlite3_db_config below.
 #[unsafe(naked)]
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_mprintf(_fmt: *const ffi::c_char) -> *mut ffi::c_char {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     core::arch::naked_asm!("jmp {}", sym turso_sqlite3_mprintf_va);
@@ -1549,7 +1599,7 @@ pub unsafe extern "C" fn sqlite3_mprintf(_fmt: *const ffi::c_char) -> *mut ffi::
 }
 
 #[unsafe(naked)]
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_snprintf(
     _n: ffi::c_int,
     _buf: *mut ffi::c_char,
@@ -1561,7 +1611,7 @@ pub unsafe extern "C" fn sqlite3_snprintf(
     core::arch::naked_asm!("b {}", sym turso_sqlite3_snprintf_va);
 }
 
-extern "C" {
+unsafe extern "C" {
     // One-line va_arg pumps in varargs.c: only C can read a va_list, and
     // these are the only pieces that need to.
     fn turso_va_i32(ap: *mut ffi::c_void) -> i32;
@@ -1577,7 +1627,7 @@ extern "C" {
 /// specifier grammar) dictates the C type pulled for each argument slot.
 /// Returns a malloc'd NUL-terminated string for sqlite3_free, or NULL when
 /// fmt is NULL or allocation fails.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn turso_printf_va(
     fmt: *const ffi::c_char,
@@ -1664,7 +1714,7 @@ pub unsafe extern "C" fn turso_printf_va(
 /// native-library symbols from cdylibs (rust-lang/rust#155697), this
 /// trampoline can be deleted and the C function renamed sqlite3_db_config.
 #[unsafe(naked)]
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_db_config(_db: *mut ffi::c_void, _op: ffi::c_int) -> ffi::c_int {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     core::arch::naked_asm!("jmp {}", sym turso_sqlite3_db_config_va);
@@ -1677,7 +1727,7 @@ pub unsafe extern "C" fn sqlite3_db_config(_db: *mut ffi::c_void, _op: ffi::c_in
 /// boolean DBCONFIG ops and forwards here. For boolean ops, a negative value
 /// queries the current setting without changing it, and the resulting state
 /// is written through `p_out` when non-NULL, as in SQLite.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn turso_db_config_int(
     db: *mut sqlite3,
@@ -1710,20 +1760,22 @@ pub unsafe extern "C" fn turso_db_config_int(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_db_handle(stmt: *mut sqlite3_stmt) -> *mut sqlite3 {
-    if stmt.is_null() {
-        return std::ptr::null_mut();
+    unsafe {
+        if stmt.is_null() {
+            return std::ptr::null_mut();
+        }
+        Arc::as_ptr(&(*stmt).db) as *mut sqlite3
     }
-    Arc::as_ptr(&(*stmt).db) as *mut sqlite3
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_sleep(_ms: ffi::c_int) {
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_limit(
     _db: *mut sqlite3,
     _id: ffi::c_int,
@@ -1732,49 +1784,55 @@ pub unsafe extern "C" fn sqlite3_limit(
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_malloc(n: ffi::c_int) -> *mut ffi::c_void {
-    sqlite3_malloc64(n)
+    unsafe { sqlite3_malloc64(n) }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_malloc64(n: ffi::c_int) -> *mut ffi::c_void {
-    if n <= 0 {
-        return std::ptr::null_mut();
+    unsafe {
+        if n <= 0 {
+            return std::ptr::null_mut();
+        }
+        libc::malloc(n as usize)
     }
-    libc::malloc(n as usize)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_free(ptr: *mut ffi::c_void) {
-    if ptr.is_null() {
-        return;
+    unsafe {
+        if ptr.is_null() {
+            return;
+        }
+        libc::free(ptr);
     }
-    libc::free(ptr);
 }
 
 /// Returns the error code for the most recent failed API call to connection.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_errcode(db: *mut sqlite3) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let db: &sqlite3 = &*db;
+        let db = db.inner.lock().unwrap();
+        if !sqlite3_safety_check_sick_or_ok(&db) {
+            return SQLITE_MISUSE;
+        }
+        if db.malloc_failed {
+            return SQLITE_NOMEM;
+        }
+        db.err_code & db.err_mask
     }
-    let db: &sqlite3 = &*db;
-    let db = db.inner.lock().unwrap();
-    if !sqlite3_safety_check_sick_or_ok(&db) {
-        return SQLITE_MISUSE;
-    }
-    if db.malloc_failed {
-        return SQLITE_NOMEM;
-    }
-    db.err_code & db.err_mask
 }
 
 /// Enables or disables extended result codes for the connection. When
 /// disabled (the default), sqlite3_errcode and statement results report only
 /// the primary result code; sqlite3_extended_errcode always reports the
 /// extended code either way.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn sqlite3_extended_result_codes(
     db: *mut sqlite3,
@@ -1794,21 +1852,23 @@ pub unsafe extern "C" fn sqlite3_extended_result_codes(
     SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_errstr(_err: ffi::c_int) -> *const ffi::c_char {
     sqlite3_errstr_impl(_err)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_user_data(context: *mut ffi::c_void) -> *mut ffi::c_void {
-    if context.is_null() {
-        return std::ptr::null_mut();
+    unsafe {
+        if context.is_null() {
+            return std::ptr::null_mut();
+        }
+        let ctx = &*(context as *const SqliteContext);
+        ctx.p_app
     }
-    let ctx = &*(context as *const SqliteContext);
-    ctx.p_app
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_backup_init(
     _dest_db: *mut sqlite3,
     _dest_name: *const ffi::c_char,
@@ -1818,7 +1878,7 @@ pub unsafe extern "C" fn sqlite3_backup_init(
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_backup_step(
     _backup: *mut ffi::c_void,
     _n_pages: ffi::c_int,
@@ -1826,36 +1886,38 @@ pub unsafe extern "C" fn sqlite3_backup_step(
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_backup_remaining(_backup: *mut ffi::c_void) -> ffi::c_int {
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_backup_pagecount(_backup: *mut ffi::c_void) -> ffi::c_int {
     stub!();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_backup_finish(_backup: *mut ffi::c_void) -> ffi::c_int {
     stub!();
 }
 
 /// Returns the statement's original SQL text. The pointer is owned by the
 /// statement and stays valid until sqlite3_finalize.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_sql(stmt: *mut sqlite3_stmt) -> *const ffi::c_char {
-    if stmt.is_null() {
-        return std::ptr::null();
+    unsafe {
+        if stmt.is_null() {
+            return std::ptr::null();
+        }
+        (*stmt).sql.as_ptr()
     }
-    (*stmt).sql.as_ptr()
 }
 
 /// Returns the SQL text with bound parameters expanded into literals,
 /// rendered by Statement::expanded_sql in turso_core. The returned buffer is
 /// allocated with sqlite3_malloc and must be released by the caller with
 /// sqlite3_free.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn sqlite3_expanded_sql(stmt: *mut sqlite3_stmt) -> *mut ffi::c_char {
     if stmt.is_null() {
@@ -1880,45 +1942,47 @@ pub unsafe extern "C" fn sqlite3_expanded_sql(stmt: *mut sqlite3_stmt) -> *mut f
 
 /// Number of columns in the current row, or 0 when no row is available
 /// (before the first step, after SQLITE_DONE, or after a reset).
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_data_count(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    if stmt.is_null() {
-        return 0;
-    }
-    let stmt = &*stmt;
-    match stmt.stmt.row() {
-        Some(row) => row.len() as ffi::c_int,
-        None => 0,
+    unsafe {
+        if stmt.is_null() {
+            return 0;
+        }
+        let stmt = &*stmt;
+        match stmt.stmt.row() {
+            Some(row) => row.len() as ffi::c_int,
+            None => 0,
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_parameter_count(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    let stmt = &*stmt;
-    stmt.stmt.parameters_count() as ffi::c_int
+    unsafe {
+        let stmt = &*stmt;
+        stmt.stmt.parameters_count() as ffi::c_int
+    }
 }
 
 #[inline]
 fn sqlite3_bind_index_in_range(stmt: &sqlite3_stmt, idx: ffi::c_int) -> Option<NonZeroUsize> {
     let idx = NonZeroUsize::new(idx as usize)?;
     let max = stmt.stmt.parameters_count();
-    if idx.get() > max {
-        None
-    } else {
-        Some(idx)
-    }
+    if idx.get() > max { None } else { Some(idx) }
 }
 
 unsafe fn sqlite3_bind_result(
     stmt: &mut sqlite3_stmt,
     result: Result<(), LimboError>,
 ) -> ffi::c_int {
-    match result {
-        Ok(()) => SQLITE_OK,
-        Err(err) => {
-            let db = &stmt.db;
-            let mut inner = db.inner.lock().unwrap();
-            set_db_err(&mut inner, err)
+    unsafe {
+        match result {
+            Ok(()) => SQLITE_OK,
+            Err(err) => {
+                let db = &stmt.db;
+                let mut inner = db.inner.lock().unwrap();
+                set_db_err(&mut inner, err)
+            }
         }
     }
 }
@@ -1926,116 +1990,126 @@ unsafe fn sqlite3_bind_result(
 /// The returned pointer is owned by the statement and stays valid until
 /// finalize, as documented; names are cached on the statement rather than
 /// leaked per call.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_parameter_name(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *const ffi::c_char {
-    let stmt = &mut *stmt;
-    let Some(index) = sqlite3_bind_index_in_range(stmt, idx) else {
-        return std::ptr::null();
-    };
+    unsafe {
+        let stmt = &mut *stmt;
+        let Some(index) = sqlite3_bind_index_in_range(stmt, idx) else {
+            return std::ptr::null();
+        };
 
-    if let Some(cached) = stmt.param_name_cache.iter().find(|(i, _)| *i == idx) {
-        return cached.1.as_ptr();
-    }
-    match stmt
-        .stmt
-        .parameters()
-        .name(index)
-        .and_then(|n| CString::new(n).ok())
-    {
-        Some(c_string) => {
-            stmt.param_name_cache.push((idx, c_string));
-            stmt.param_name_cache.last().unwrap().1.as_ptr()
+        if let Some(cached) = stmt.param_name_cache.iter().find(|(i, _)| *i == idx) {
+            return cached.1.as_ptr();
         }
-        None => std::ptr::null(),
+        match stmt
+            .stmt
+            .parameters()
+            .name(index)
+            .and_then(|n| CString::new(n).ok())
+        {
+            Some(c_string) => {
+                stmt.param_name_cache.push((idx, c_string));
+                stmt.param_name_cache.last().unwrap().1.as_ptr()
+            }
+            None => std::ptr::null(),
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_parameter_index(
     stmt: *mut sqlite3_stmt,
     name: *const ffi::c_char,
 ) -> ffi::c_int {
-    if stmt.is_null() || name.is_null() {
-        return 0;
-    }
+    unsafe {
+        if stmt.is_null() || name.is_null() {
+            return 0;
+        }
 
-    let stmt = &*stmt;
-    let name_str = match CStr::from_ptr(name).to_str() {
-        Ok(s) => s,
-        Err(_) => return 0,
-    };
+        let stmt = &*stmt;
+        let name_str = match CStr::from_ptr(name).to_str() {
+            Ok(s) => s,
+            Err(_) => return 0,
+        };
 
-    if let Some(index) = stmt.stmt.parameter_index(name_str) {
-        index.get() as ffi::c_int
-    } else {
-        0
+        if let Some(index) = stmt.stmt.parameter_index(name_str) {
+            index.get() as ffi::c_int
+        } else {
+            0
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_null(stmt: *mut sqlite3_stmt, idx: ffi::c_int) -> ffi::c_int {
-    if stmt.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if stmt.is_null() {
+            return SQLITE_MISUSE;
+        }
+
+        let stmt = &mut *stmt;
+        let Some(index) = sqlite3_bind_index_in_range(stmt, idx) else {
+            return SQLITE_RANGE;
+        };
+
+        let result = stmt.stmt.bind_at(index, Value::Null);
+        sqlite3_bind_result(stmt, result)
     }
-
-    let stmt = &mut *stmt;
-    let Some(index) = sqlite3_bind_index_in_range(stmt, idx) else {
-        return SQLITE_RANGE;
-    };
-
-    let result = stmt.stmt.bind_at(index, Value::Null);
-    sqlite3_bind_result(stmt, result)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_int(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
     val: i64,
 ) -> ffi::c_int {
-    sqlite3_bind_int64(stmt, idx, val)
+    unsafe { sqlite3_bind_int64(stmt, idx, val) }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_int64(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
     val: i64,
 ) -> ffi::c_int {
-    if stmt.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let stmt = &mut *stmt;
-    let Some(index) = sqlite3_bind_index_in_range(stmt, idx) else {
-        return SQLITE_RANGE;
-    };
+    unsafe {
+        if stmt.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let stmt = &mut *stmt;
+        let Some(index) = sqlite3_bind_index_in_range(stmt, idx) else {
+            return SQLITE_RANGE;
+        };
 
-    let result = stmt.stmt.bind_at(index, Value::from_i64(val));
-    sqlite3_bind_result(stmt, result)
+        let result = stmt.stmt.bind_at(index, Value::from_i64(val));
+        sqlite3_bind_result(stmt, result)
+    }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_double(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
     val: f64,
 ) -> ffi::c_int {
-    if stmt.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let stmt = &mut *stmt;
-    let Some(index) = sqlite3_bind_index_in_range(stmt, idx) else {
-        return SQLITE_RANGE;
-    };
+    unsafe {
+        if stmt.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let stmt = &mut *stmt;
+        let Some(index) = sqlite3_bind_index_in_range(stmt, idx) else {
+            return SQLITE_RANGE;
+        };
 
-    let result = stmt.stmt.bind_at(index, Value::from_f64(val));
-    sqlite3_bind_result(stmt, result)
+        let result = stmt.stmt.bind_at(index, Value::from_f64(val));
+        sqlite3_bind_result(stmt, result)
+    }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_text(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
@@ -2043,70 +2117,72 @@ pub unsafe extern "C" fn sqlite3_bind_text(
     len: ffi::c_int,
     destructor: Option<unsafe extern "C" fn(*mut ffi::c_void)>,
 ) -> ffi::c_int {
-    if stmt.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if stmt.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let stmt_ref = &mut *stmt;
+        let Some(index) = sqlite3_bind_index_in_range(stmt_ref, idx) else {
+            return SQLITE_RANGE;
+        };
+        if text.is_null() {
+            let result = stmt_ref.stmt.bind_at(index, Value::Null);
+            return sqlite3_bind_result(stmt_ref, result);
+        }
+
+        let static_ptr = std::ptr::null();
+        let transient_ptr = -1isize as usize as *const ffi::c_void;
+        let ptr_val = destructor
+            .map(|f| f as *const ffi::c_void)
+            .unwrap_or(static_ptr);
+
+        let str_value = if len < 0 {
+            match CStr::from_ptr(text).to_str() {
+                Ok(s) => s.to_owned(),
+                Err(_) => return SQLITE_ERROR,
+            }
+        } else {
+            let slice = std::slice::from_raw_parts(text.cast::<u8>(), len as usize);
+            match std::str::from_utf8(slice) {
+                Ok(s) => s.to_owned(),
+                Err(_) => return SQLITE_ERROR,
+            }
+        };
+
+        if ptr_val == transient_ptr {
+            let val = Value::from_text(str_value);
+            let result = stmt_ref.stmt.bind_at(index, val);
+            let rc = sqlite3_bind_result(stmt_ref, result);
+            if rc != SQLITE_OK {
+                return rc;
+            }
+        } else if ptr_val == static_ptr {
+            let slice = std::slice::from_raw_parts(text.cast::<u8>(), str_value.len());
+            let val = Value::from_text(std::str::from_utf8(slice).unwrap());
+            let result = stmt_ref.stmt.bind_at(index, val);
+            let rc = sqlite3_bind_result(stmt_ref, result);
+            if rc != SQLITE_OK {
+                return rc;
+            }
+        } else {
+            let slice = std::slice::from_raw_parts(text.cast::<u8>(), str_value.len());
+            let val = Value::from_text(std::str::from_utf8(slice).unwrap());
+            let result = stmt_ref.stmt.bind_at(index, val);
+            let rc = sqlite3_bind_result(stmt_ref, result);
+            if rc != SQLITE_OK {
+                return rc;
+            }
+
+            stmt_ref
+                .destructors
+                .push((idx as usize, destructor, text as *mut ffi::c_void));
+        }
+
+        SQLITE_OK
     }
-    let stmt_ref = &mut *stmt;
-    let Some(index) = sqlite3_bind_index_in_range(stmt_ref, idx) else {
-        return SQLITE_RANGE;
-    };
-    if text.is_null() {
-        let result = stmt_ref.stmt.bind_at(index, Value::Null);
-        return sqlite3_bind_result(stmt_ref, result);
-    }
-
-    let static_ptr = std::ptr::null();
-    let transient_ptr = -1isize as usize as *const ffi::c_void;
-    let ptr_val = destructor
-        .map(|f| f as *const ffi::c_void)
-        .unwrap_or(static_ptr);
-
-    let str_value = if len < 0 {
-        match CStr::from_ptr(text).to_str() {
-            Ok(s) => s.to_owned(),
-            Err(_) => return SQLITE_ERROR,
-        }
-    } else {
-        let slice = std::slice::from_raw_parts(text.cast::<u8>(), len as usize);
-        match std::str::from_utf8(slice) {
-            Ok(s) => s.to_owned(),
-            Err(_) => return SQLITE_ERROR,
-        }
-    };
-
-    if ptr_val == transient_ptr {
-        let val = Value::from_text(str_value);
-        let result = stmt_ref.stmt.bind_at(index, val);
-        let rc = sqlite3_bind_result(stmt_ref, result);
-        if rc != SQLITE_OK {
-            return rc;
-        }
-    } else if ptr_val == static_ptr {
-        let slice = std::slice::from_raw_parts(text.cast::<u8>(), str_value.len());
-        let val = Value::from_text(std::str::from_utf8(slice).unwrap());
-        let result = stmt_ref.stmt.bind_at(index, val);
-        let rc = sqlite3_bind_result(stmt_ref, result);
-        if rc != SQLITE_OK {
-            return rc;
-        }
-    } else {
-        let slice = std::slice::from_raw_parts(text.cast::<u8>(), str_value.len());
-        let val = Value::from_text(std::str::from_utf8(slice).unwrap());
-        let result = stmt_ref.stmt.bind_at(index, val);
-        let rc = sqlite3_bind_result(stmt_ref, result);
-        if rc != SQLITE_OK {
-            return rc;
-        }
-
-        stmt_ref
-            .destructors
-            .push((idx as usize, destructor, text as *mut ffi::c_void));
-    }
-
-    SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_bind_blob(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
@@ -2114,146 +2190,160 @@ pub unsafe extern "C" fn sqlite3_bind_blob(
     len: ffi::c_int,
     destructor: Option<unsafe extern "C" fn(*mut ffi::c_void)>,
 ) -> ffi::c_int {
-    if stmt.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let stmt_ref = &mut *stmt;
-    let Some(index) = sqlite3_bind_index_in_range(stmt_ref, idx) else {
-        return SQLITE_RANGE;
-    };
-    if blob.is_null() {
-        let result = stmt_ref.stmt.bind_at(index, Value::Null);
-        return sqlite3_bind_result(stmt_ref, result);
-    }
-    // Negative n is undefined. SQLITE_ENABLE_API_ARMOR returns SQLITE_MISUSE.
-    // Casting the signed length to usize builds a huge slice.
-    if len < 0 {
-        return SQLITE_MISUSE;
-    }
-
-    let slice_blob = std::slice::from_raw_parts(blob.cast::<u8>(), len as usize).to_vec();
-
-    let val_blob = Value::from_blob(slice_blob);
-
-    let result = stmt_ref.stmt.bind_at(index, val_blob);
-    let rc = sqlite3_bind_result(stmt_ref, result);
-    if rc != SQLITE_OK {
-        return rc;
-    }
-
-    if let Some(destructor_fn) = destructor {
-        let ptr_val = destructor_fn as *const ffi::c_void;
-        let static_ptr = std::ptr::null();
-        let transient_ptr = usize::MAX as *const ffi::c_void;
-
-        if ptr_val != static_ptr && ptr_val != transient_ptr {
-            destructor_fn(blob as *mut _);
+    unsafe {
+        if stmt.is_null() {
+            return SQLITE_MISUSE;
         }
-    }
+        let stmt_ref = &mut *stmt;
+        let Some(index) = sqlite3_bind_index_in_range(stmt_ref, idx) else {
+            return SQLITE_RANGE;
+        };
+        if blob.is_null() {
+            let result = stmt_ref.stmt.bind_at(index, Value::Null);
+            return sqlite3_bind_result(stmt_ref, result);
+        }
+        // Negative n is undefined. SQLITE_ENABLE_API_ARMOR returns SQLITE_MISUSE.
+        // Casting the signed length to usize builds a huge slice.
+        if len < 0 {
+            return SQLITE_MISUSE;
+        }
 
-    SQLITE_OK
+        let slice_blob = std::slice::from_raw_parts(blob.cast::<u8>(), len as usize).to_vec();
+
+        let val_blob = Value::from_blob(slice_blob);
+
+        let result = stmt_ref.stmt.bind_at(index, val_blob);
+        let rc = sqlite3_bind_result(stmt_ref, result);
+        if rc != SQLITE_OK {
+            return rc;
+        }
+
+        if let Some(destructor_fn) = destructor {
+            let ptr_val = destructor_fn as *const ffi::c_void;
+            let static_ptr = std::ptr::null();
+            let transient_ptr = usize::MAX as *const ffi::c_void;
+
+            if ptr_val != static_ptr && ptr_val != transient_ptr {
+                destructor_fn(blob as *mut _);
+            }
+        }
+
+        SQLITE_OK
+    }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_clear_bindings(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    if stmt.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if stmt.is_null() {
+            return SQLITE_MISUSE;
+        }
+
+        let stmt_ref = &mut *stmt;
+        stmt_ref.stmt.clear_bindings();
+
+        SQLITE_OK
     }
-
-    let stmt_ref = &mut *stmt;
-    stmt_ref.stmt.clear_bindings();
-
-    SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_type(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> ffi::c_int {
-    let stmt = &mut *stmt;
-    let row = stmt
-        .stmt
-        .row()
-        .expect("Function should only be called after `SQLITE_ROW`");
+    unsafe {
+        let stmt = &mut *stmt;
+        let row = stmt
+            .stmt
+            .row()
+            .expect("Function should only be called after `SQLITE_ROW`");
 
-    match row.get::<&Value>(idx as usize) {
-        Ok(turso_core::Value::Numeric(turso_core::Numeric::Integer(_))) => SQLITE_INTEGER,
-        Ok(turso_core::Value::Text(_)) => SQLITE_TEXT,
-        Ok(turso_core::Value::Numeric(turso_core::Numeric::Float(_))) => SQLITE_FLOAT,
-        Ok(turso_core::Value::Blob(_)) => SQLITE_BLOB,
-        _ => SQLITE_NULL,
+        match row.get::<&Value>(idx as usize) {
+            Ok(turso_core::Value::Numeric(turso_core::Numeric::Integer(_))) => SQLITE_INTEGER,
+            Ok(turso_core::Value::Text(_)) => SQLITE_TEXT,
+            Ok(turso_core::Value::Numeric(turso_core::Numeric::Float(_))) => SQLITE_FLOAT,
+            Ok(turso_core::Value::Blob(_)) => SQLITE_BLOB,
+            _ => SQLITE_NULL,
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_count(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    let stmt = &mut *stmt;
-    stmt.stmt.num_columns() as ffi::c_int
+    unsafe {
+        let stmt = &mut *stmt;
+        stmt.stmt.num_columns() as ffi::c_int
+    }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_decltype(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *const ffi::c_char {
-    let stmt = &mut *stmt;
-    let Some(idx) = result_column_index(stmt, idx) else {
-        return std::ptr::null();
-    };
+    unsafe {
+        let stmt = &mut *stmt;
+        let Some(idx) = result_column_index(stmt, idx) else {
+            return std::ptr::null();
+        };
 
-    if let Some(val) = stmt.stmt.get_column_decltype(idx) {
-        let c_string = CString::new(val).expect("CString::new failed");
-        c_string.into_raw()
-    } else {
-        std::ptr::null()
+        if let Some(val) = stmt.stmt.get_column_decltype(idx) {
+            let c_string = CString::new(val).expect("CString::new failed");
+            c_string.into_raw()
+        } else {
+            std::ptr::null()
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_name(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *const ffi::c_char {
-    let stmt = &mut *stmt;
-    let Some(idx) = result_column_index(stmt, idx) else {
-        return std::ptr::null();
-    };
+    unsafe {
+        let stmt = &mut *stmt;
+        let Some(idx) = result_column_index(stmt, idx) else {
+            return std::ptr::null();
+        };
 
-    let binding = stmt.stmt.get_column_name(idx).into_owned();
-    let val = binding.as_str();
+        let binding = stmt.stmt.get_column_name(idx).into_owned();
+        let val = binding.as_str();
 
-    if val.is_empty() {
-        return std::ptr::null();
+        if val.is_empty() {
+            return std::ptr::null();
+        }
+
+        let c_string = CString::new(val).expect("CString::new failed");
+        c_string.into_raw()
     }
-
-    let c_string = CString::new(val).expect("CString::new failed");
-    c_string.into_raw()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_table_name(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *const ffi::c_char {
-    let stmt = &mut *stmt;
-    let Some(idx) = result_column_index(stmt, idx) else {
-        return std::ptr::null();
-    };
+    unsafe {
+        let stmt = &mut *stmt;
+        let Some(idx) = result_column_index(stmt, idx) else {
+            return std::ptr::null();
+        };
 
-    let binding = stmt
-        .stmt
-        .get_column_table_name(idx)
-        .map(|cow| cow.into_owned())
-        .unwrap_or_default();
-    let val = binding.as_str();
+        let binding = stmt
+            .stmt
+            .get_column_table_name(idx)
+            .map(|cow| cow.into_owned())
+            .unwrap_or_default();
+        let val = binding.as_str();
 
-    if val.is_empty() {
-        return std::ptr::null();
+        if val.is_empty() {
+            return std::ptr::null();
+        }
+
+        let c_string = CString::new(val).expect("CString::new failed");
+        c_string.into_raw()
     }
-
-    let c_string = CString::new(val).expect("CString::new failed");
-    c_string.into_raw()
 }
 
 /// Converts a C column index to `usize`, or returns None when it is outside
@@ -2267,12 +2357,14 @@ fn result_column_index(stmt: &sqlite3_stmt, idx: ffi::c_int) -> Option<usize> {
 /// Returns the value at column `idx` of the current row, or None when there
 /// is no current row or the index is out of range.
 unsafe fn column_value(stmt: *mut sqlite3_stmt, idx: ffi::c_int) -> Option<&'static Value> {
-    if stmt.is_null() || idx < 0 {
-        return None;
+    unsafe {
+        if stmt.is_null() || idx < 0 {
+            return None;
+        }
+        let stmt = &mut *stmt;
+        let row = stmt.stmt.row()?;
+        row.get::<&Value>(idx as usize).ok()
     }
-    let stmt = &mut *stmt;
-    let row = stmt.stmt.row()?;
-    row.get::<&Value>(idx as usize).ok()
 }
 
 /// The sqlite3_column_* accessors apply SQLite's documented conversions
@@ -2280,22 +2372,22 @@ unsafe fn column_value(stmt: *mut sqlite3_stmt, idx: ffi::c_int) -> Option<&'sta
 /// column read through column_int64 parses like CAST, an integer read
 /// through column_text renders as its decimal text, and so on); they never
 /// fail on a legal call.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_int64(stmt: *mut sqlite3_stmt, idx: ffi::c_int) -> i64 {
-    column_value(stmt, idx).map_or(0, value_to_int64)
+    unsafe { column_value(stmt, idx).map_or(0, value_to_int64) }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_int(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> ffi::c_int {
-    sqlite3_column_int64(stmt, idx) as ffi::c_int
+    unsafe { sqlite3_column_int64(stmt, idx) as ffi::c_int }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_double(stmt: *mut sqlite3_stmt, idx: ffi::c_int) -> f64 {
-    column_value(stmt, idx).map_or(0.0, value_to_double)
+    unsafe { column_value(stmt, idx).map_or(0.0, value_to_double) }
 }
 
 /// Reads a value as an integer: text and blobs parse like CAST(x AS INTEGER).
@@ -2326,16 +2418,18 @@ fn value_to_double(value: &Value) -> f64 {
 /// Fills (when not yet done for this row) and returns the per-column cache
 /// holding the column's text conversion. None for NULL.
 unsafe fn column_text_cache(stmt: *mut sqlite3_stmt, idx: ffi::c_int) -> Option<&'static Vec<u8>> {
-    let value = column_value(stmt, idx)?;
-    let stmt = &mut *stmt;
-    let i = idx as usize;
-    if i >= stmt.text_cache.len() {
-        return None;
+    unsafe {
+        let value = column_value(stmt, idx)?;
+        let stmt = &mut *stmt;
+        let i = idx as usize;
+        if i >= stmt.text_cache.len() {
+            return None;
+        }
+        if stmt.text_cache[i].is_empty() {
+            stmt.text_cache[i] = text_with_nul(value)?;
+        }
+        Some(&stmt.text_cache[i])
     }
-    if stmt.text_cache[i].is_empty() {
-        stmt.text_cache[i] = text_with_nul(value)?;
-    }
-    Some(&stmt.text_cache[i])
 }
 
 /// The value as NUL-terminated text: text bytes as-is, raw blob bytes, or
@@ -2351,30 +2445,34 @@ fn text_with_nul(value: &Value) -> Option<Vec<u8>> {
     Some(buf)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_blob(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *const ffi::c_void {
-    if matches!(column_value(stmt, idx), Some(Value::Null) | None) {
-        return std::ptr::null();
-    }
-    match column_text_cache(stmt, idx) {
-        // A zero-length result (only the cache's NUL) reports NULL, as
-        // sqlite3_column_blob does for zero-length blobs.
-        Some(cache) if cache.len() > 1 => cache.as_ptr() as *const ffi::c_void,
-        _ => std::ptr::null(),
+    unsafe {
+        if matches!(column_value(stmt, idx), Some(Value::Null) | None) {
+            return std::ptr::null();
+        }
+        match column_text_cache(stmt, idx) {
+            // A zero-length result (only the cache's NUL) reports NULL, as
+            // sqlite3_column_blob does for zero-length blobs.
+            Some(cache) if cache.len() > 1 => cache.as_ptr() as *const ffi::c_void,
+            _ => std::ptr::null(),
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_bytes(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> ffi::c_int {
-    match column_text_cache(stmt, idx) {
-        Some(cache) => (cache.len() - 1) as ffi::c_int,
-        None => 0,
+    unsafe {
+        match column_text_cache(stmt, idx) {
+            Some(cache) => (cache.len() - 1) as ffi::c_int,
+            None => 0,
+        }
     }
 }
 
@@ -2411,109 +2509,127 @@ impl sqlite3_value {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_type(value: *mut ffi::c_void) -> ffi::c_int {
-    if value.is_null() {
-        return SQLITE_NULL;
-    }
-    let v = &*(value as *const sqlite3_value);
-    match v.value {
-        Value::Null => SQLITE_NULL,
-        Value::Numeric(turso_core::Numeric::Integer(_)) => SQLITE_INTEGER,
-        Value::Numeric(turso_core::Numeric::Float(_)) => SQLITE_FLOAT,
-        Value::Text(_) => SQLITE_TEXT,
-        // SQLite reports a blob that sqlite3_value_text has read as TEXT.
-        Value::Blob(_) if v.text.is_some() => SQLITE_TEXT,
-        Value::Blob(_) => SQLITE_BLOB,
+    unsafe {
+        if value.is_null() {
+            return SQLITE_NULL;
+        }
+        let v = &*(value as *const sqlite3_value);
+        match v.value {
+            Value::Null => SQLITE_NULL,
+            Value::Numeric(turso_core::Numeric::Integer(_)) => SQLITE_INTEGER,
+            Value::Numeric(turso_core::Numeric::Float(_)) => SQLITE_FLOAT,
+            Value::Text(_) => SQLITE_TEXT,
+            // SQLite reports a blob that sqlite3_value_text has read as TEXT.
+            Value::Blob(_) if v.text.is_some() => SQLITE_TEXT,
+            Value::Blob(_) => SQLITE_BLOB,
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_int64(value: *mut ffi::c_void) -> i64 {
-    if value.is_null() {
-        return 0;
+    unsafe {
+        if value.is_null() {
+            return 0;
+        }
+        let v = &*(value as *const sqlite3_value);
+        value_to_int64(&v.value)
     }
-    let v = &*(value as *const sqlite3_value);
-    value_to_int64(&v.value)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_int(value: *mut ffi::c_void) -> ffi::c_int {
-    sqlite3_value_int64(value) as ffi::c_int
+    unsafe { sqlite3_value_int64(value) as ffi::c_int }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_double(value: *mut ffi::c_void) -> f64 {
-    if value.is_null() {
-        return 0.0;
+    unsafe {
+        if value.is_null() {
+            return 0.0;
+        }
+        let v = &*(value as *const sqlite3_value);
+        value_to_double(&v.value)
     }
-    let v = &*(value as *const sqlite3_value);
-    value_to_double(&v.value)
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_text(value: *mut ffi::c_void) -> *const ffi::c_uchar {
-    if value.is_null() {
-        return std::ptr::null();
-    }
-    let v = &mut *(value as *mut sqlite3_value);
-    match v.text() {
-        Some(s) => s.as_ptr(),
-        None => std::ptr::null(),
+    unsafe {
+        if value.is_null() {
+            return std::ptr::null();
+        }
+        let v = &mut *(value as *mut sqlite3_value);
+        match v.text() {
+            Some(s) => s.as_ptr(),
+            None => std::ptr::null(),
+        }
     }
 }
 
 /// Returns the blob bytes, or the text form for any other value. Zero bytes
 /// report NULL, as in SQLite.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_blob(value: *mut ffi::c_void) -> *const ffi::c_void {
-    if value.is_null() {
-        return std::ptr::null();
-    }
-    let v = &mut *(value as *mut sqlite3_value);
-    match v.bytes() {
-        Some(b) if !b.is_empty() => b.as_ptr() as *const ffi::c_void,
-        _ => std::ptr::null(),
+    unsafe {
+        if value.is_null() {
+            return std::ptr::null();
+        }
+        let v = &mut *(value as *mut sqlite3_value);
+        match v.bytes() {
+            Some(b) if !b.is_empty() => b.as_ptr() as *const ffi::c_void,
+            _ => std::ptr::null(),
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_bytes(value: *mut ffi::c_void) -> ffi::c_int {
-    if value.is_null() {
-        return 0;
+    unsafe {
+        if value.is_null() {
+            return 0;
+        }
+        let v = &mut *(value as *mut sqlite3_value);
+        v.bytes().map_or(0, |b| b.len()) as ffi::c_int
     }
-    let v = &mut *(value as *mut sqlite3_value);
-    v.bytes().map_or(0, |b| b.len()) as ffi::c_int
 }
 
 /// Deep-copies an `sqlite3_value`.  Returns a heap-allocated copy that must
 /// be freed with `sqlite3_value_free`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_dup(value: *mut ffi::c_void) -> *mut ffi::c_void {
-    if value.is_null() {
-        return std::ptr::null_mut();
+    unsafe {
+        if value.is_null() {
+            return std::ptr::null_mut();
+        }
+        let v = &*(value as *const sqlite3_value);
+        Box::into_raw(Box::new(v.clone())) as *mut ffi::c_void
     }
-    let v = &*(value as *const sqlite3_value);
-    Box::into_raw(Box::new(v.clone())) as *mut ffi::c_void
 }
 
 /// Frees a value previously allocated by `sqlite3_value_dup`.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_value_free(value: *mut ffi::c_void) {
-    if value.is_null() {
-        return;
+    unsafe {
+        if value.is_null() {
+            return;
+        }
+        let _ = Box::from_raw(value as *mut sqlite3_value);
     }
-    let _ = Box::from_raw(value as *mut sqlite3_value);
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_text(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *const ffi::c_uchar {
-    match column_text_cache(stmt, idx) {
-        Some(cache) => cache.as_ptr() as *const ffi::c_uchar,
-        None => std::ptr::null(),
+    unsafe {
+        match column_text_cache(stmt, idx) {
+            Some(cache) => cache.as_ptr() as *const ffi::c_uchar,
+            None => std::ptr::null(),
+        }
     }
 }
 
@@ -2521,31 +2637,33 @@ pub unsafe extern "C" fn sqlite3_column_text(
 /// result row.  The pointer remains valid until the next `sqlite3_step()`,
 /// `sqlite3_reset()`, or `sqlite3_finalize()`.  Diesel uses this via
 /// `sqlite3_column_value` → `sqlite3_value_dup` to read all column types.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_column_value(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *mut ffi::c_void {
-    if stmt.is_null() || idx < 0 {
-        return std::ptr::null_mut();
+    unsafe {
+        if stmt.is_null() || idx < 0 {
+            return std::ptr::null_mut();
+        }
+        let stmt = &mut *stmt;
+        let i = idx as usize;
+        if i >= stmt.value_cache.len() {
+            return std::ptr::null_mut();
+        }
+        // Return cached value if we already built one for this column.
+        if stmt.value_cache[i].is_some() {
+            return stmt.value_cache[i].as_mut().unwrap() as *mut sqlite3_value as *mut ffi::c_void;
+        }
+        let binding = stmt.stmt.row();
+        let row = match binding.as_ref() {
+            Some(row) => row,
+            None => return std::ptr::null_mut(),
+        };
+        let value = row.get::<&Value>(i).map_or(Value::Null, Value::clone);
+        stmt.value_cache[i] = Some(sqlite3_value::new(value));
+        stmt.value_cache[i].as_mut().unwrap() as *mut sqlite3_value as *mut ffi::c_void
     }
-    let stmt = &mut *stmt;
-    let i = idx as usize;
-    if i >= stmt.value_cache.len() {
-        return std::ptr::null_mut();
-    }
-    // Return cached value if we already built one for this column.
-    if stmt.value_cache[i].is_some() {
-        return stmt.value_cache[i].as_mut().unwrap() as *mut sqlite3_value as *mut ffi::c_void;
-    }
-    let binding = stmt.stmt.row();
-    let row = match binding.as_ref() {
-        Some(row) => row,
-        None => return std::ptr::null_mut(),
-    };
-    let value = row.get::<&Value>(i).map_or(Value::Null, Value::clone);
-    stmt.value_cache[i] = Some(sqlite3_value::new(value));
-    stmt.value_cache[i].as_mut().unwrap() as *mut sqlite3_value as *mut ffi::c_void
 }
 
 pub struct TabResult {
@@ -2579,54 +2697,56 @@ impl TabResult {
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 unsafe extern "C" fn sqlite_get_table_cb(
     context: *mut ffi::c_void,
     n_column: ffi::c_int,
     argv: *mut *mut ffi::c_char,
     colv: *mut *mut ffi::c_char,
 ) -> ffi::c_int {
-    let res = &mut *(context as *mut TabResult);
+    unsafe {
+        let res = &mut *(context as *mut TabResult);
 
-    if res.n_row == 0 {
-        res.n_column = n_column as usize;
+        if res.n_row == 0 {
+            res.n_column = n_column as usize;
+            for i in 0..n_column {
+                let col_name = *colv.add(i as usize);
+                let col_name_cstring = if !col_name.is_null() {
+                    CStr::from_ptr(col_name).to_owned()
+                } else {
+                    CString::new("NULL").unwrap()
+                };
+                res.az_result.push(col_name_cstring.into_raw());
+            }
+        } else if res.n_column != n_column as usize {
+            res.z_err_msg = Some(
+                CString::new("sqlite3_get_table() called with two or more incompatible queries")
+                    .unwrap(),
+            );
+            res.rc = SQLITE_ERROR;
+            return SQLITE_ERROR;
+        }
+
         for i in 0..n_column {
-            let col_name = *colv.add(i as usize);
-            let col_name_cstring = if !col_name.is_null() {
-                CStr::from_ptr(col_name).to_owned()
+            let value = *argv.add(i as usize);
+            let value_cstring = if !value.is_null() {
+                let value_cstr = CStr::from_ptr(value).to_bytes();
+                let len = value_cstr.len();
+                let mut buf = vec![0u8; len + 1];
+                buf[0..len].copy_from_slice(value_cstr);
+                CString::from_vec_with_nul(buf).unwrap()
             } else {
                 CString::new("NULL").unwrap()
             };
-            res.az_result.push(col_name_cstring.into_raw());
+            res.az_result.push(value_cstring.into_raw());
         }
-    } else if res.n_column != n_column as usize {
-        res.z_err_msg = Some(
-            CString::new("sqlite3_get_table() called with two or more incompatible queries")
-                .unwrap(),
-        );
-        res.rc = SQLITE_ERROR;
-        return SQLITE_ERROR;
-    }
 
-    for i in 0..n_column {
-        let value = *argv.add(i as usize);
-        let value_cstring = if !value.is_null() {
-            let value_cstr = CStr::from_ptr(value).to_bytes();
-            let len = value_cstr.len();
-            let mut buf = vec![0u8; len + 1];
-            buf[0..len].copy_from_slice(value_cstr);
-            CString::from_vec_with_nul(buf).unwrap()
-        } else {
-            CString::new("NULL").unwrap()
-        };
-        res.az_result.push(value_cstring.into_raw());
+        res.n_row += 1;
+        SQLITE_OK
     }
-
-    res.n_row += 1;
-    SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_get_table(
     db: *mut sqlite3,
     sql: *const ffi::c_char,
@@ -2635,229 +2755,251 @@ pub unsafe extern "C" fn sqlite3_get_table(
     pn_column: *mut ffi::c_int,
     pz_err_msg: *mut *mut ffi::c_char,
 ) -> ffi::c_int {
-    if db.is_null() || sql.is_null() || paz_result.is_null() {
-        return SQLITE_ERROR;
-    }
-    *paz_result = std::ptr::null_mut();
-    if !pn_row.is_null() {
-        *pn_row = 0;
-    }
-    if !pn_column.is_null() {
-        *pn_column = 0;
-    }
-    if !pz_err_msg.is_null() {
-        *pz_err_msg = std::ptr::null_mut();
-    }
-
-    let mut res = TabResult::new(20);
-
-    let rc = sqlite3_exec(
-        db,
-        sql,
-        Some(sqlite_get_table_cb),
-        &mut res as *mut _ as *mut _,
-        pz_err_msg,
-    );
-
-    // SQLITE_ABORT means the row callback stopped sqlite3_exec; report the
-    // callback's own error instead, as SQLite does.
-    if (rc & 0xff) == SQLITE_ABORT {
-        res.free();
-        if let Some(err_msg) = res.z_err_msg {
-            if !pz_err_msg.is_null() {
-                if !(*pz_err_msg).is_null() {
-                    let _ = CString::from_raw(*pz_err_msg);
-                }
-                *pz_err_msg = err_msg.into_raw();
-            }
+    unsafe {
+        if db.is_null() || sql.is_null() || paz_result.is_null() {
+            return SQLITE_ERROR;
         }
-        set_db_err_code(&mut (*db).inner.lock().unwrap(), res.rc);
-        return res.rc;
+        *paz_result = std::ptr::null_mut();
+        if !pn_row.is_null() {
+            *pn_row = 0;
+        }
+        if !pn_column.is_null() {
+            *pn_column = 0;
+        }
+        if !pz_err_msg.is_null() {
+            *pz_err_msg = std::ptr::null_mut();
+        }
+
+        let mut res = TabResult::new(20);
+
+        let rc = sqlite3_exec(
+            db,
+            sql,
+            Some(sqlite_get_table_cb),
+            &mut res as *mut _ as *mut _,
+            pz_err_msg,
+        );
+
+        // SQLITE_ABORT means the row callback stopped sqlite3_exec; report the
+        // callback's own error instead, as SQLite does.
+        if (rc & 0xff) == SQLITE_ABORT {
+            res.free();
+            if let Some(err_msg) = res.z_err_msg {
+                if !pz_err_msg.is_null() {
+                    if !(*pz_err_msg).is_null() {
+                        let _ = CString::from_raw(*pz_err_msg);
+                    }
+                    *pz_err_msg = err_msg.into_raw();
+                }
+            }
+            set_db_err_code(&mut (*db).inner.lock().unwrap(), res.rc);
+            return res.rc;
+        }
+        if rc != SQLITE_OK {
+            res.free();
+            return rc;
+        }
+
+        let n_data = res.az_result.len();
+
+        // Allocate a raw C array with an extra slot at position 0 for the entry count,
+        // following the SQLite convention. sqlite3_free_table will step back to read it.
+        let array = libc::malloc(std::mem::size_of::<*mut ffi::c_char>() * (n_data + 1))
+            as *mut *mut ffi::c_char;
+        if array.is_null() {
+            res.free();
+            return SQLITE_NOMEM;
+        }
+
+        // Store entry count at position 0 (matching SQLite's SQLITE_INT_TO_PTR convention)
+        *array = (n_data + 1) as *mut ffi::c_char;
+
+        // Copy string pointers to positions 1..=n_data
+        for (i, &ptr) in res.az_result.iter().enumerate() {
+            *array.add(i + 1) = ptr;
+        }
+
+        // Return pointer past the count slot
+        *paz_result = array.add(1);
+        if !pn_row.is_null() {
+            *pn_row = res.n_row as ffi::c_int;
+        }
+        if !pn_column.is_null() {
+            *pn_column = res.n_column as ffi::c_int;
+        }
+
+        // Drop res without freeing the strings -- they are now owned by the raw array.
+        // Vec<*mut c_char> drop just deallocates the Vec buffer, not the pointed-to strings.
+
+        SQLITE_OK
     }
-    if rc != SQLITE_OK {
-        res.free();
-        return rc;
-    }
-
-    let n_data = res.az_result.len();
-
-    // Allocate a raw C array with an extra slot at position 0 for the entry count,
-    // following the SQLite convention. sqlite3_free_table will step back to read it.
-    let array = libc::malloc(std::mem::size_of::<*mut ffi::c_char>() * (n_data + 1))
-        as *mut *mut ffi::c_char;
-    if array.is_null() {
-        res.free();
-        return SQLITE_NOMEM;
-    }
-
-    // Store entry count at position 0 (matching SQLite's SQLITE_INT_TO_PTR convention)
-    *array = (n_data + 1) as *mut ffi::c_char;
-
-    // Copy string pointers to positions 1..=n_data
-    for (i, &ptr) in res.az_result.iter().enumerate() {
-        *array.add(i + 1) = ptr;
-    }
-
-    // Return pointer past the count slot
-    *paz_result = array.add(1);
-    if !pn_row.is_null() {
-        *pn_row = res.n_row as ffi::c_int;
-    }
-    if !pn_column.is_null() {
-        *pn_column = res.n_column as ffi::c_int;
-    }
-
-    // Drop res without freeing the strings -- they are now owned by the raw array.
-    // Vec<*mut c_char> drop just deallocates the Vec buffer, not the pointed-to strings.
-
-    SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_free_table(az_result: *mut *mut ffi::c_char) {
-    if az_result.is_null() {
-        return;
-    }
-    // Step back one slot to read the entry count stored by sqlite3_get_table
-    let array = az_result.sub(1);
-    let n = *array as usize;
-    for i in 1..n {
-        let ptr = *array.add(i);
-        if !ptr.is_null() {
-            sqlite3_free(ptr as *mut _);
+    unsafe {
+        if az_result.is_null() {
+            return;
         }
+        // Step back one slot to read the entry count stored by sqlite3_get_table
+        let array = az_result.sub(1);
+        let n = *array as usize;
+        for i in 1..n {
+            let ptr = *array.add(i);
+            if !ptr.is_null() {
+                sqlite3_free(ptr as *mut _);
+            }
+        }
+        libc::free(array as *mut _);
     }
-    libc::free(array as *mut _);
 }
 
 // sqlite3_result_* functions set the return value of a custom SQL function.
 // The context pointer is a *mut SqliteContext cast to void*.
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_result_null(context: *mut ffi::c_void) {
-    if context.is_null() {
-        return;
+    unsafe {
+        if context.is_null() {
+            return;
+        }
+        let ctx = &mut *(context as *mut SqliteContext);
+        ctx.result = ExtValue::null();
     }
-    let ctx = &mut *(context as *mut SqliteContext);
-    ctx.result = ExtValue::null();
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_result_int64(context: *mut ffi::c_void, val: i64) {
-    if context.is_null() {
-        return;
+    unsafe {
+        if context.is_null() {
+            return;
+        }
+        let ctx = &mut *(context as *mut SqliteContext);
+        ctx.result = ExtValue::from_integer(val);
     }
-    let ctx = &mut *(context as *mut SqliteContext);
-    ctx.result = ExtValue::from_integer(val);
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_result_int(context: *mut ffi::c_void, val: ffi::c_int) {
-    sqlite3_result_int64(context, val as i64);
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn sqlite3_result_double(context: *mut ffi::c_void, val: f64) {
-    if context.is_null() {
-        return;
+    unsafe {
+        sqlite3_result_int64(context, val as i64);
     }
-    let ctx = &mut *(context as *mut SqliteContext);
-    ctx.result = ExtValue::from_float(val);
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sqlite3_result_double(context: *mut ffi::c_void, val: f64) {
+    unsafe {
+        if context.is_null() {
+            return;
+        }
+        let ctx = &mut *(context as *mut SqliteContext);
+        ctx.result = ExtValue::from_float(val);
+    }
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_result_text(
     context: *mut ffi::c_void,
     text: *const ffi::c_char,
     len: ffi::c_int,
     destructor: Option<extern "C" fn(*mut ffi::c_void)>,
 ) {
-    if text.is_null() {
-        sqlite3_result_null(context);
-        return;
-    }
-    if !context.is_null() {
-        let ctx = &mut *(context as *mut SqliteContext);
-        let s = if len < 0 {
-            CStr::from_ptr(text).to_string_lossy().into_owned()
-        } else {
-            let bytes = std::slice::from_raw_parts(text.cast::<u8>(), len as usize);
-            String::from_utf8_lossy(bytes).into_owned()
-        };
-        ctx.result = ExtValue::from_text(s);
-    }
-    // Turso never keeps the caller's buffer, so release it now unless it is SQLITE_TRANSIENT (-1).
-    if let Some(destructor_fn) = destructor {
-        if destructor_fn as usize != usize::MAX {
-            destructor_fn(text as *mut _);
+    unsafe {
+        if text.is_null() {
+            sqlite3_result_null(context);
+            return;
+        }
+        if !context.is_null() {
+            let ctx = &mut *(context as *mut SqliteContext);
+            let s = if len < 0 {
+                CStr::from_ptr(text).to_string_lossy().into_owned()
+            } else {
+                let bytes = std::slice::from_raw_parts(text.cast::<u8>(), len as usize);
+                String::from_utf8_lossy(bytes).into_owned()
+            };
+            ctx.result = ExtValue::from_text(s);
+        }
+        // Turso never keeps the caller's buffer, so release it now unless it is SQLITE_TRANSIENT (-1).
+        if let Some(destructor_fn) = destructor {
+            if destructor_fn as usize != usize::MAX {
+                destructor_fn(text as *mut _);
+            }
         }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_result_blob(
     context: *mut ffi::c_void,
     blob: *const ffi::c_void,
     len: ffi::c_int,
     destructor: Option<extern "C" fn(*mut ffi::c_void)>,
 ) {
-    if blob.is_null() {
-        sqlite3_result_null(context);
-        return;
-    }
-    if !context.is_null() && len >= 0 {
-        let ctx = &mut *(context as *mut SqliteContext);
-        let bytes = std::slice::from_raw_parts(blob.cast::<u8>(), len as usize).to_vec();
-        ctx.result = ExtValue::from_blob(bytes);
-    }
-    // Turso never keeps the caller's buffer, so release it now unless it is SQLITE_TRANSIENT (-1).
-    if let Some(destructor_fn) = destructor {
-        if destructor_fn as usize != usize::MAX {
-            destructor_fn(blob as *mut _);
+    unsafe {
+        if blob.is_null() {
+            sqlite3_result_null(context);
+            return;
+        }
+        if !context.is_null() && len >= 0 {
+            let ctx = &mut *(context as *mut SqliteContext);
+            let bytes = std::slice::from_raw_parts(blob.cast::<u8>(), len as usize).to_vec();
+            ctx.result = ExtValue::from_blob(bytes);
+        }
+        // Turso never keeps the caller's buffer, so release it now unless it is SQLITE_TRANSIENT (-1).
+        if let Some(destructor_fn) = destructor {
+            if destructor_fn as usize != usize::MAX {
+                destructor_fn(blob as *mut _);
+            }
         }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_result_error_nomem(context: *mut ffi::c_void) {
-    if context.is_null() {
-        return;
+    unsafe {
+        if context.is_null() {
+            return;
+        }
+        let ctx = &mut *(context as *mut SqliteContext);
+        ctx.result = ExtValue::error(turso_ext::ResultCode::OoM);
     }
-    let ctx = &mut *(context as *mut SqliteContext);
-    ctx.result = ExtValue::error(turso_ext::ResultCode::OoM);
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_result_error_toobig(context: *mut ffi::c_void) {
-    if context.is_null() {
-        return;
+    unsafe {
+        if context.is_null() {
+            return;
+        }
+        let ctx = &mut *(context as *mut SqliteContext);
+        ctx.result = ExtValue::error(turso_ext::ResultCode::Error);
     }
-    let ctx = &mut *(context as *mut SqliteContext);
-    ctx.result = ExtValue::error(turso_ext::ResultCode::Error);
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_result_error(
     context: *mut ffi::c_void,
     err: *const ffi::c_char,
     len: ffi::c_int,
 ) {
-    if context.is_null() {
-        return;
+    unsafe {
+        if context.is_null() {
+            return;
+        }
+        let ctx = &mut *(context as *mut SqliteContext);
+        let msg = if err.is_null() {
+            String::new()
+        } else if len < 0 {
+            CStr::from_ptr(err).to_string_lossy().into_owned()
+        } else {
+            let bytes = std::slice::from_raw_parts(err.cast::<u8>(), len as usize);
+            String::from_utf8_lossy(bytes).into_owned()
+        };
+        ctx.result = ExtValue::error_with_message(msg);
     }
-    let ctx = &mut *(context as *mut SqliteContext);
-    let msg = if err.is_null() {
-        String::new()
-    } else if len < 0 {
-        CStr::from_ptr(err).to_string_lossy().into_owned()
-    } else {
-        let bytes = std::slice::from_raw_parts(err.cast::<u8>(), len as usize);
-        String::from_utf8_lossy(bytes).into_owned()
-    };
-    ctx.result = ExtValue::error_with_message(msg);
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_aggregate_context(
     _context: *mut ffi::c_void,
     _n: ffi::c_int,
@@ -2870,7 +3012,7 @@ pub unsafe extern "C" fn sqlite3_aggregate_context(
 // must now sit in its own minimal `unsafe {}` with a SAFETY note, and the compiler
 // rejects any that escapes — so the pointer-validation logic is provably outside the
 // unsafe surface and the unsafe surface stays as small as the hazard.
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn sqlite3_blob_open(
     db: *mut sqlite3,
@@ -2933,7 +3075,7 @@ pub unsafe extern "C" fn sqlite3_blob_open(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn sqlite3_blob_read(
     blob: *mut ffi::c_void,
@@ -2974,7 +3116,7 @@ pub unsafe extern "C" fn sqlite3_blob_read(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn sqlite3_blob_write(
     blob: *mut ffi::c_void,
@@ -3011,7 +3153,7 @@ pub unsafe extern "C" fn sqlite3_blob_write(
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn sqlite3_blob_bytes(blob: *mut ffi::c_void) -> ffi::c_int {
     if blob.is_null() {
@@ -3028,7 +3170,7 @@ pub unsafe extern "C" fn sqlite3_blob_bytes(blob: *mut ffi::c_void) -> ffi::c_in
         .expect("blob length exceeds the SQLite length limit")
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 #[deny(unsafe_op_in_unsafe_fn)]
 pub unsafe extern "C" fn sqlite3_blob_close(blob: *mut ffi::c_void) -> ffi::c_int {
     if blob.is_null() {
@@ -3045,48 +3187,50 @@ pub unsafe extern "C" fn sqlite3_blob_close(blob: *mut ffi::c_void) -> ffi::c_in
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_stricmp(
     a: *const ffi::c_char,
     b: *const ffi::c_char,
 ) -> ffi::c_int {
-    sqlite3_strnicmp(a, b, ffi::c_int::MAX)
+    unsafe { sqlite3_strnicmp(a, b, ffi::c_int::MAX) }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_strnicmp(
     a: *const ffi::c_char,
     b: *const ffi::c_char,
     n: ffi::c_int,
 ) -> ffi::c_int {
-    if a.is_null() {
-        return if b.is_null() { 0 } else { -1 };
-    } else if b.is_null() {
-        return 1;
-    }
-    if n <= 0 {
-        return 0;
-    }
+    unsafe {
+        if a.is_null() {
+            return if b.is_null() { 0 } else { -1 };
+        } else if b.is_null() {
+            return 1;
+        }
+        if n <= 0 {
+            return 0;
+        }
 
-    let mut p_a = a.cast::<u8>();
-    let mut p_b = b.cast::<u8>();
-    let mut rem = n;
+        let mut p_a = a.cast::<u8>();
+        let mut p_b = b.cast::<u8>();
+        let mut rem = n;
 
-    while rem > 0 && *p_a != 0 && p_a.read().eq_ignore_ascii_case(&p_b.read()) {
-        p_a = p_a.add(1);
-        p_b = p_b.add(1);
-        rem -= 1;
-    }
+        while rem > 0 && *p_a != 0 && p_a.read().eq_ignore_ascii_case(&p_b.read()) {
+            p_a = p_a.add(1);
+            p_b = p_b.add(1);
+            rem -= 1;
+        }
 
-    if rem <= 0 {
-        0
-    } else {
-        (p_a.read().to_ascii_lowercase() as ffi::c_int)
-            - (p_b.read().to_ascii_lowercase() as ffi::c_int)
+        if rem <= 0 {
+            0
+        } else {
+            (p_a.read().to_ascii_lowercase() as ffi::c_int)
+                - (p_b.read().to_ascii_lowercase() as ffi::c_int)
+        }
     }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_create_collation_v2(
     db: *mut sqlite3,
     name: *const ffi::c_char,
@@ -3095,32 +3239,40 @@ pub unsafe extern "C" fn sqlite3_create_collation_v2(
     cmp: Option<unsafe extern "C" fn() -> ffi::c_int>,
     destroy: Option<unsafe extern "C" fn()>,
 ) -> ffi::c_int {
-    if db.is_null() || name.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if db.is_null() || name.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let name = match CStr::from_ptr(name).to_str() {
+            Ok(s) => s.to_owned(),
+            Err(_) => return SQLITE_MISUSE,
+        };
+        let inner = (*db).inner.lock().unwrap();
+        let Some(cmp) = cmp else {
+            inner.conn.unregister_external_collation(&name);
+            return SQLITE_OK;
+        };
+        let bridge = Box::new(CollationBridge {
+            context,
+            cmp: std::mem::transmute::<unsafe extern "C" fn() -> ffi::c_int, CollationCompareFn>(
+                cmp,
+            ),
+            destroy:
+                destroy.map(|f| {
+                    std::mem::transmute::<
+                        unsafe extern "C" fn(),
+                        unsafe extern "C" fn(*mut ffi::c_void),
+                    >(f)
+                }),
+        });
+        inner.conn.register_external_collation(
+            name,
+            Box::into_raw(bridge) as usize,
+            collation_bridge_compare,
+            Some(collation_bridge_destroy),
+        );
+        SQLITE_OK
     }
-    let name = match CStr::from_ptr(name).to_str() {
-        Ok(s) => s.to_owned(),
-        Err(_) => return SQLITE_MISUSE,
-    };
-    let inner = (*db).inner.lock().unwrap();
-    let Some(cmp) = cmp else {
-        inner.conn.unregister_external_collation(&name);
-        return SQLITE_OK;
-    };
-    let bridge = Box::new(CollationBridge {
-        context,
-        cmp: std::mem::transmute::<unsafe extern "C" fn() -> ffi::c_int, CollationCompareFn>(cmp),
-        destroy: destroy.map(|f| {
-            std::mem::transmute::<unsafe extern "C" fn(), unsafe extern "C" fn(*mut ffi::c_void)>(f)
-        }),
-    });
-    inner.conn.register_external_collation(
-        name,
-        Box::into_raw(bridge) as usize,
-        collation_bridge_compare,
-        Some(collation_bridge_destroy),
-    );
-    SQLITE_OK
 }
 
 type CollationCompareFn = unsafe extern "C" fn(
@@ -3144,24 +3296,28 @@ unsafe extern "C" fn collation_bridge_compare(
     right_ptr: *const u8,
     right_len: usize,
 ) -> i32 {
-    let bridge = &*(context as *const CollationBridge);
-    (bridge.cmp)(
-        bridge.context,
-        left_len as ffi::c_int,
-        left_ptr as *const ffi::c_void,
-        right_len as ffi::c_int,
-        right_ptr as *const ffi::c_void,
-    )
-}
-
-unsafe extern "C" fn collation_bridge_destroy(context: usize) {
-    let bridge = Box::from_raw(context as *mut CollationBridge);
-    if let Some(destroy) = bridge.destroy {
-        destroy(bridge.context);
+    unsafe {
+        let bridge = &*(context as *const CollationBridge);
+        (bridge.cmp)(
+            bridge.context,
+            left_len as ffi::c_int,
+            left_ptr as *const ffi::c_void,
+            right_len as ffi::c_int,
+            right_ptr as *const ffi::c_void,
+        )
     }
 }
 
-#[no_mangle]
+unsafe extern "C" fn collation_bridge_destroy(context: usize) {
+    unsafe {
+        let bridge = Box::from_raw(context as *mut CollationBridge);
+        if let Some(destroy) = bridge.destroy {
+            destroy(bridge.context);
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_create_function_v2(
     db: *mut sqlite3,
     name: *const ffi::c_char,
@@ -3173,92 +3329,94 @@ pub unsafe extern "C" fn sqlite3_create_function_v2(
     _final_: Option<unsafe extern "C" fn()>,
     _destroy: Option<unsafe extern "C" fn()>,
 ) -> ffi::c_int {
-    if db.is_null() || name.is_null() {
-        return SQLITE_MISUSE;
-    }
-    // Only scalar functions (xFunc) are supported for now; skip aggregate registration.
-    let x_func_raw = match func {
-        Some(f) => f,
-        None => return SQLITE_OK,
-    };
-    // Cast the opaque fn() pointer to the real scalar callback signature.
-    let x_func: unsafe extern "C" fn(*mut ffi::c_void, ffi::c_int, *mut *mut ffi::c_void) =
-        std::mem::transmute(x_func_raw);
+    unsafe {
+        if db.is_null() || name.is_null() {
+            return SQLITE_MISUSE;
+        }
+        // Only scalar functions (xFunc) are supported for now; skip aggregate registration.
+        let x_func_raw = match func {
+            Some(f) => f,
+            None => return SQLITE_OK,
+        };
+        // Cast the opaque fn() pointer to the real scalar callback signature.
+        let x_func: unsafe extern "C" fn(*mut ffi::c_void, ffi::c_int, *mut *mut ffi::c_void) =
+            std::mem::transmute(x_func_raw);
 
-    let func_name = match CStr::from_ptr(name).to_str() {
-        Ok(s) => s.to_owned(),
-        Err(_) => return SQLITE_MISUSE,
-    };
+        let func_name = match CStr::from_ptr(name).to_str() {
+            Ok(s) => s.to_owned(),
+            Err(_) => return SQLITE_MISUSE,
+        };
 
-    // Cast the destroy callback.
-    let destroy_fn: Option<unsafe extern "C" fn(*mut ffi::c_void)> =
-        _destroy.map(|f| std::mem::transmute(f));
+        // Cast the destroy callback.
+        let destroy_fn: Option<unsafe extern "C" fn(*mut ffi::c_void)> =
+            _destroy.map(|f| std::mem::transmute(f));
 
-    // Allocate a bridge slot.  Reuse an existing slot with the same name
-    // (invoking the old destroy callback) before falling back to a free slot.
-    let mut slots = func_slots().lock().unwrap();
-    let slot_id = if let Some(id) = slots
-        .iter()
-        .position(|s| s.as_ref().is_some_and(|s| s.name == func_name))
-    {
-        // Reuse existing slot — invoke old destroy callback on old user data.
-        if let Some(old) = slots[id].take() {
-            if old.destroy != 0 {
-                let old_destroy: unsafe extern "C" fn(*mut ffi::c_void) =
-                    std::mem::transmute(old.destroy);
-                old_destroy(old.p_app as *mut ffi::c_void);
+        // Allocate a bridge slot.  Reuse an existing slot with the same name
+        // (invoking the old destroy callback) before falling back to a free slot.
+        let mut slots = func_slots().lock().unwrap();
+        let slot_id = if let Some(id) = slots
+            .iter()
+            .position(|s| s.as_ref().is_some_and(|s| s.name == func_name))
+        {
+            // Reuse existing slot — invoke old destroy callback on old user data.
+            if let Some(old) = slots[id].take() {
+                if old.destroy != 0 {
+                    let old_destroy: unsafe extern "C" fn(*mut ffi::c_void) =
+                        std::mem::transmute(old.destroy);
+                    old_destroy(old.p_app as *mut ffi::c_void);
+                }
             }
-        }
-        id
-    } else {
-        match slots.iter().position(|s| s.is_none()) {
-            Some(id) => id,
-            None => return SQLITE_ERROR, // all 32 slots used
-        }
-    };
-    slots[slot_id] = Some(FuncSlot {
-        x_func,
-        p_app: context as usize,
-        destroy: destroy_fn.map_or(0, |f| f as usize),
-        name: func_name.clone(),
-        db: db as usize,
-    });
-    drop(slots);
+            id
+        } else {
+            match slots.iter().position(|s| s.is_none()) {
+                Some(id) => id,
+                None => return SQLITE_ERROR, // all 32 slots used
+            }
+        };
+        slots[slot_id] = Some(FuncSlot {
+            x_func,
+            p_app: context as usize,
+            destroy: destroy_fn.map_or(0, |f| f as usize),
+            name: func_name.clone(),
+            db: db as usize,
+        });
+        drop(slots);
 
-    let bridge = FUNC_BRIDGES[slot_id];
+        let bridge = FUNC_BRIDGES[slot_id];
 
-    let func_name_c = match CString::new(func_name.as_str()) {
-        Ok(s) => s,
-        Err(_) => {
+        let func_name_c = match CString::new(func_name.as_str()) {
+            Ok(s) => s,
+            Err(_) => {
+                func_slots().lock().unwrap()[slot_id] = None;
+                return SQLITE_ERROR;
+            }
+        };
+
+        let db_ref = &*db;
+        let inner = db_ref.inner.lock().unwrap();
+        let api = inner.conn._build_turso_ext();
+        let rc = (api.register_scalar_function)(
+            api.ctx,
+            func_name_c.as_ptr(),
+            _n_args,
+            false,
+            0,
+            bridge,
+            None,
+            None,
+        );
+        inner.conn._free_extension_ctx(api);
+
+        if rc != turso_ext::ResultCode::OK {
             func_slots().lock().unwrap()[slot_id] = None;
             return SQLITE_ERROR;
         }
-    };
 
-    let db_ref = &*db;
-    let inner = db_ref.inner.lock().unwrap();
-    let api = inner.conn._build_turso_ext();
-    let rc = (api.register_scalar_function)(
-        api.ctx,
-        func_name_c.as_ptr(),
-        _n_args,
-        false,
-        0,
-        bridge,
-        None,
-        None,
-    );
-    inner.conn._free_extension_ctx(api);
-
-    if rc != turso_ext::ResultCode::OK {
-        func_slots().lock().unwrap()[slot_id] = None;
-        return SQLITE_ERROR;
+        SQLITE_OK
     }
-
-    SQLITE_OK
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_create_window_function(
     _db: *mut sqlite3,
     _name: *const ffi::c_char,
@@ -3275,65 +3433,71 @@ pub unsafe extern "C" fn sqlite3_create_window_function(
 }
 
 /// Returns the error message for the most recent failed API call to connection.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_errmsg(db: *mut sqlite3) -> *const ffi::c_char {
-    if db.is_null() {
-        return sqlite3_errstr(SQLITE_NOMEM);
+    unsafe {
+        if db.is_null() {
+            return sqlite3_errstr(SQLITE_NOMEM);
+        }
+        let db: &sqlite3 = &*db;
+        let db = db.inner.lock().unwrap();
+        if !sqlite3_safety_check_sick_or_ok(&db) {
+            return sqlite3_errstr(SQLITE_MISUSE);
+        }
+        if db.malloc_failed {
+            return sqlite3_errstr(SQLITE_NOMEM);
+        }
+        let err_msg = if db.err_code != SQLITE_OK {
+            db.p_err
+                .as_ref()
+                .map_or(std::ptr::null(), |msg| msg.as_ptr())
+        } else {
+            std::ptr::null()
+        };
+        if err_msg.is_null() {
+            return sqlite3_errstr(db.err_code);
+        }
+        err_msg
     }
-    let db: &sqlite3 = &*db;
-    let db = db.inner.lock().unwrap();
-    if !sqlite3_safety_check_sick_or_ok(&db) {
-        return sqlite3_errstr(SQLITE_MISUSE);
-    }
-    if db.malloc_failed {
-        return sqlite3_errstr(SQLITE_NOMEM);
-    }
-    let err_msg = if db.err_code != SQLITE_OK {
-        db.p_err
-            .as_ref()
-            .map_or(std::ptr::null(), |msg| msg.as_ptr())
-    } else {
-        std::ptr::null()
-    };
-    if err_msg.is_null() {
-        return sqlite3_errstr(db.err_code);
-    }
-    err_msg
 }
 
 /// Returns the extended error code for the most recent failed API call to connection.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_extended_errcode(db: *mut sqlite3) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let db: &sqlite3 = &*db;
+        let db = db.inner.lock().unwrap();
+        if !sqlite3_safety_check_sick_or_ok(&db) {
+            return SQLITE_MISUSE;
+        }
+        if db.malloc_failed {
+            return SQLITE_NOMEM;
+        }
+        // The extended code is reported regardless of the
+        // sqlite3_extended_result_codes() setting; only sqlite3_errcode masks.
+        db.err_code
     }
-    let db: &sqlite3 = &*db;
-    let db = db.inner.lock().unwrap();
-    if !sqlite3_safety_check_sick_or_ok(&db) {
-        return SQLITE_MISUSE;
-    }
-    if db.malloc_failed {
-        return SQLITE_NOMEM;
-    }
-    // The extended code is reported regardless of the
-    // sqlite3_extended_result_codes() setting; only sqlite3_errcode masks.
-    db.err_code
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_complete(sql: *const ffi::c_char) -> ffi::c_int {
-    if sql.is_null() {
-        return 0;
+    unsafe {
+        if sql.is_null() {
+            return 0;
+        }
+        turso_parser::complete::is_complete_statement(CStr::from_ptr(sql).to_bytes()) as ffi::c_int
     }
-    turso_parser::complete::is_complete_statement(CStr::from_ptr(sql).to_bytes()) as ffi::c_int
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_threadsafe() -> ffi::c_int {
     1
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_libversion() -> *const ffi::c_char {
     SQLITE_VERSION_C_STRING
         .get_or_init(|| {
@@ -3342,7 +3506,7 @@ pub unsafe extern "C" fn sqlite3_libversion() -> *const ffi::c_char {
         .as_ptr()
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_libversion_number() -> ffi::c_int {
     SQLITE_VERSION_NUMBER
 }
@@ -3406,21 +3570,23 @@ fn sqlite3_errstr_impl(rc: i32) -> *const ffi::c_char {
     msg.as_ptr() as *const ffi::c_char
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_wal_checkpoint(
     db: *mut sqlite3,
     db_name: *const ffi::c_char,
 ) -> ffi::c_int {
-    sqlite3_wal_checkpoint_v2(
-        db,
-        db_name,
-        SQLITE_CHECKPOINT_PASSIVE,
-        std::ptr::null_mut(),
-        std::ptr::null_mut(),
-    )
+    unsafe {
+        sqlite3_wal_checkpoint_v2(
+            db,
+            db_name,
+            SQLITE_CHECKPOINT_PASSIVE,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    }
 }
 
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_wal_checkpoint_v2(
     db: *mut sqlite3,
     _db_name: *const ffi::c_char,
@@ -3428,37 +3594,39 @@ pub unsafe extern "C" fn sqlite3_wal_checkpoint_v2(
     log_size: *mut ffi::c_int,
     checkpoint_count: *mut ffi::c_int,
 ) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let db: &sqlite3 = &*db;
-    let db = db.inner.lock().unwrap();
-    let chkptmode = match mode {
-        SQLITE_CHECKPOINT_PASSIVE => CheckpointMode::Passive {
-            upper_bound_inclusive: None,
-        },
-        SQLITE_CHECKPOINT_RESTART => CheckpointMode::Restart,
-        SQLITE_CHECKPOINT_TRUNCATE => CheckpointMode::Truncate {
-            upper_bound_inclusive: None,
-        },
-        SQLITE_CHECKPOINT_FULL => CheckpointMode::Full,
-        _ => return SQLITE_MISUSE, // Unsupported mode
-    };
-    match db.conn.checkpoint(chkptmode) {
-        Ok(res) => {
-            if !log_size.is_null() {
-                (*log_size) = res.wal_max_frame as ffi::c_int;
-            }
-            if !checkpoint_count.is_null() {
-                (*checkpoint_count) = res.wal_checkpoint_backfilled as ffi::c_int;
-            }
-            SQLITE_OK
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
         }
-        Err(e) => {
-            if matches!(e, turso_core::LimboError::Busy) {
-                SQLITE_BUSY
-            } else {
-                SQLITE_ERROR
+        let db: &sqlite3 = &*db;
+        let db = db.inner.lock().unwrap();
+        let chkptmode = match mode {
+            SQLITE_CHECKPOINT_PASSIVE => CheckpointMode::Passive {
+                upper_bound_inclusive: None,
+            },
+            SQLITE_CHECKPOINT_RESTART => CheckpointMode::Restart,
+            SQLITE_CHECKPOINT_TRUNCATE => CheckpointMode::Truncate {
+                upper_bound_inclusive: None,
+            },
+            SQLITE_CHECKPOINT_FULL => CheckpointMode::Full,
+            _ => return SQLITE_MISUSE, // Unsupported mode
+        };
+        match db.conn.checkpoint(chkptmode) {
+            Ok(res) => {
+                if !log_size.is_null() {
+                    (*log_size) = res.wal_max_frame as ffi::c_int;
+                }
+                if !checkpoint_count.is_null() {
+                    (*checkpoint_count) = res.wal_checkpoint_backfilled as ffi::c_int;
+                }
+                SQLITE_OK
+            }
+            Err(e) => {
+                if matches!(e, turso_core::LimboError::Busy) {
+                    SQLITE_BUSY
+                } else {
+                    SQLITE_ERROR
+                }
             }
         }
     }
@@ -3482,22 +3650,24 @@ pub unsafe extern "C" fn sqlite3_wal_checkpoint_v2(
 /// - The `db` must be a valid pointer to a `sqlite3` database connection.
 /// - The `p_frame_count` must be a valid pointer to a `u32` that will store
 ///   the number of frames in the WAL file.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn libsql_wal_frame_count(
     db: *mut sqlite3,
     p_frame_count: *mut u32,
 ) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let db: &sqlite3 = &*db;
+        let db = db.inner.lock().unwrap();
+        let frame_count = match db.conn.wal_state() {
+            Ok(state) => state.max_frame as u32,
+            Err(_) => return SQLITE_ERROR,
+        };
+        *p_frame_count = frame_count;
+        SQLITE_OK
     }
-    let db: &sqlite3 = &*db;
-    let db = db.inner.lock().unwrap();
-    let frame_count = match db.conn.wal_state() {
-        Ok(state) => state.max_frame as u32,
-        Err(_) => return SQLITE_ERROR,
-    };
-    *p_frame_count = frame_count;
-    SQLITE_OK
 }
 
 /// Get a frame from the WAL file
@@ -3519,22 +3689,24 @@ pub unsafe extern "C" fn libsql_wal_frame_count(
 /// - The `p_frame` must be a valid pointer to a `u8` that will store
 ///   the frame data.
 /// - The `frame_len` must be the size of the frame.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn libsql_wal_get_frame(
     db: *mut sqlite3,
     frame_no: u32,
     p_frame: *mut u8,
     frame_len: u32,
 ) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let db: &sqlite3 = &*db;
-    let db = db.inner.lock().unwrap();
-    let frame = std::slice::from_raw_parts_mut(p_frame, frame_len as usize);
-    match db.conn.wal_get_frame(frame_no as u64, frame) {
-        Ok(..) => SQLITE_OK,
-        Err(_) => SQLITE_ERROR,
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let db: &sqlite3 = &*db;
+        let db = db.inner.lock().unwrap();
+        let frame = std::slice::from_raw_parts_mut(p_frame, frame_len as usize);
+        match db.conn.wal_get_frame(frame_no as u64, frame) {
+            Ok(..) => SQLITE_OK,
+            Err(_) => SQLITE_ERROR,
+        }
     }
 }
 
@@ -3555,7 +3727,7 @@ pub unsafe extern "C" fn libsql_wal_get_frame(
 /// - The `frame_no` must be a valid frame index.
 /// - The `p_frame` must be a valid pointer to a `u8` that stores the frame data.
 /// - The `frame_len` must be the size of the frame.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn libsql_wal_insert_frame(
     db: *mut sqlite3,
     frame_no: u32,
@@ -3563,21 +3735,23 @@ pub unsafe extern "C" fn libsql_wal_insert_frame(
     frame_len: u32,
     p_conflict: *mut i32,
 ) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
-    }
-    let db: &sqlite3 = &*db;
-    let db = db.inner.lock().unwrap();
-    let frame = std::slice::from_raw_parts(p_frame, frame_len as usize);
-    match db.conn.wal_insert_frame(frame_no as u64, frame) {
-        Ok(_) => SQLITE_OK,
-        Err(LimboError::Conflict(..)) => {
-            if !p_conflict.is_null() {
-                *p_conflict = 1;
-            }
-            SQLITE_ERROR
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
         }
-        Err(_) => SQLITE_ERROR,
+        let db: &sqlite3 = &*db;
+        let db = db.inner.lock().unwrap();
+        let frame = std::slice::from_raw_parts(p_frame, frame_len as usize);
+        match db.conn.wal_insert_frame(frame_no as u64, frame) {
+            Ok(_) => SQLITE_OK,
+            Err(LimboError::Conflict(..)) => {
+                if !p_conflict.is_null() {
+                    *p_conflict = 1;
+                }
+                SQLITE_ERROR
+            }
+            Err(_) => SQLITE_ERROR,
+        }
     }
 }
 
@@ -3587,15 +3761,17 @@ pub unsafe extern "C" fn libsql_wal_insert_frame(
 /// sqlite3_wal_autocheckpoint() which only disables automatic checkpoints
 /// for the current connection, but still allows checkpointing when the
 /// connection is closed.
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn libsql_wal_disable_checkpoint(db: *mut sqlite3) -> ffi::c_int {
-    if db.is_null() {
-        return SQLITE_MISUSE;
+    unsafe {
+        if db.is_null() {
+            return SQLITE_MISUSE;
+        }
+        let db: &sqlite3 = &*db;
+        let db = db.inner.lock().unwrap();
+        db.conn.wal_auto_actions_disable();
+        SQLITE_OK
     }
-    let db: &sqlite3 = &*db;
-    let db = db.inner.lock().unwrap();
-    db.conn.wal_auto_actions_disable();
-    SQLITE_OK
 }
 
 fn sqlite3_safety_check_sick_or_ok(db: &sqlite3Inner) -> bool {
@@ -3606,7 +3782,7 @@ fn sqlite3_safety_check_sick_or_ok(db: &sqlite3Inner) -> bool {
 }
 
 // https://sqlite.org/c3ref/table_column_metadata.html
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_table_column_metadata(
     db: *mut sqlite3,
     z_db_name: *const ffi::c_char,
@@ -3618,133 +3794,135 @@ pub unsafe extern "C" fn sqlite3_table_column_metadata(
     p_primary_key: *mut ffi::c_int,
     p_autoinc: *mut ffi::c_int,
 ) -> ffi::c_int {
-    trace!("sqlite3_table_column_metadata");
+    unsafe {
+        trace!("sqlite3_table_column_metadata");
 
-    let mut rc = SQLITE_OK;
-    let mut z_data_type: *const ffi::c_char = std::ptr::null();
-    let mut z_coll_seq: *const ffi::c_char = std::ptr::null();
-    let mut not_null = 0;
-    let mut primary_key = 0;
-    let mut autoinc = 0;
+        let mut rc = SQLITE_OK;
+        let mut z_data_type: *const ffi::c_char = std::ptr::null();
+        let mut z_coll_seq: *const ffi::c_char = std::ptr::null();
+        let mut not_null = 0;
+        let mut primary_key = 0;
+        let mut autoinc = 0;
 
-    // Safety checks
-    if db.is_null() || z_table_name.is_null() {
-        return SQLITE_MISUSE;
-    }
+        // Safety checks
+        if db.is_null() || z_table_name.is_null() {
+            return SQLITE_MISUSE;
+        }
 
-    let db_inner = &(*db).inner.lock().unwrap();
+        let db_inner = &(*db).inner.lock().unwrap();
 
-    // Convert C strings to Rust strings
-    let table_name = match CStr::from_ptr(z_table_name).to_str() {
-        Ok(s) => s,
-        Err(_) => return SQLITE_MISUSE,
-    };
-
-    // Handle database name (can be NULL for main database)
-    let db_name = if z_db_name.is_null() {
-        "main"
-    } else {
-        match CStr::from_ptr(z_db_name).to_str() {
+        // Convert C strings to Rust strings
+        let table_name = match CStr::from_ptr(z_table_name).to_str() {
             Ok(s) => s,
             Err(_) => return SQLITE_MISUSE,
-        }
-    };
+        };
 
-    // For now, we only support the main database
-    if db_name != "main" {
-        rc = SQLITE_ERROR;
-    } else {
-        // Handle column name (can be NULL to just check table existence)
-        if !z_column_name.is_null() {
-            let column_name = match CStr::from_ptr(z_column_name).to_str() {
+        // Handle database name (can be NULL for main database)
+        let db_name = if z_db_name.is_null() {
+            "main"
+        } else {
+            match CStr::from_ptr(z_db_name).to_str() {
                 Ok(s) => s,
                 Err(_) => return SQLITE_MISUSE,
-            };
+            }
+        };
 
-            // Use pragma table_info to get column information
-            match db_inner
-                .conn
-                .pragma_query(&format!("table_info({table_name})"))
-            {
-                Ok(rows) => {
-                    let mut found_column = false;
-                    for row in rows {
-                        let col_name: &str = match &row[1] {
-                            turso_core::Value::Text(text) => text.as_str(),
-                            _ => return SQLITE_ERROR,
-                        }; // name column
-                        if col_name == column_name {
-                            // Found the column, extract metadata
-                            let col_type: String = match &row[2] {
-                                turso_core::Value::Text(text) => text.as_str().to_string(),
+        // For now, we only support the main database
+        if db_name != "main" {
+            rc = SQLITE_ERROR;
+        } else {
+            // Handle column name (can be NULL to just check table existence)
+            if !z_column_name.is_null() {
+                let column_name = match CStr::from_ptr(z_column_name).to_str() {
+                    Ok(s) => s,
+                    Err(_) => return SQLITE_MISUSE,
+                };
+
+                // Use pragma table_info to get column information
+                match db_inner
+                    .conn
+                    .pragma_query(&format!("table_info({table_name})"))
+                {
+                    Ok(rows) => {
+                        let mut found_column = false;
+                        for row in rows {
+                            let col_name: &str = match &row[1] {
+                                turso_core::Value::Text(text) => text.as_str(),
                                 _ => return SQLITE_ERROR,
-                            }; // type column
-                            let col_notnull: i64 = row[3].as_int().unwrap(); // notnull column
-                            let col_pk: i64 = row[5].as_int().unwrap(); // pk column
+                            }; // name column
+                            if col_name == column_name {
+                                // Found the column, extract metadata
+                                let col_type: String = match &row[2] {
+                                    turso_core::Value::Text(text) => text.as_str().to_string(),
+                                    _ => return SQLITE_ERROR,
+                                }; // type column
+                                let col_notnull: i64 = row[3].as_int().unwrap(); // notnull column
+                                let col_pk: i64 = row[5].as_int().unwrap(); // pk column
 
-                            z_data_type = CString::new(col_type)
-                                .expect("CString::new failed")
-                                .into_raw();
-                            z_coll_seq = CString::new("BINARY")
-                                .expect("CString::new failed")
-                                .into_raw();
-                            not_null = if col_notnull != 0 { 1 } else { 0 };
-                            primary_key = if col_pk != 0 { 1 } else { 0 };
+                                z_data_type = CString::new(col_type)
+                                    .expect("CString::new failed")
+                                    .into_raw();
+                                z_coll_seq = CString::new("BINARY")
+                                    .expect("CString::new failed")
+                                    .into_raw();
+                                not_null = if col_notnull != 0 { 1 } else { 0 };
+                                primary_key = if col_pk != 0 { 1 } else { 0 };
 
-                            // For now, we don't support auto-increment detection
-                            autoinc = 0;
+                                // For now, we don't support auto-increment detection
+                                autoinc = 0;
 
-                            found_column = true;
-                            break;
+                                found_column = true;
+                                break;
+                            }
+                        }
+
+                        if !found_column {
+                            // Check if it's a rowid reference
+                            if column_name == "rowid"
+                                || column_name == "oid"
+                                || column_name == "_rowid_"
+                            {
+                                // For rowid columns, return INTEGER type
+                                z_data_type = CString::new("INTEGER")
+                                    .expect("CString::new failed")
+                                    .into_raw();
+                                z_coll_seq = CString::new("BINARY")
+                                    .expect("CString::new failed")
+                                    .into_raw();
+                                not_null = 0;
+                                primary_key = 1;
+                                autoinc = 0;
+                            } else {
+                                rc = SQLITE_ERROR;
+                            }
                         }
                     }
-
-                    if !found_column {
-                        // Check if it's a rowid reference
-                        if column_name == "rowid"
-                            || column_name == "oid"
-                            || column_name == "_rowid_"
-                        {
-                            // For rowid columns, return INTEGER type
-                            z_data_type = CString::new("INTEGER")
-                                .expect("CString::new failed")
-                                .into_raw();
-                            z_coll_seq = CString::new("BINARY")
-                                .expect("CString::new failed")
-                                .into_raw();
-                            not_null = 0;
-                            primary_key = 1;
-                            autoinc = 0;
-                        } else {
-                            rc = SQLITE_ERROR;
-                        }
+                    Err(_) => {
+                        rc = SQLITE_ERROR;
                     }
-                }
-                Err(_) => {
-                    rc = SQLITE_ERROR;
                 }
             }
         }
-    }
 
-    // Set output parameters
-    if !pz_data_type.is_null() {
-        *pz_data_type = z_data_type;
-    }
-    if !pz_coll_seq.is_null() {
-        *pz_coll_seq = z_coll_seq;
-    }
-    if !p_not_null.is_null() {
-        *p_not_null = not_null;
-    }
-    if !p_primary_key.is_null() {
-        *p_primary_key = primary_key;
-    }
-    if !p_autoinc.is_null() {
-        *p_autoinc = autoinc;
-    }
+        // Set output parameters
+        if !pz_data_type.is_null() {
+            *pz_data_type = z_data_type;
+        }
+        if !pz_coll_seq.is_null() {
+            *pz_coll_seq = z_coll_seq;
+        }
+        if !p_not_null.is_null() {
+            *p_not_null = not_null;
+        }
+        if !p_primary_key.is_null() {
+            *p_primary_key = primary_key;
+        }
+        if !p_autoinc.is_null() {
+            *p_autoinc = autoinc;
+        }
 
-    rc
+        rc
+    }
 }
 
 fn limbo_err_code(err: &LimboError) -> i32 {
@@ -3783,7 +3961,7 @@ fn handle_limbo_err(err: LimboError, container: *mut *mut ffi::c_char) -> i32 {
 
 /// Store a LimboError on the database handle, returning the SQLite error code.
 unsafe fn set_db_err(db: &mut sqlite3Inner, err: LimboError) -> i32 {
-    set_db_err_msg(db, limbo_err_code(&err), &format!("{err}"))
+    unsafe { set_db_err_msg(db, limbo_err_code(&err), &format!("{err}")) }
 }
 
 unsafe fn set_db_err_msg(db: &mut sqlite3Inner, code: i32, err_msg: &str) -> i32 {
@@ -3991,35 +4169,37 @@ mod tests {
     unsafe fn prepare_statement_stuck_on_busy(
         dir: &tempfile::TempDir,
     ) -> (*mut sqlite3, *mut sqlite3, *mut sqlite3_stmt) {
-        let path = CString::new(dir.path().join("busy.db").to_str().unwrap()).unwrap();
-        let mut writer = ptr::null_mut();
-        let mut blocked = ptr::null_mut();
-        assert_eq!(sqlite3_open(path.as_ptr(), &mut writer), SQLITE_OK);
-        assert_eq!(sqlite3_open(path.as_ptr(), &mut blocked), SQLITE_OK);
-        assert_eq!(
-            sqlite3_exec(
-                writer,
-                c"CREATE TABLE t(x); BEGIN; INSERT INTO t VALUES (1);".as_ptr(),
-                None,
-                ptr::null_mut(),
-                ptr::null_mut(),
-            ),
-            SQLITE_OK
-        );
+        unsafe {
+            let path = CString::new(dir.path().join("busy.db").to_str().unwrap()).unwrap();
+            let mut writer = ptr::null_mut();
+            let mut blocked = ptr::null_mut();
+            assert_eq!(sqlite3_open(path.as_ptr(), &mut writer), SQLITE_OK);
+            assert_eq!(sqlite3_open(path.as_ptr(), &mut blocked), SQLITE_OK);
+            assert_eq!(
+                sqlite3_exec(
+                    writer,
+                    c"CREATE TABLE t(x); BEGIN; INSERT INTO t VALUES (1);".as_ptr(),
+                    None,
+                    ptr::null_mut(),
+                    ptr::null_mut(),
+                ),
+                SQLITE_OK
+            );
 
-        let mut stmt = ptr::null_mut();
-        assert_eq!(
-            sqlite3_prepare_v2(
-                blocked,
-                c"INSERT INTO t VALUES (2)".as_ptr(),
-                -1,
-                &mut stmt,
-                ptr::null_mut(),
-            ),
-            SQLITE_OK
-        );
-        assert_eq!(sqlite3_step(stmt), SQLITE_BUSY);
-        (writer, blocked, stmt)
+            let mut stmt = ptr::null_mut();
+            assert_eq!(
+                sqlite3_prepare_v2(
+                    blocked,
+                    c"INSERT INTO t VALUES (2)".as_ptr(),
+                    -1,
+                    &mut stmt,
+                    ptr::null_mut(),
+                ),
+                SQLITE_OK
+            );
+            assert_eq!(sqlite3_step(stmt), SQLITE_BUSY);
+            (writer, blocked, stmt)
+        }
     }
 
     #[test]

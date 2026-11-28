@@ -647,7 +647,7 @@ fn test_errors_on_zero_divisor_dialect() {
 /// ordinary table, and loading the schema must not read it as one.
 #[test]
 fn test_a_sqlite_table_named_like_the_namespaces_table_is_an_ordinary_table() {
-    use crate::common::{limbo_exec_rows, TempDatabase};
+    use crate::common::{TempDatabase, limbo_exec_rows};
     let dir = tempfile::TempDir::new().unwrap();
     let path = dir.path().join("main.db");
     rusqlite::Connection::open(&path)

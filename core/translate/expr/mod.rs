@@ -2,11 +2,11 @@ use crate::ast::{self, Expr, ResolveType, SubqueryType, TableInternalId, UnaryOp
 use crate::error::{SQLITE_CONSTRAINT_TRIGGER, SQLITE_ERROR};
 use crate::translate::optimizer::constraints::ConstraintOperator;
 use crate::turso_assert;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 
 use super::collate::{
-    check_collate_operand, check_expr_collation, comparison_collation, first_collation,
-    in_list_collation, CollationSeq,
+    CollationSeq, check_collate_operand, check_expr_collation, comparison_collation,
+    first_collation, in_list_collation,
 };
 use super::emitter::Resolver;
 use super::expr_context::{ExprContext, ExprProperties};
@@ -29,9 +29,9 @@ use crate::util::{exprs_are_equivalent, normalize_ident, parse_numeric_literal};
 use crate::vdbe::affinity::Affinity;
 use crate::vdbe::builder::{CursorKey, DmlColumnContext, DmlRowForm, SelfTableContext};
 use crate::vdbe::{
+    BranchOffset, CursorID,
     builder::ProgramBuilder,
     insn::{CmpInsFlags, ConstraintInfo, InsertFlags, Insn},
-    BranchOffset, CursorID,
 };
 use crate::{LimboError, Numeric, Result, Value};
 
@@ -89,16 +89,16 @@ use vectors::*;
 use walk::*;
 
 pub(crate) use affinity::{
-    comparison_affinity, do_comparison_affinity, expr_data_type, get_expr_affinity,
-    StorageClassMask,
+    StorageClassMask, comparison_affinity, do_comparison_affinity, expr_data_type,
+    get_expr_affinity,
 };
 pub(crate) use arrays::{
-    emit_array_decode, emit_array_leaf_loop, emit_custom_type_decode_columns,
-    emit_custom_type_encode_columns, ArrayInput,
+    ArrayInput, emit_array_decode, emit_array_leaf_loop, emit_custom_type_decode_columns,
+    emit_custom_type_encode_columns,
 };
 pub(crate) use binary::{row_value_component_expr, row_value_len};
 pub(crate) use binding::check_custom_types;
-pub use binding::{bind_and_rewrite_expr, bind_and_rewrite_expr_except, BindingBehavior};
+pub use binding::{BindingBehavior, bind_and_rewrite_expr, bind_and_rewrite_expr_except};
 pub(super) use binding::{find_unqualified_column, lookup_unqualified_column};
 pub(crate) use columns::emit_encoded_default;
 pub use columns::{emit_stored_column, emit_table_column};
@@ -115,7 +115,7 @@ pub(crate) use custom_types::{
 };
 pub(crate) use custom_types::{runs_custom_type_function, takes_input_of_type};
 pub use emission::{
-    emit_function_call, emit_literal, process_returning_clause, ReturningBufferCtx,
+    ReturningBufferCtx, emit_function_call, emit_literal, process_returning_clause,
 };
 pub(crate) use emission::{
     emit_returning_results, emit_returning_scan_back, restore_returning_row_image_in_cache,
@@ -124,7 +124,7 @@ pub(crate) use emission::{
 pub use metadata::ConditionMetadata;
 pub(crate) use translator::is_sqlite_cast_to;
 pub use translator::{
-    resolve_expr, translate_expr, translate_expr_no_constant_opt, NoConstantOptReason,
+    NoConstantOptReason, resolve_expr, translate_expr, translate_expr_no_constant_opt,
 };
 pub use utils::{
     as_binary_components, maybe_apply_affinity, sanitize_string, truth_test_rhs, unwrap_parens,
@@ -133,8 +133,7 @@ pub use utils::{
 pub use vectors::expr_vector_size;
 pub(crate) use walk::expression_can_fail_on_input;
 pub use walk::{
-    expr_contains_function_that_changes_within_statement,
+    WalkControl, expr_contains_function_that_changes_within_statement,
     expr_contains_nondeterministic_scalar_function, expr_references_any_subquery,
     expr_references_outer_query, expr_references_subquery_id, walk_expr, walk_expr_mut,
-    WalkControl,
 };

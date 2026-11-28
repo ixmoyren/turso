@@ -1,13 +1,13 @@
 use crate::common::{
-    compute_dbhash, compute_dbhash_with_options, do_flush, run_query, run_query_on_row, ExecRows,
-    TempDatabase, TempDatabaseBuilder,
+    ExecRows, TempDatabase, TempDatabaseBuilder, compute_dbhash, compute_dbhash_with_options,
+    do_flush, run_query, run_query_on_row,
 };
 use asserting::prelude::*;
-use rand::{rng, Rng};
+use rand::{Rng, rng};
 use std::sync::Arc;
 use turso_core::{
-    CompletionError, ConnectOpts, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, IOResult,
-    LimboError, OpenFlags, OpenOptions, PlatformIO, Row, SessionRole, IO,
+    CompletionError, ConnectOpts, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, IO,
+    IOResult, LimboError, OpenFlags, OpenOptions, PlatformIO, Row, SessionRole,
 };
 use turso_sqlite::SqliteDialect;
 
@@ -97,13 +97,17 @@ fn attach_encryption_matrix() -> anyhow::Result<()> {
                             KEY_A
                         ),
                     ] {
-                        assert!(connection
-                            .execute(format!("ATTACH '{uri}' AS aux"))
-                            .is_err());
-                        assert!(connection
-                            .attached_database_names()
-                            .iter()
-                            .all(|name| name != "aux"));
+                        assert!(
+                            connection
+                                .execute(format!("ATTACH '{uri}' AS aux"))
+                                .is_err()
+                        );
+                        assert!(
+                            connection
+                                .attached_database_names()
+                                .iter()
+                                .all(|name| name != "aux")
+                        );
                         if populate_main {
                             let rows: Vec<(String,)> =
                                 connection.exec_rows("SELECT value FROM main_data");
@@ -128,20 +132,27 @@ fn attach_encryption_matrix() -> anyhow::Result<()> {
                 } else {
                     vec![("attached".into(),)]
                 };
-                assert_eq!(rows, expected, "main_encrypted={main_encrypted}, populate_main={populate_main}, main_memory={main_memory}, mvcc={mvcc}, attached_cipher={attached_cipher:?}, existing={existing}, cached={cached}");
+                assert_eq!(
+                    rows, expected,
+                    "main_encrypted={main_encrypted}, populate_main={populate_main}, main_memory={main_memory}, mvcc={mvcc}, attached_cipher={attached_cipher:?}, existing={existing}, cached={cached}"
+                );
                 assert_eq!(
                     connection.get_pager().is_encryption_ctx_set(),
                     main_encrypted
                 );
                 connection.execute("DETACH aux")?;
                 if attached_cipher.is_some() {
-                    assert!(connection
-                        .execute(format!("ATTACH '{}' AS aux", attached_path.display()))
-                        .is_err());
-                    assert!(connection
-                        .attached_database_names()
-                        .iter()
-                        .all(|name| name != "aux"));
+                    assert!(
+                        connection
+                            .execute(format!("ATTACH '{}' AS aux", attached_path.display()))
+                            .is_err()
+                    );
+                    assert!(
+                        connection
+                            .attached_database_names()
+                            .iter()
+                            .all(|name| name != "aux")
+                    );
                 }
                 if populate_main {
                     let rows: Vec<(String,)> = connection.exec_rows("SELECT value FROM main_data");
@@ -359,16 +370,20 @@ fn authenticated_wal_import_preserves_target_encryption() -> anyhow::Result<()> 
         importer.close()?;
         drop((importer, target));
         let bytes = std::fs::read(&path)?;
-        assert!(!bytes
-            .windows(b"imported secret".len())
-            .any(|value| value == b"imported secret"));
+        assert!(
+            !bytes
+                .windows(b"imported secret".len())
+                .any(|value| value == b"imported secret")
+        );
         let io: Arc<dyn IO> = Arc::new(PlatformIO::new()?);
-        assert!(Database::open(
-            io.clone(),
-            path.to_str().unwrap(),
-            attach_matrix_options(Some(cipher), false, KEY_A)
-        )
-        .is_err());
+        assert!(
+            Database::open(
+                io.clone(),
+                path.to_str().unwrap(),
+                attach_matrix_options(Some(cipher), false, KEY_A)
+            )
+            .is_err()
+        );
         let reopened = Database::open(
             io,
             path.to_str().unwrap(),
@@ -761,10 +776,12 @@ fn test_per_page_encryption(tmp_db: TempDatabase) -> anyhow::Result<()> {
     }
     {
         // test connecting to encrypted db without using URI.
-        assert!(tmp_db
-            .db
-            .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
-            .is_err());
+        assert!(
+            tmp_db
+                .db
+                .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+                .is_err()
+        );
     }
 
     Ok(())
@@ -785,17 +802,19 @@ fn test_mvcc_rejects_late_encryption_pragmas(tmp_db: TempDatabase) -> anyhow::Re
     let conn = tmp_db.connect_limbo();
     run_query(&tmp_db, &conn, "PRAGMA journal_mode = 'mvcc';")?;
 
-    assert!(Database::open(
-        tmp_db.io.clone(),
-        tmp_db.path.to_str().unwrap(),
-        OpenOptions::new(Arc::new(SqliteDialect))
-            .db_opts(tmp_db.db_opts)
-            .encryption(EncryptionOpts {
-                cipher: CIPHER_A.to_string(),
-                hexkey: KEY_A.to_string(),
-            }),
-    )
-    .is_err());
+    assert!(
+        Database::open(
+            tmp_db.io.clone(),
+            tmp_db.path.to_str().unwrap(),
+            OpenOptions::new(Arc::new(SqliteDialect))
+                .db_opts(tmp_db.db_opts)
+                .encryption(EncryptionOpts {
+                    cipher: CIPHER_A.to_string(),
+                    hexkey: KEY_A.to_string(),
+                }),
+        )
+        .is_err()
+    );
 
     // Insert data before the (rejected) late encryption pragmas.
     run_query(
@@ -2036,9 +2055,10 @@ fn test_attach_encrypted_database_without_key_is_refused() -> anyhow::Result<()>
                 .with_mvcc(mvcc)
                 .build();
             let conn = main.connect_limbo();
-            assert!(conn
-                .execute(format!("ATTACH '{}' AS secret", path.display()))
-                .is_err());
+            assert!(
+                conn.execute(format!("ATTACH '{}' AS secret", path.display()))
+                    .is_err()
+            );
             let databases: Vec<(i64, String, String)> = conn.exec_rows("PRAGMA database_list");
             assert!(databases.iter().all(|(_, name, _)| name != "secret"));
             drop(keep_open);
@@ -2070,20 +2090,24 @@ fn test_cached_encrypted_database_validates_each_connection() -> anyhow::Result<
             )
         };
         assert!(open(None).is_err());
-        assert!(open(Some(EncryptionOpts {
-            cipher: CIPHER_B.to_string(),
-            hexkey: KEY_A.to_string(),
-        }))
-        .is_err());
+        assert!(
+            open(Some(EncryptionOpts {
+                cipher: CIPHER_B.to_string(),
+                hexkey: KEY_A.to_string(),
+            }))
+            .is_err()
+        );
 
         let cached = open(Some(EncryptionOpts {
             cipher: CIPHER_A.to_string(),
             hexkey: KEY_A.to_string(),
         }))?;
         assert!(Arc::ptr_eq(&cached, &tmp.db));
-        assert!(cached
-            .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
-            .is_err());
+        assert!(
+            cached
+                .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+                .is_err()
+        );
         let wrong = cached.connect(
             ConnectOpts::new(turso_core::SessionRole::Superuser)
                 .with_encryption_key(Some(EncryptionKey::from_hex_string(KEY_B)?)),
@@ -2201,12 +2225,13 @@ fn test_encrypted_database_open_in_progress_rejects_invalid_credentials() -> any
         drop(creator);
         assert!(drive(&mut turso_core::OpenDbAsyncState::new(), &base).is_err());
         if let Ok(db) = drive(&mut turso_core::OpenDbAsyncState::new(), &wrong) {
-            assert!(db
-                .connect(
+            assert!(
+                db.connect(
                     ConnectOpts::new(turso_core::SessionRole::Superuser)
                         .with_encryption_key(Some(EncryptionKey::from_hex_string(KEY_B)?)),
                 )
-                .is_err());
+                .is_err()
+            );
         }
         let db = drive(&mut turso_core::OpenDbAsyncState::new(), &encrypted)?;
         if let Some(owner) = owner {
@@ -2228,10 +2253,11 @@ fn test_new_encrypted_database_checks_keys_after_first_write() -> anyhow::Result
         .with_page_size(8192)
         .build();
     let writer = tmp.connect_limbo();
-    assert!(tmp
-        .db
-        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
-        .is_err());
+    assert!(
+        tmp.db
+            .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+            .is_err()
+    );
     assert_wrong_key_refusal(
         tmp.db.connect(
             ConnectOpts::new(turso_core::SessionRole::Superuser)
@@ -2246,10 +2272,11 @@ fn test_new_encrypted_database_checks_keys_after_first_write() -> anyhow::Result
     let bytes = std::fs::read(&tmp.path)?;
     assert_eq!(&bytes[..5], b"Turso");
     assert_eq!(u16::from_be_bytes([bytes[16], bytes[17]]), 8192);
-    assert!(tmp
-        .db
-        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
-        .is_err());
+    assert!(
+        tmp.db
+            .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+            .is_err()
+    );
     assert_wrong_key_refusal(
         tmp.db.connect(
             ConnectOpts::new(turso_core::SessionRole::Superuser)
@@ -2342,12 +2369,13 @@ fn test_failed_initial_write_keeps_encryption_identity() -> anyhow::Result<()> {
         let page_size = conn.get_page_size().get();
         assert!(conn.execute("PRAGMA page_size = 8192").is_err());
         assert_eq!(conn.get_page_size().get(), page_size);
-        assert!(db
-            .connect(
+        assert!(
+            db.connect(
                 ConnectOpts::new(turso_core::SessionRole::Superuser)
                     .with_encryption_key(Some(EncryptionKey::from_hex_string(KEY_B)?)),
             )
-            .is_err());
+            .is_err()
+        );
     }
     Ok(())
 }
@@ -2419,9 +2447,10 @@ fn test_wrong_key_is_rejected_after_dropping_initial_writer() -> anyhow::Result<
     };
     drop(first);
     pending.wait(&*io)?;
-    assert!(db
-        .connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
-        .is_err());
+    assert!(
+        db.connect(ConnectOpts::new(turso_core::SessionRole::Superuser))
+            .is_err()
+    );
     assert_wrong_key_refusal(
         db.connect(
             ConnectOpts::new(turso_core::SessionRole::Superuser)
@@ -2448,8 +2477,8 @@ fn test_wrong_key_connection_releases_its_read_lock() -> anyhow::Result<()> {
 }
 
 #[test]
-fn test_wrong_key_connection_releases_its_read_lock_when_page_one_is_in_the_main_file(
-) -> anyhow::Result<()> {
+fn test_wrong_key_connection_releases_its_read_lock_when_page_one_is_in_the_main_file()
+-> anyhow::Result<()> {
     let database = ReadLockDatabase::new("wrong-key-connection-main-file")?;
     database.assert_truncate_checkpoint_succeeds("before any refusal");
     let refused = database.db.connect(
@@ -2524,9 +2553,10 @@ fn test_missing_key_refusals_leave_no_read_lock() -> anyhow::Result<()> {
         ),
     )?;
     let main = main.connect(ConnectOpts::new(turso_core::SessionRole::Superuser))?;
-    assert!(main
-        .execute(format!("ATTACH '{}' AS aux", database.path))
-        .is_err());
+    assert!(
+        main.execute(format!("ATTACH '{}' AS aux", database.path))
+            .is_err()
+    );
     database.assert_truncate_checkpoint_succeeds("after missing-key refusals");
     Ok(())
 }
@@ -2764,12 +2794,13 @@ fn encrypted_reload_accepts_an_unwritten_database() -> anyhow::Result<()> {
         let owner = tmp.connect_limbo();
         assert_eq!(std::fs::metadata(&tmp.path)?.len(), 0);
         assert!(tmp.db.reload_wal_after_external_restore().is_err());
-        assert!(tmp
-            .db
-            .reload_wal_after_external_restore_with_encryption_key(Some(
-                EncryptionKey::from_hex_string(KEY_B)?,
-            ))
-            .is_err());
+        assert!(
+            tmp.db
+                .reload_wal_after_external_restore_with_encryption_key(Some(
+                    EncryptionKey::from_hex_string(KEY_B)?,
+                ))
+                .is_err()
+        );
         std::fs::write(&tmp.path, [0; 16])?;
         assert!(owner.reload_wal_after_external_restore().is_err());
         assert_eq!(std::fs::read(&tmp.path)?, [0; 16]);
@@ -3001,12 +3032,13 @@ fn encrypted_restore_requires_the_current_key_and_preserves_page_layout() -> any
             .map(|path| (path.clone(), std::fs::read(path).ok()))
             .collect();
             assert!(tmp.db.reload_wal_after_external_restore().is_err());
-            assert!(tmp
-                .db
-                .reload_wal_after_external_restore_with_encryption_key(Some(
-                    EncryptionKey::from_hex_string(KEY_B)?,
-                ))
-                .is_err());
+            assert!(
+                tmp.db
+                    .reload_wal_after_external_restore_with_encryption_key(Some(
+                        EncryptionKey::from_hex_string(KEY_B)?,
+                    ))
+                    .is_err()
+            );
             let original = std::fs::read(&tmp.path)?;
             for change_page_size in [false, true] {
                 let mut replaced = original.clone();
@@ -3196,9 +3228,11 @@ fn regression_async_connect_state_cannot_change_database() -> anyhow::Result<()>
         }
     };
     assert!(Arc::ptr_eq(&connected.get_pager().db_file, &a.db_file));
-    assert!(!connected
-        .current_schema()
-        .has_table(turso_core::NamespaceId::ROOT, "secrets"));
+    assert!(
+        !connected
+            .current_schema()
+            .has_table(turso_core::NamespaceId::ROOT, "secrets")
+    );
     let rows: Vec<(String,)> = owner_b.exec_rows("SELECT value FROM secrets");
     assert_eq!(rows, [("protected value".into(),)]);
     Ok(())
@@ -3206,8 +3240,8 @@ fn regression_async_connect_state_cannot_change_database() -> anyhow::Result<()>
 
 #[test]
 fn regression_public_header_mutation_preserves_encrypted_layout() -> anyhow::Result<()> {
-    use turso_core::storage::sqlite3_ondisk::PageSize;
     use turso_core::IOExt;
+    use turso_core::storage::sqlite3_ondisk::PageSize;
     let tmp = TempDatabaseBuilder::new()
         .with_encryption(CIPHER_A, KEY_A)
         .build();

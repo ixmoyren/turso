@@ -2,18 +2,18 @@ use crate::common::TempDatabase;
 use std::sync::Arc;
 use std::task::Waker;
 use tempfile::TempDir;
-use turso_core::security::roles::SessionRole;
-use turso_core::vdbe::{ProgramExecutionState, StepResult};
 use turso_core::ConnectOpts;
 use turso_core::ConstraintKind;
 use turso_core::Database;
 use turso_core::DatabaseOpts;
+use turso_core::IO;
 use turso_core::LimboError;
 use turso_core::MemoryIO;
 use turso_core::OpenFlags;
 use turso_core::StatementStatusCounter;
 use turso_core::Value;
-use turso_core::IO;
+use turso_core::security::roles::SessionRole;
+use turso_core::vdbe::{ProgramExecutionState, StepResult};
 use turso_sqlite::SqliteDialect;
 
 #[test]
@@ -552,15 +552,17 @@ fn stmt_status_run_counts_each_run() {
     assert_eq!(stmt.stmt_status(StatementStatusCounter::Run), 0);
 
     // A run is counted on its first step, not when it finishes.
-    assert!(stmt
-        .run_one_step_blocking(|| Ok(()), || Ok(()))
-        .unwrap()
-        .is_some());
+    assert!(
+        stmt.run_one_step_blocking(|| Ok(()), || Ok(()))
+            .unwrap()
+            .is_some()
+    );
     assert_eq!(stmt.stmt_status(StatementStatusCounter::Run), 1);
-    assert!(stmt
-        .run_one_step_blocking(|| Ok(()), || Ok(()))
-        .unwrap()
-        .is_none());
+    assert!(
+        stmt.run_one_step_blocking(|| Ok(()), || Ok(()))
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(stmt.stmt_status(StatementStatusCounter::Run), 1);
 
     stmt.reset().unwrap();

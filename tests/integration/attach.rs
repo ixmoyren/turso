@@ -1,9 +1,9 @@
-use crate::common::{do_flush, limbo_exec_rows, sqlite_exec_rows, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, do_flush, limbo_exec_rows, sqlite_exec_rows};
 use crate::unreliable_io::UnreliableIo;
 use anyhow::Context;
 use asserting::prelude::*;
-use rusqlite::params;
 use rusqlite::Connection as RusqliteConnection;
+use rusqlite::params;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;

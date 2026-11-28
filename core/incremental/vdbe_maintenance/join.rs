@@ -1,11 +1,11 @@
-use super::binding::{make_joined_table, remap_bound_expr, BindingRemap};
+use super::MaintenanceInput;
+use super::binding::{BindingRemap, make_joined_table, remap_bound_expr};
 use super::output::{DeltaSource, EmittedNodeOutput, NodeOutput, NodeOutputContract};
 use super::plan::OperatorStateDef;
 use super::stream::{
-    emit_ephemeral_delta_row, open_ephemeral_delta, scratch_table, ArrangementHandle,
-    ArrangementIdentityColumn, DeltaIdentity,
+    ArrangementHandle, ArrangementIdentityColumn, DeltaIdentity, emit_ephemeral_delta_row,
+    open_ephemeral_delta, scratch_table,
 };
-use super::MaintenanceInput;
 use crate::ast;
 use crate::incremental::dag;
 use crate::namespace::NamespaceId;
@@ -14,11 +14,11 @@ use crate::security::roles::RoleId;
 use crate::sync::Arc;
 use crate::translate::collate::CollationSeq;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{translate_condition_expr, ConditionMetadata};
+use crate::translate::expr::{ConditionMetadata, translate_condition_expr};
 use crate::translate::plan::TableReferences;
 use crate::turso_assert;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
-use crate::vdbe::insn::{to_u32, CmpInsFlags, InsertFlags, Insn, RegisterOrLiteral};
+use crate::vdbe::insn::{CmpInsFlags, InsertFlags, Insn, RegisterOrLiteral, to_u32};
 use crate::{Connection, LimboError, Result};
 
 const JOIN_ARITY: usize = 2;
@@ -749,7 +749,7 @@ pub(super) fn emit_semi_or_anti_join(
         dag::JoinKind::Inner => {
             return Err(LimboError::InternalError(
                 "an inner join has no per-row match state".to_string(),
-            ))
+            ));
         }
     };
     let rows = &contract.inputs[0];

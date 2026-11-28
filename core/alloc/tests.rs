@@ -3,8 +3,8 @@ use crate::DatabaseAllocators;
 use std::{
     ptr::NonNull,
     sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc as StdArc,
+        atomic::{AtomicUsize, Ordering},
     },
 };
 

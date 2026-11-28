@@ -66,12 +66,12 @@ impl Drop for WalSession {
 mod tests {
     use super::*;
     use std::sync::{
-        atomic::{AtomicBool, Ordering},
         Arc,
+        atomic::{AtomicBool, Ordering},
     };
     use turso_core::{
-        Clock, Completion, ConnectOpts, Database, DatabaseOpts, File, MemoryIO, OpenFlags,
-        Result as CoreResult, SessionRole, IO,
+        Clock, Completion, ConnectOpts, Database, DatabaseOpts, File, IO, MemoryIO, OpenFlags,
+        Result as CoreResult, SessionRole,
     };
     use turso_sqlite::SqliteDialect;
 

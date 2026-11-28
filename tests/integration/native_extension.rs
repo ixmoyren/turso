@@ -1,5 +1,5 @@
 use std::cell::Cell;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use turso_core::alloc::TryClone;
 use turso_core::dialect::{Dialect, ScalarFuncContext};
@@ -98,9 +98,10 @@ fn native_scalar_returning_i64_can_be_called_in_a_strict_check_constraint() {
         .unwrap();
     conn.execute("INSERT INTO typed VALUES (9)").unwrap();
     assert!(conn.execute("INSERT INTO typed VALUES (8)").is_err());
-    assert!(conn
-        .execute("CREATE TABLE untyped (x INTEGER CHECK (x = untyped_nine(NULL))) STRICT")
-        .is_err());
+    assert!(
+        conn.execute("CREATE TABLE untyped (x INTEGER CHECK (x = untyped_nine(NULL))) STRICT")
+            .is_err()
+    );
 }
 
 #[test]
@@ -335,14 +336,15 @@ impl ScalarCall for ConnectionContextCall {
         if let Some(io) = self.gate.wait() {
             return Ok(IOResult::IO(io));
         }
-        turso_core::return_if_io!(self
-            .statement
-            .as_mut()
-            .unwrap()
-            .run_with_row_callback_nonblock(|row| {
-                self.total += integer(row.get_value(0));
-                Ok(())
-            }));
+        turso_core::return_if_io!(
+            self.statement
+                .as_mut()
+                .unwrap()
+                .run_with_row_callback_nonblock(|row| {
+                    self.total += integer(row.get_value(0));
+                    Ok(())
+                })
+        );
         Ok(IOResult::Done(Value::from_i64(self.total)))
     }
 }
@@ -528,12 +530,14 @@ fn native_scalar_helper_queries_release_nested_trigger_state_on_cancellation() {
                     .connect(ConnectOpts::new(SessionRole::Superuser))
                     .unwrap();
                 for table in ["parent", "child"] {
-                    assert!(other
-                        .prepare(format!("SELECT id FROM {table}"))
-                        .unwrap()
-                        .run_collect_rows()
-                        .unwrap()
-                        .is_empty());
+                    assert!(
+                        other
+                            .prepare(format!("SELECT id FROM {table}"))
+                            .unwrap()
+                            .run_collect_rows()
+                            .unwrap()
+                            .is_empty()
+                    );
                 }
                 let mut expected = vec![vec![Value::from_i64(501)], vec![Value::from_i64(502)]];
                 if tx_survived {
@@ -1091,18 +1095,20 @@ fn abort_releases_nested_trigger_calls_and_restores_trigger_state() {
         assert_eq!(dropped.load(Ordering::SeqCst), 1);
         assert!(conn.executing_triggers.read().is_empty());
         assert_eq!(conn.last_insert_rowid(), 7);
-        assert!(conn
-            .prepare("SELECT id FROM parent")
-            .unwrap()
-            .run_collect_rows()
-            .unwrap()
-            .is_empty());
-        assert!(conn
-            .prepare("SELECT id FROM child")
-            .unwrap()
-            .run_collect_rows()
-            .unwrap()
-            .is_empty());
+        assert!(
+            conn.prepare("SELECT id FROM parent")
+                .unwrap()
+                .run_collect_rows()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            conn.prepare("SELECT id FROM child")
+                .unwrap()
+                .run_collect_rows()
+                .unwrap()
+                .is_empty()
+        );
         assert_eq!(
             conn.prepare("SELECT id FROM audit ORDER BY id")
                 .unwrap()
@@ -1160,11 +1166,12 @@ fn aggregates_resume_steps_and_finalization_for_each_group() {
         vec![vec![Value::from_i64(-99)]]
     );
     assert_eq!(created.load(Ordering::SeqCst), 5);
-    assert!(conn
-        .prepare("SELECT weighted(3, 7) OVER ()")
-        .unwrap_err()
-        .to_string()
-        .contains("cannot be used as a window function"));
+    assert!(
+        conn.prepare("SELECT weighted(3, 7) OVER ()")
+            .unwrap_err()
+            .to_string()
+            .contains("cannot be used as a window function")
+    );
 }
 
 #[test]
@@ -2371,14 +2378,15 @@ impl ScalarCall for NestedSumCall {
         if let Some(io) = self.gate.wait() {
             return Ok(IOResult::IO(io));
         }
-        turso_core::return_if_io!(self
-            .statement
-            .as_mut()
-            .unwrap()
-            .run_with_row_callback_nonblock(|row| {
-                self.total += integer(row.get_value(0));
-                Ok(())
-            }));
+        turso_core::return_if_io!(
+            self.statement
+                .as_mut()
+                .unwrap()
+                .run_with_row_callback_nonblock(|row| {
+                    self.total += integer(row.get_value(0));
+                    Ok(())
+                })
+        );
         let offset = integer(args[0].get_value());
         if offset < 0 {
             return Err(LimboError::InvalidArgument("negative offset".into()).into());

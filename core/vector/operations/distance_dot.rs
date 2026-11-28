@@ -1,6 +1,6 @@
 use crate::{
-    vector::vector_types::{Vector, VectorSparse, VectorType},
     LimboError, Result,
+    vector::vector_types::{Vector, VectorSparse, VectorType},
 };
 #[cfg(all(
     feature = "simd",

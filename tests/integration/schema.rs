@@ -1,4 +1,8 @@
 use rustc_hash::FxHashMap as HashMap;
+use turso_core::CollationSeq;
+use turso_core::LimboError;
+use turso_core::Result;
+use turso_core::SymbolTable;
 use turso_core::alloc::vec;
 use turso_core::alloc::*;
 use turso_core::ast::Cmd;
@@ -9,10 +13,6 @@ use turso_core::dialect::Dialect;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::*;
 use turso_core::sync::Arc;
-use turso_core::CollationSeq;
-use turso_core::LimboError;
-use turso_core::Result;
-use turso_core::SymbolTable;
 use turso_sqlite::SqliteDialect;
 
 #[test]
@@ -20,9 +20,11 @@ fn a_new_schema_has_only_the_root_namespace_with_the_schema_table() {
     let schema = <dyn Dialect>::new_schema(&SqliteDialect, true).unwrap();
     let ids: std::vec::Vec<NamespaceId> = schema.namespace_ids().collect();
     assert_eq!(ids, vec![NamespaceId::ROOT]);
-    assert!(schema
-        .get_table(NamespaceId::ROOT, SCHEMA_TABLE_NAME)
-        .is_some());
+    assert!(
+        schema
+            .get_table(NamespaceId::ROOT, SCHEMA_TABLE_NAME)
+            .is_some()
+    );
 }
 
 #[test]
@@ -152,10 +154,12 @@ fn test_schema_row_vtab_with_nonzero_root_page_is_corrupt() {
         &|_| None,
         &SqliteDialect,
     );
-    assert!(result
-        .unwrap_err()
-        .to_string()
-        .contains("root_page must be 0 for virtual table v1"));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("root_page must be 0 for virtual table v1")
+    );
 }
 
 #[test]
@@ -377,10 +381,12 @@ fn a_foreign_key_finds_its_parent_in_the_parent_namespace() {
     assert_eq!(children[0].child_table.name, "c");
     assert!(schema.any_resolved_fks_referencing(NamespaceId::ROOT, "p"));
 
-    assert!(schema
-        .resolved_fks_referencing(other, "p")
-        .unwrap()
-        .is_empty());
+    assert!(
+        schema
+            .resolved_fks_referencing(other, "p")
+            .unwrap()
+            .is_empty()
+    );
     assert!(!schema.any_resolved_fks_referencing(other, "p"));
 
     let parents = schema.resolved_fks_for_child(other, "c", None).unwrap();
@@ -416,9 +422,11 @@ fn schema_wide_scans_see_every_namespace() {
 
     assert!(schema.all_tables().any(|table| table.get_name() == "t"));
     assert!(schema.all_indexes().any(|index| index.name == "i"));
-    assert!(schema
-        .all_tables_mut()
-        .any(|(namespace, name, _)| namespace == other && name == "t"));
+    assert!(
+        schema
+            .all_tables_mut()
+            .any(|(namespace, name, _)| namespace == other && name == "t")
+    );
 
     assert!(!schema.has_materialized_views());
     schema.add_materialized_view_dependency(other, "t", "v");
@@ -519,8 +527,8 @@ pub fn test_column_is_rowid_alias_single_integer_separate_primary_key_definition
 }
 
 #[test]
-pub fn test_column_is_rowid_alias_single_integer_separate_primary_key_definition_without_rowid(
-) -> Result<()> {
+pub fn test_column_is_rowid_alias_single_integer_separate_primary_key_definition_without_rowid()
+-> Result<()> {
     let sql = r#"CREATE TABLE t1 (a INTEGER, b TEXT, PRIMARY KEY(a)) WITHOUT ROWID;"#;
     let table = turso_core::schema::BTreeTable::from_stored_sql(&SqliteDialect, sql, 0, false)?;
     let column = table.get_column("a").unwrap().1;
@@ -1336,11 +1344,23 @@ fn named_primary_and_foreign_keys_survive_sql_reconstruction() {
         "CREATE TABLE child (id INTEGER CONSTRAINT \"Custom PK\" PRIMARY KEY, pid INTEGER CONSTRAINT \"Custom FK\" REFERENCES parent(id))",
         "CREATE TABLE child (id TEXT, pid INTEGER, CONSTRAINT \"Custom PK\" PRIMARY KEY (id, pid), CONSTRAINT \"Custom FK\" FOREIGN KEY (pid) REFERENCES parent(id))",
     ] {
-        let table = turso_core::schema::BTreeTable::from_stored_sql(&SqliteDialect, original_sql, 1, false).unwrap();
+        let table =
+            turso_core::schema::BTreeTable::from_stored_sql(&SqliteDialect, original_sql, 1, false)
+                .unwrap();
         let sql = table.to_sql();
-        let restored = turso_core::schema::BTreeTable::from_stored_sql(&SqliteDialect, &sql, 1, false).unwrap();
-        assert_eq!(restored.primary_key_constraint_name.as_deref(), Some("Custom PK"), "{sql}");
-        assert_eq!(restored.foreign_keys[0].constraint_name.as_deref(), Some("Custom FK"), "{sql}");
+        let restored =
+            turso_core::schema::BTreeTable::from_stored_sql(&SqliteDialect, &sql, 1, false)
+                .unwrap();
+        assert_eq!(
+            restored.primary_key_constraint_name.as_deref(),
+            Some("Custom PK"),
+            "{sql}"
+        );
+        assert_eq!(
+            restored.foreign_keys[0].constraint_name.as_deref(),
+            Some("Custom FK"),
+            "{sql}"
+        );
     }
 }
 
