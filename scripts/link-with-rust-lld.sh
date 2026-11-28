@@ -23,13 +23,20 @@
 # crates link with GNU ld. Cargo sets CARGO_PKG_NAME for rustc, and rustc
 # gives its environment to the linker.
 #
+# rustc uses the gnu-lld-cc linker flavor on this target, so it passes
+# -fuse-ld=lld to the linker. Pass -fuse-ld=bfd after it, because the last
+# -fuse-ld flag wins and forces the GNU ld that resolves the symbols.
+# Also pass --unresolved-symbols=ignore-all after the --warn-unresolved-symbols
+# from .cargo/config.toml, because --warn-unresolved-symbols prints the
+# expected Node-API symbols as undefined references.
+#
 # -z nostart-stop-gc: with Rust 1.88, LLD removes the sections that only the
 # __start_ and __stop_ symbols refer to, and the link fails with undefined
 # symbols. linkme (a dependency of antithesis_sdk) uses these symbols. GNU ld
 # keeps these sections, and this option makes LLD keep them too.
 
 case "$CARGO_PKG_NAME" in
-  turso_node | turso_sync_js) exec cc "$@" ;;
+  turso_node | turso_sync_js) exec cc "$@" -fuse-ld=bfd -Wl,--unresolved-symbols=ignore-all ;;
 esac
 
 if [ -z "$NIX_CC" ] && lld=$(command -v rust-lld) && [ -x "${lld%/*}/gcc-ld/ld.lld" ]; then
