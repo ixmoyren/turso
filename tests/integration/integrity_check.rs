@@ -186,9 +186,13 @@ fn check_strict_column(schema: &str, ty: &str, value: &str, generated: bool, exp
         let rows = stmt
             .query_map([], |row| row.get::<_, String>(0))
             .unwrap()
-            .collect::<rusqlite::Result<Vec<_>>>()
-            .unwrap();
-        assert_eq!(rows.join("\n"), expected, "SQLite {pragma}: {ty}, {value}");
+            .collect::<rusqlite::Result<Vec<_>>>();
+        match rows {
+            Ok(rows) => assert_eq!(rows.join("\n"), expected, "SQLite {pragma}: {ty}, {value}"),
+            // SQLite 3.54 stops with the type error instead of reporting it.
+            Err(err) if expected != "ok" && err.to_string().contains("cannot store") => {}
+            Err(err) => panic!("SQLite {pragma}: {ty}, {value}: {err}"),
+        }
     }
 }
 

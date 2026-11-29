@@ -505,11 +505,14 @@ fn stored_views_past_the_limits_are_unavailable() {
         write_database_with_sqlite(
             &path,
             &format!(
-                "CREATE TABLE t(x); CREATE VIEW v AS {nested}; \
+                "CREATE TABLE t(x); CREATE VIEW v AS SELECT * FROM t; \
                  CREATE VIEW w AS {compound_at_the_limit}; \
                  CREATE VIEW x AS {compound_over_the_limit};"
             ),
         );
+        // SQLite 3.54 refuses to parse a query nested this deeply. Store the
+        // view SQL through writable_schema so that Turso still reads it.
+        replace_schema_sql_with_sqlite(&path, "v", &format!("CREATE VIEW v AS {nested}"));
 
         let db = crate::common::TempDatabase::new_with_existent(&path);
         let conn = db.connect_limbo();
@@ -554,10 +557,15 @@ fn stored_trigger_past_the_nesting_limit_stops_the_open() {
         let nested = (NESTED_QUERIES[0].build)(MAX_QUERY_DEPTH + 100);
         write_database_with_sqlite(
             &path,
-            &format!(
-                "CREATE TABLE t(x); CREATE TABLE u(x); \
-                 CREATE TRIGGER tr AFTER INSERT ON u BEGIN INSERT INTO t {nested}; END;"
-            ),
+            "CREATE TABLE t(x); CREATE TABLE u(x); \
+             CREATE TRIGGER tr AFTER INSERT ON u BEGIN INSERT INTO t VALUES (1); END;",
+        );
+        // SQLite 3.54 refuses to parse a query nested this deeply. Store the
+        // trigger SQL through writable_schema so that the open still sees it.
+        replace_schema_sql_with_sqlite(
+            &path,
+            "tr",
+            &format!("CREATE TRIGGER tr AFTER INSERT ON u BEGIN INSERT INTO t {nested}; END;"),
         );
 
         let io: Arc<dyn IO> = Arc::new(turso_core::PlatformIO::new().unwrap());
@@ -582,6 +590,21 @@ fn write_database_with_sqlite(path: &std::path::Path, sql: &str) {
     let sqlite = rusqlite::Connection::open(path).unwrap();
     sqlite.pragma_update(None, "journal_mode", "wal").unwrap();
     sqlite.execute_batch(sql).unwrap();
+}
+
+/// Replaces the SQL of a schema object without making SQLite parse it.
+fn replace_schema_sql_with_sqlite(path: &std::path::Path, name: &str, sql: &str) {
+    let sqlite = rusqlite::Connection::open(path).unwrap();
+    sqlite.pragma_update(None, "writable_schema", "on").unwrap();
+    sqlite
+        .execute(
+            "UPDATE sqlite_schema SET sql = ?1 WHERE name = ?2",
+            rusqlite::params![sql, name],
+        )
+        .unwrap();
+    sqlite
+        .pragma_update(None, "writable_schema", "off")
+        .unwrap();
 }
 
 /// Runs `f` on a thread with [WORKER_STACK] bytes of stack.
