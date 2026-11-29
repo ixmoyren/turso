@@ -6,6 +6,9 @@ description = "SQL test runner for the PostgreSQL frontend of Turso"
 license = "MIT"
 repository = "https://github.com/tursodatabase/turso"
 
+[lints]
+workspace = true
+
 [lib]
 path = "src/lib.rs"
 
