@@ -67,6 +67,7 @@ use uncased::UncasedStr;
 
 mod directory;
 mod format;
+mod jieba;
 mod rows;
 
 use directory::{BuildDirectory, FileBytes, SnapshotDirectory};
@@ -704,6 +705,7 @@ const SUPPORTED_TOKENIZERS: &[&str] = &[
     "simple",     // Basic whitespace/punctuation split
     "whitespace", // Split on whitespace only
     "ngram",      // N-gram tokenizer (2-3 chars by default)
+    "jieba",      // Chinese word segmentation with jieba-rs
 ];
 
 #[derive(Clone)]
@@ -1614,6 +1616,7 @@ impl FtsCursor {
             // Full n-grams for substring matching (not prefix-only). The window
             // comes from the WITH clause `min_gram`/`max_gram` keys and was
             // validated at CREATE INDEX time, so construction cannot fail here.
+            manager.register("jieba", jieba::analyzer());
             let (min_gram, max_gram) = self.ngram_window;
             if let Ok(ngram) = NgramTokenizer::new(min_gram, max_gram, false) {
                 // Lowercase the n-grams so matching is case-insensitive, like the
@@ -1623,7 +1626,6 @@ impl FtsCursor {
                     .build();
                 manager.register("ngram", analyzer);
             }
-        }
         }
     }
 

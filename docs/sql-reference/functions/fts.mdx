@@ -51,6 +51,9 @@ CREATE INDEX idx_tags ON tags USING fts (tag) WITH (tokenizer = 'raw');
 | `simple` | Splits on whitespace and punctuation without lowercasing | Simple text without case-insensitive needs |
 | `whitespace` | Splits on whitespace only | Whitespace-delimited tokens |
 | `ngram` | Generates 2-3 character n-grams from the text | Autocomplete, substring matching |
+| `jieba` | Chinese word segmentation with jieba-rs | Chinese text |
+
+Use `jieba` for Chinese text. It splits text into Chinese words and also emits the words inside a longer word, so a query for `长江` matches a document that contains `长江大桥`.
 
 `ru_stem` uses the `simple` tokenizer, which splits on whitespace and punctuation, then lowercases tokens, folds `ё` to `е`, and applies Tantivy's Russian Snowball stemmer. It does not apply the 40-byte `RemoveLongFilter` used by `en_stem`: Cyrillic letters use two UTF-8 bytes, so that filter would discard long Russian words. Tantivy drops tokens longer than 65,530 bytes, and FTS rejects query strings longer than 16 KiB. Stemming is not lemmatization.
 
@@ -362,7 +365,7 @@ DELETE FROM articles WHERE id = 5;
 | Phrase search | `"exact phrase"` | `"exact phrase"` |
 | Prefix search | `word*` | `word*` |
 | Column filter | `col:term` | `col:term` |
-| Tokenizers | unicode61, ascii, porter | default, en_stem, ru_stem, raw, simple, whitespace, ngram |
+| Tokenizers | unicode61, ascii, porter | default, en_stem, ru_stem, raw, simple, whitespace, ngram, jieba |
 | Segment management | Automatic | Manual via `OPTIMIZE INDEX` |
 | Transaction visibility | Immediate | After COMMIT |
 
