@@ -1521,6 +1521,42 @@ fn test_fts_en_stem_tokenizer_matches_other_forms_of_a_word(tmp_db: TempDatabase
     }
 }
 
+/// Test FTS with the jieba Chinese tokenizer.
+#[cfg(all(feature = "fts", not(target_family = "wasm")))]
+#[turso_macros::test]
+fn test_fts_jieba_tokenizer(tmp_db: TempDatabase) {
+    let conn = tmp_db.connect_limbo();
+
+    conn.execute("CREATE TABLE docs(id INTEGER PRIMARY KEY, body TEXT)")
+        .unwrap();
+    conn.execute(
+        "INSERT INTO docs VALUES
+            (1, '南京市长江大桥'),
+            (2, '我爱北京天安门'),
+            (3, 'Turso 数据库')",
+    )
+    .unwrap();
+    conn.execute("CREATE INDEX docs_jieba ON docs USING fts (body) WITH (tokenizer = 'jieba')")
+        .unwrap();
+
+    for (query, expected_id) in [
+        ("南京市", 1),
+        ("长江", 1),
+        ("天安门", 2),
+        ("turso", 3),
+        ("数据库", 3),
+    ] {
+        let rows = limbo_exec_rows(
+            &conn,
+            &format!("SELECT id FROM docs WHERE fts_match(body, '{query}')"),
+        );
+        assert_that!(rows)
+            .column(0)
+            .single_element()
+            .is_equal_to(Cell::from(expected_id));
+    }
+}
+
 /// A one-character typo in a WITH clause key must be an error, not a
 /// silently different index (issue #8169).
 #[cfg(all(feature = "fts", not(target_family = "wasm")))]

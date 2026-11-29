@@ -67,6 +67,11 @@ This project depends on tantivy-common, distributed by the Tantivy project autho
 * License: licenses/core/tantivy-common-mit-license.md (MIT License)
 * Homepage: https://github.com/quickwit-oss/tantivy
 
+This project depends on jieba-rs, distributed by the jieba-rs authors:
+
+* License: licenses/core/jieba-rs-mit-license.md (MIT License)
+* Homepage: https://github.com/messense/jieba-rs
+
 This project depends on windows-sys, distributed by the Microsoft:
 
 * License: licenses/core/windows-apache.license.md (Apache License v2.0)

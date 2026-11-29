@@ -919,6 +919,9 @@ CREATE INDEX idx_products ON products USING fts (name) WITH (tokenizer = 'ngram'
 
 -- Use raw tokenizer for exact-match fields
 CREATE INDEX idx_tags ON articles USING fts (tag) WITH (tokenizer = 'raw');
+
+-- Use jieba tokenizer for Chinese word segmentation
+CREATE INDEX idx_posts_cn ON posts USING fts (body) WITH (tokenizer = 'jieba');
 ```
 
 **Available tokenizers:**
@@ -930,6 +933,7 @@ CREATE INDEX idx_tags ON articles USING fts (tag) WITH (tokenizer = 'raw');
 | `simple` | Basic whitespace/punctuation split | Simple text without lowercase |
 | `whitespace` | Split on whitespace only | Space-separated tokens |
 | `ngram` | 2-3 character n-grams | Autocomplete, substring matching |
+| `jieba` | Chinese word segmentation with jieba-rs | Chinese text |
 
 ### JSON Fields
 

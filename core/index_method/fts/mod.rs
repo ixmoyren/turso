@@ -67,6 +67,7 @@ use uncased::UncasedStr;
 
 mod directory;
 mod format;
+mod jieba;
 mod rows;
 
 use directory::{BuildDirectory, FileBytes, SnapshotDirectory};
@@ -682,6 +683,7 @@ pub const SUPPORTED_TOKENIZERS: &[&str] = &[
     "simple",     // Basic whitespace/punctuation split
     "whitespace", // Split on whitespace only
     "ngram",      // N-gram tokenizer (2-3 chars by default)
+    "jieba",      // Chinese word segmentation with jieba-rs
 ];
 
 /// Supported keys in the WITH clause of an FTS index
@@ -1465,6 +1467,7 @@ impl FtsCursor {
             manager.register("raw", RawTokenizer::default());
             manager.register("simple", SimpleTokenizer::default());
             manager.register("whitespace", WhitespaceTokenizer::default());
+            manager.register("jieba", jieba::analyzer());
             // Full n-grams for substring matching (not prefix-only). The
             // window comes from the WITH clause `min_gram`/`max_gram` keys and
             // was validated at CREATE INDEX time, so construction cannot fail.

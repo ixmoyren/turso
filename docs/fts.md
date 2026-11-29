@@ -100,6 +100,9 @@ CREATE INDEX idx_tags ON articles USING fts (tag) WITH (tokenizer = 'raw');
 
 -- Use ngram tokenizer for autocomplete/substring matching
 CREATE INDEX idx_products ON products USING fts (name) WITH (tokenizer = 'ngram');
+
+-- Use jieba tokenizer for Chinese word segmentation
+CREATE INDEX idx_posts_cn ON posts USING fts (body) WITH (tokenizer = 'jieba');
 ```
 
 #### Available Tokenizers
@@ -112,6 +115,7 @@ CREATE INDEX idx_products ON products USING fts (name) WITH (tokenizer = 'ngram'
 | `simple` | Basic whitespace/punctuation split | Simple text without lowercase |
 | `whitespace` | Split on whitespace only | Space-separated tokens |
 | `ngram` | 2-3 character n-grams | Autocomplete, substring matching |
+| `jieba` | Chinese word segmentation with jieba-rs | Chinese text |
 
 ### Field Weights
 
@@ -472,5 +476,5 @@ The FTS implementation has some known limitations that may be addressed in futur
 | Phrase search | `"exact phrase"` | `"exact phrase"` ✓ |
 | Prefix search | `word*` | `word*` ✓ |
 | Column filter | `col:term` | `col:term` ✓ |
-| Tokenizers | unicode61, ascii, porter | default, en_stem, raw, simple, whitespace, ngram ✓ |
+| Tokenizers | unicode61, ascii, porter | default, en_stem, raw, simple, whitespace, ngram, jieba ✓ |
 | External content | contentless tables | Not supported |
