@@ -104,8 +104,8 @@ turso_ext = { workspace = true, features = ["core_only"] }
 cfg_block = "0.2.0"
 allocator-api2 = { workspace = true }
 hex = { workspace = true }
-icu_collator = "2.2.0"
-icu_locale = "2.2.0"
+icu_collator = "2.4.0"
+icu_locale = "2.4.0"
 thiserror = { workspace = true }
 regex = { workspace = true }
 chrono = { workspace = true, default-features = false, features = ["clock"] }
@@ -116,33 +116,33 @@ turso_ast = { workspace = true }
 miette = { workspace = true }
 strum = { workspace = true }
 parking_lot = { workspace = true, features = ["arc_lock"] }
-crossbeam-epoch = "0.9.18"
-crossbeam-utils = "0.8.21"
+crossbeam-epoch = "0.9"
+crossbeam-utils = "0.8"
 tracing = { workspace = true }
 uncased = "0.9.10"
 strum_macros = { workspace = true }
 bitflags = { workspace = true }
 serde = { workspace = true, optional = true, features = ["derive"] }
 serde_json = { workspace = true, optional = true }
-pastey = "0.2.1"
-uuid = { version = "1.11.0", features = ["v4", "v5", "v7"] }
+pastey = "0.2.3"
+uuid = { version = "1.29", features = ["v4", "v5", "v7"] }
 tempfile = { workspace = true }
-pack1 = { version = "1.0.0", features = ["bytemuck"] }
-bytemuck = "1.23.1"
+pack1 = { version = "1.1", features = ["bytemuck"] }
+bytemuck = "1.25"
 aes-gcm = { version = "0.11.1" }
-twox-hash = "2.1.1"
+twox-hash = "2.1"
 intrusive-collections = "0.10.3"
 roaring = "0.12.0"
-arc-swap = "1.7"
-rustc-hash = "2.0"
+arc-swap = "1.9"
+rustc-hash = "2.1"
 either = { workspace = true }
-rapidhash = "4.1.1"
+rapidhash = "4.5"
 simdutf8 = "0.1.5"
 branches = { version = "0.5.1", default-features = false }
 bumpalo = { version = "3", features = ["collections"] }
-smallvec = "1.15.1"
+smallvec = "1.16"
 fastbloom = { version = "0.17.0", default-features = false }
-crc32c = "0.6.8"
+crc32c = "0.6"
 bigdecimal = "0.4"
 num-bigint = "0.4"
 num-traits = "0.2"
