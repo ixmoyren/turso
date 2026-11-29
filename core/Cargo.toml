@@ -58,7 +58,14 @@ cli_only = []
 test_helper = []
 bench = []
 nanosecond-bench = ["bench"]
-fts = ["dep:tantivy", "dep:tantivy-common", "dep:serde", "dep:serde_json", "dep:crc32fast"]
+fts = [
+    "dep:jieba-rs",
+    "dep:tantivy",
+    "dep:tantivy-common",
+    "dep:serde",
+    "dep:serde_json",
+    "dep:crc32fast",
+]
 codspeed = ["bench"]
 optimizer_params = ["serde", "dep:serde_json"]
 stacker = ["dep:stacker"]
@@ -88,6 +95,7 @@ libc = { version = "0.2.172" }
 libloading = "0.9.1"
 tantivy = { version = "0.27.0", optional = true }
 tantivy-common = { version = "0.27.0", optional = true }
+jieba-rs = { workspace = true, optional = true }
 crc32fast = { version = "1", optional = true }
 
 [dependencies]
