@@ -1,4 +1,4 @@
-#![cfg(feature = "fts")]
+#![cfg(all(feature = "fts", feature = "dhat"))]
 
 use serde_json::Value;
 use std::process::Command;

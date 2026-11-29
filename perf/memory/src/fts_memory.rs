@@ -9,7 +9,7 @@ use serde::Serialize;
 use std::path::PathBuf;
 use std::time::Instant;
 
-#[cfg(not(clippy))]
+#[cfg(all(feature = "dhat", not(clippy)))]
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
 
@@ -57,9 +57,9 @@ struct PhaseEvent {
 }
 
 struct DhatObserver {
-    #[cfg(not(clippy))]
+    #[cfg(all(feature = "dhat", not(clippy)))]
     path: PathBuf,
-    #[cfg(not(clippy))]
+    #[cfg(all(feature = "dhat", not(clippy)))]
     profiler: Option<dhat::Profiler>,
     stats: Option<dhat::HeapStats>,
     query_heap: Vec<QueryHeap>,
@@ -128,9 +128,9 @@ fn main() -> Result<()> {
         .enable_all()
         .build()?;
     let mut observer = DhatObserver {
-        #[cfg(not(clippy))]
+        #[cfg(all(feature = "dhat", not(clippy)))]
         path: args.dhat_file.clone(),
-        #[cfg(not(clippy))]
+        #[cfg(all(feature = "dhat", not(clippy)))]
         profiler: None,
         stats: None,
         query_heap: Vec::with_capacity(execution.batches()),
@@ -188,7 +188,7 @@ impl FtsObserver for DhatObserver {
     fn on_phase(&mut self, phase: FtsPhase) {
         if phase == FtsPhase::Cleanup {
             self.stats = Some(dhat::HeapStats::get());
-            #[cfg(not(clippy))]
+            #[cfg(all(feature = "dhat", not(clippy)))]
             drop(
                 self.profiler
                     .take()
@@ -208,7 +208,7 @@ impl FtsObserver for DhatObserver {
         self.phases.push(event);
         if phase == FtsPhase::Run {
             self.rss_before = rss();
-            #[cfg(not(clippy))]
+            #[cfg(all(feature = "dhat", not(clippy)))]
             {
                 self.profiler = Some(dhat::Profiler::builder().file_name(&self.path).build());
             }

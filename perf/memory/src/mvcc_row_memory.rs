@@ -5,7 +5,7 @@ use serde::Serialize;
 use std::path::PathBuf;
 use turso::{Builder, Connection, Database};
 
-#[cfg(not(clippy))]
+#[cfg(all(feature = "dhat", not(clippy)))]
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
 
@@ -89,7 +89,7 @@ async fn measure(db_path: &str, args: &Args) -> Result<Report> {
         Statement::Delete => "DELETE FROM t".to_string(),
     };
 
-    #[cfg(not(clippy))]
+    #[cfg(all(feature = "dhat", not(clippy)))]
     let _profiler = dhat::Profiler::builder().file_name(&args.dhat_file).build();
     conn.execute("BEGIN", ()).await?;
     let start = dhat::HeapStats::get();
