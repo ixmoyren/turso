@@ -28,6 +28,10 @@ required-features = ["fts"]
 [features]
 stacker = ["turso/stacker"]
 fts = ["turso/fts", "dep:tempfile", "dep:turso_core", "dep:turso_sqlite"]
+# Install the dhat global allocator. It is opt-in because a workspace build
+# also enables the mimalloc global allocator in `turso`, and a binary cannot
+# define two global allocators. Enable this feature when running a benchmark.
+dhat = []
 
 [dependencies]
 turso_sqlite = { path = "../../sqlite/frontend", optional = true }
