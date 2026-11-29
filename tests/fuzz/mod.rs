@@ -3892,6 +3892,15 @@ mod fuzz_tests {
                 query.push_str(select_statement);
             }
 
+            // The order of a compound query without ORDER BY is not defined.
+            // Sort by every result column so both engines return the same rows.
+            // The wrapper makes ORDER BY valid after a right-most VALUES clause.
+            let order_by = (1..=cols_to_select.len())
+                .map(|i| i.to_string())
+                .collect::<Vec<_>>()
+                .join(", ");
+            query = format!("SELECT * FROM ({query}) ORDER BY {order_by}");
+
             // if the right most SELECT is a VALUES clause, no limit is not allowed
             if rng.random_bool(0.8) && !has_right_most_values {
                 let limit_val = rng.random_range(0..=MAX_LIMIT_VALUE); // LIMIT 0 is valid
