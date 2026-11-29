@@ -882,7 +882,9 @@ impl FtsIndexAttachment {
                 .set_tokenizer(tokenizer)
                 .set_index_option(IndexRecordOption::WithFreqsAndPositions);
             let field = if is_json {
-                let options = JsonObjectOptions::default().set_indexing_options(indexing);
+                let options = JsonObjectOptions::default()
+                    .set_indexing_options(indexing)
+                    .set_fast(tokenizer);
                 schema_builder.add_json_field(&col.name, options)
             } else {
                 schema_builder.add_text_field(
@@ -1458,20 +1460,23 @@ impl FtsCursor {
     /// Register custom tokenizers with a Tantivy index.
     fn register_tokenizers(&self, index: &Index) {
         let tokenizers = index.tokenizers();
-        tokenizers.register("raw", RawTokenizer::default());
-        tokenizers.register("simple", SimpleTokenizer::default());
-        tokenizers.register("whitespace", WhitespaceTokenizer::default());
-        // Full n-grams for substring matching (not prefix-only). The window
-        // comes from the WITH clause `min_gram`/`max_gram` keys and was
-        // validated at CREATE INDEX time, so construction cannot fail here.
-        let (min_gram, max_gram) = self.ngram_window;
-        if let Ok(ngram) = NgramTokenizer::new(min_gram, max_gram, false) {
-            // Lowercase the n-grams so matching is case-insensitive, like the
-            // other tokenizers.
-            let analyzer = TextAnalyzer::builder(ngram)
-                .filter(tantivy::tokenizer::LowerCaser)
-                .build();
-            tokenizers.register("ngram", analyzer);
+        let fast_tokenizers = index.fast_field_tokenizer();
+        for manager in [tokenizers, fast_tokenizers] {
+            manager.register("raw", RawTokenizer::default());
+            manager.register("simple", SimpleTokenizer::default());
+            manager.register("whitespace", WhitespaceTokenizer::default());
+            // Full n-grams for substring matching (not prefix-only). The
+            // window comes from the WITH clause `min_gram`/`max_gram` keys and
+            // was validated at CREATE INDEX time, so construction cannot fail.
+            let (min_gram, max_gram) = self.ngram_window;
+            if let Ok(ngram) = NgramTokenizer::new(min_gram, max_gram, false) {
+                // Lowercase the n-grams so matching is case-insensitive, like
+                // the other tokenizers.
+                let analyzer = TextAnalyzer::builder(ngram)
+                    .filter(tantivy::tokenizer::LowerCaser)
+                    .build();
+                manager.register("ngram", analyzer);
+            }
         }
     }
 
