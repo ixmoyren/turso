@@ -78,6 +78,7 @@ impl ChecksumContext {
         Ok(())
     }
 
+    #[cfg(feature = "checksum")]
     fn compute_checksum(&self, data: &[u8]) -> u64 {
         twox_hash::XxHash3_64::oneshot(data)
     }
