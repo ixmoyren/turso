@@ -185,8 +185,8 @@ memory-stats = "1.2.0"
 serde_json = { workspace = true }
 rstest = "0.28.0"
 rusqlite = { workspace = true, features = ["series"] }
-quickcheck = { version = "1.0", default-features = false }
-quickcheck_macros = { version = "1.0", default-features = false }
+quickcheck = { version = "1.1", default-features = false }
+quickcheck_macros = { version = "1.2", default-features = false }
 rand_chacha = { workspace = true }
 env_logger = { workspace = true }
 tracing-subscriber.workspace = true
