@@ -840,35 +840,276 @@ fn decompose_float(v: f64, precision: usize) -> FloatParts {
 
     let mut digits = DecimalDigits::new(u64::from(d));
     let mut decimal_pos = digits.len() as i32 + exp;
-
-    'out: {
-        if digits.len() > precision {
-            let round_up = digits[precision] >= b'5';
-            digits.truncate(precision);
-
-            if round_up {
-                for i in (0..precision).rev() {
-                    if digits[i] < b'9' {
-                        digits[i] += 1;
-                        break 'out;
-                    }
-                    digits[i] = b'0';
-                }
-
-                digits.push_carry(b'1');
-                decimal_pos += 1;
-            }
-        }
-    }
-
-    while digits.len() > 1 && digits[digits.len() - 1] == b'0' {
-        digits.pop();
-    }
+    round_decimal_digits(&mut digits, precision, &mut decimal_pos);
+    trim_trailing_zeros(&mut digits);
 
     FloatParts::Normal {
         negative,
         digits,
         exp: decimal_pos - 1,
+    }
+}
+
+/// Format a float as SQLite's `%!.*g` does with the default precision of 17.
+/// The shortest text that round-trips wins when it has trailing zeros or a
+/// run of nines at the precision boundary.
+fn decompose_float_display(v: f64, precision: usize) -> FloatParts {
+    if v.is_nan() {
+        return FloatParts::Special("".to_string());
+    }
+
+    if v.is_infinite() {
+        return FloatParts::Special(if v.is_sign_negative() { "-Inf" } else { "Inf" }.to_string());
+    }
+
+    if v == 0.0 {
+        return FloatParts::Special("0.0".to_string());
+    }
+
+    let negative = v < 0.0;
+    let value = v.abs();
+    let (mut digits, exp) = decompose_float_sqlite(value);
+    let mut decimal_pos = digits.len() as i32 + exp;
+    let mut precision = precision;
+
+    if precision == 17 && (precision < digits.len() || digits.len() > 20) {
+        precision = precision.min(20);
+        if digits.len() >= 16 {
+            if digits[15] == b'9' && digits[14] == b'9' {
+                let mut jj = 14;
+                while jj > 0 && digits[jj - 1] == b'9' {
+                    jj -= 1;
+                }
+                let v2 = if jj == 0 {
+                    1
+                } else {
+                    digits_to_u64(&digits[..jj]) + 1
+                };
+                if roundtrips_to(v2, exp + digits.len() as i32 - jj as i32, value) {
+                    precision = jj + 1;
+                }
+            } else if decimal_pos >= digits.len() as i32
+                || (digits[15] == b'0' && digits[14] == b'0' && digits[13] == b'0')
+            {
+                let mut jj = 13;
+                while jj > 0 && digits[jj - 1] == b'0' {
+                    jj -= 1;
+                }
+                let v2 = digits_to_u64(&digits[..jj]);
+                if roundtrips_to(v2, exp + digits.len() as i32 - jj as i32, value) {
+                    precision = jj + 1;
+                }
+            }
+        }
+    }
+
+    round_decimal_digits(&mut digits, precision, &mut decimal_pos);
+    trim_trailing_zeros(&mut digits);
+
+    FloatParts::Normal {
+        negative,
+        digits,
+        exp: decimal_pos - 1,
+    }
+}
+
+const POWERSOF10_FIRST: i32 = -348;
+const POWERSOF10_LAST: i32 = 347;
+
+const A_BASE: [u64; 27] = [
+    0x8000000000000000,
+    0xa000000000000000,
+    0xc800000000000000,
+    0xfa00000000000000,
+    0x9c40000000000000,
+    0xc350000000000000,
+    0xf424000000000000,
+    0x9896800000000000,
+    0xbebc200000000000,
+    0xee6b280000000000,
+    0x9502f90000000000,
+    0xba43b74000000000,
+    0xe8d4a51000000000,
+    0x9184e72a00000000,
+    0xb5e620f480000000,
+    0xe35fa931a0000000,
+    0x8e1bc9bf04000000,
+    0xb1a2bc2ec5000000,
+    0xde0b6b3a76400000,
+    0x8ac7230489e80000,
+    0xad78ebc5ac620000,
+    0xd8d726b7177a8000,
+    0x878678326eac9000,
+    0xa968163f0a57b400,
+    0xd3c21bcecceda100,
+    0x84595161401484a0,
+    0xa56fa5b99019a5c8,
+];
+
+const A_SCALE: [u64; 26] = [
+    0x8049a4ac0c5811ae,
+    0xcf42894a5dce35ea,
+    0xa76c582338ed2621,
+    0x873e4f75e2224e68,
+    0xda7f5bf590966848,
+    0xb080392cc4349dec,
+    0x8e938662882af53e,
+    0xe65829b3046b0afa,
+    0xba121a4650e4ddeb,
+    0x964e858c91ba2655,
+    0xf2d56790ab41c2a2,
+    0xc428d05aa4751e4c,
+    0x9e74d1b791e07e48,
+    0xcccccccccccccccc,
+    0xcecb8f27f4200f3a,
+    0xa70c3c40a64e6c51,
+    0x86f0ac99b4e8dafd,
+    0xda01ee641a708de9,
+    0xb01ae745b101e9e4,
+    0x8e41ade9fbebc27d,
+    0xe5d3ef282a242e81,
+    0xb9a74a0637ce2ee1,
+    0x95f83d0a1fb69cd9,
+    0xf24a01a73cf2dccf,
+    0xc3b8358109e84f07,
+    0x9e19db92b4e31ba9,
+];
+
+const A_SCALE_LO: [u32; 26] = [
+    0x205b896d, 0x52064cad, 0xaf2af2b8, 0x5a7744a7, 0xaf39a475, 0xbd8d794e, 0x547eb47b, 0x0cb4a5a3,
+    0x92f34d62, 0x3a6a07f9, 0xfae27299, 0xaa97e14c, 0x775ea265, 0xcccccccc, 0x00000000, 0x999090b6,
+    0x69a028bb, 0xe80e6f48, 0x5ec05dd0, 0x14588f14, 0x8f1668c9, 0x6d953e2c, 0x4abdaf10, 0xbc633b39,
+    0x0a862f81, 0x6c07a2c2,
+];
+
+fn pwr10to2(p: i32) -> i32 {
+    (p * 108853) >> 15
+}
+
+fn pwr2to10(p: i32) -> i32 {
+    (p * 78913) >> 18
+}
+
+/// The high and low 64 bits of `a * b`.
+fn multiply128(a: u64, b: u64) -> (u64, u64) {
+    let product = u128::from(a) * u128::from(b);
+    ((product >> 64) as u64, product as u64)
+}
+
+/// The high 64 bits and the middle 32 bits of the 96-bit value
+/// `((a << 32) | a_lo) * b`.
+fn multiply160(a: u64, a_lo: u32, b: u64) -> (u64, u32) {
+    let x2 = a >> 32;
+    let x1 = a & 0xffff_ffff;
+    let x0 = u64::from(a_lo);
+    let y1 = b >> 32;
+    let y0 = b & 0xffff_ffff;
+    let x2y1 = x2 * y1;
+    let r4 = x2y1 >> 32;
+    let x2y0 = x2 * y0;
+    let x1y1 = x1 * y1;
+    let r3 = (x2y1 & 0xffff_ffff) + (x2y0 >> 32) + (x1y1 >> 32);
+    let x1y0 = x1 * y0;
+    let x0y1 = x0 * y1;
+    let r2 = (x2y0 & 0xffff_ffff) + (x1y1 & 0xffff_ffff) + (x1y0 >> 32) + (x0y1 >> 32);
+    let x0y0 = x0 * y0;
+    let r1 = (x1y0 & 0xffff_ffff) + (x0y1 & 0xffff_ffff) + (x0y0 >> 32);
+    let r2 = r2 + (r1 >> 32);
+    let r3 = r3 + (r2 >> 32);
+    ((r4 << 32) + r3, (r2 & 0xffff_ffff) as u32)
+}
+
+/// For `p` in -348..=347, the high 64 bits of `10^p`, shifted so that its
+/// most significant bit is bit 63, and the next 32 bits.
+fn power_of_ten(p: i32) -> (u64, u32) {
+    turso_debug_assert!(p >= POWERSOF10_FIRST && p <= POWERSOF10_LAST);
+    let (g, n) = if p < 0 {
+        if p == -1 {
+            return (A_SCALE[13], A_SCALE_LO[13]);
+        }
+        let mut g = p / 27;
+        let mut n = p % 27;
+        if n != 0 {
+            g -= 1;
+            n += 27;
+        }
+        (g, n)
+    } else if p < 27 {
+        return (A_BASE[p as usize], 0);
+    } else {
+        (p / 27, p % 27)
+    };
+    let index = (g + 13) as usize;
+    let high = A_SCALE[index];
+    if n == 0 {
+        return (high, A_SCALE_LO[index]);
+    }
+    let (mut x, mut lo) = multiply160(high, A_SCALE_LO[index], A_BASE[n as usize]);
+    if x & (1 << 63) == 0 {
+        x = (x << 1) | (u64::from(lo >> 31) & 1);
+        lo = (lo << 1) | 1;
+    }
+    (x, lo)
+}
+
+/// Convert `m * 2^e` to the integer `d` and exponent `p` such that
+/// `m * 2^e` is approximately `d * 10^p`, as SQLite's `sqlite3Fp2Convert10`.
+fn fp2convert10(m: u64, e: i32, n: usize) -> (u64, i32) {
+    turso_debug_assert!((1..=18).contains(&n));
+    let p = n as i32 - 1 - pwr2to10(e + 63);
+    let h = multiply128(m, power_of_ten(p).0).0;
+    let d = if n == 18 {
+        let shift = -(e + pwr10to2(p) + 2);
+        let h = h >> shift;
+        (h.wrapping_add((h.wrapping_shl(1)) & 2)) >> 1
+    } else {
+        h >> -(e + pwr10to2(p) + 1)
+    };
+    (d, -p)
+}
+
+/// The decimal digits of a positive finite float and their exponent, as
+/// SQLite's `sqlite3FpDecode` computes them.
+fn decompose_float_sqlite(v: f64) -> (DecimalDigits, i32) {
+    let bits = v.to_bits();
+    let mut e = ((bits >> 52) & 0x7ff) as i32;
+    let mut m = bits & 0x000f_ffff_ffff_ffff;
+    if e == 0 {
+        let shift = m.leading_zeros() as i32;
+        m <<= shift;
+        e = -1074 - shift;
+    } else {
+        m = (m << 11) | (1 << 63);
+        e -= 1086;
+    }
+    let (d, p) = fp2convert10(m, e, 18);
+    (DecimalDigits::new(d), p)
+}
+
+/// Round the decimal digits to `precision` significant digits.
+fn round_decimal_digits(digits: &mut DecimalDigits, precision: usize, decimal_pos: &mut i32) {
+    if digits.len() <= precision {
+        return;
+    }
+    let round_up = digits[precision] >= b'5';
+    digits.truncate(precision);
+    if !round_up {
+        return;
+    }
+    for i in (0..precision).rev() {
+        if digits[i] < b'9' {
+            digits[i] += 1;
+            return;
+        }
+        digits[i] = b'0';
+    }
+    digits.push_carry(b'1');
+    *decimal_pos += 1;
+}
+
+fn trim_trailing_zeros(digits: &mut DecimalDigits) {
+    while digits.len() > 1 && digits[digits.len() - 1] == b'0' {
+        digits.pop();
     }
 }
 
@@ -939,20 +1180,33 @@ fn format_float_scientific(v: f64, precision: usize) -> String {
 }
 
 pub fn format_float(v: f64) -> String {
-    match decompose_float(v, 15) {
+    match decompose_float_display(v, 17) {
         FloatParts::Special(s) => s,
         FloatParts::Normal {
             negative,
             digits,
             exp,
         } => {
-            if (-4..=14).contains(&exp) {
+            if (-4..=16).contains(&exp) {
                 format_decimal(negative, &digits, exp)
             } else {
                 format_scientific(negative, &digits, exp)
             }
         }
     }
+}
+
+/// The value of the first decimal digits as an integer.
+fn digits_to_u64(digits: &[u8]) -> u64 {
+    digits
+        .iter()
+        .fold(0, |value, &digit| value * 10 + u64::from(digit - b'0'))
+}
+
+/// True when `digits * 10^exp` parses back to `value`.
+fn roundtrips_to(digits: u64, exp: i32, value: f64) -> bool {
+    let text = format!("{digits}e{exp}");
+    text.parse::<f64>() == Ok(value)
 }
 
 /// Format `0.d1d2d3... * 10^(exp + 1)`, where `digits` are d1, d2, d3 and so
@@ -1095,15 +1349,19 @@ pub fn format_float_for_quote(v: f64) -> String {
 
 #[test]
 fn test_decode_float() {
-    assert_eq!(format_float(9.93e-322), "9.93071948140905e-322");
+    assert_eq!(format_float(9.93e-322), "9.9307194814090555e-322");
     assert_eq!(format_float(9.93), "9.93");
     assert_eq!(format_float(0.093), "0.093");
     assert_eq!(format_float(-0.093), "-0.093");
     assert_eq!(format_float(0.0), "0.0");
-    assert_eq!(format_float(4.94e-322), "4.94065645841247e-322");
+    assert_eq!(format_float(4.94e-322), "4.9406564584124654e-322");
     assert_eq!(format_float(-20228007.0), "-20228007.0");
-    // The rounding carries into a new leading digit.
-    assert_eq!(format_float(9.999999999999998), "10.0");
+    assert_eq!(format_float(9.999999999999998), "9.9999999999999982");
+    assert_eq!(format_float(0.1 + 0.2), "0.30000000000000004");
+    assert_eq!(format_float(1.0 / 3.0), "0.33333333333333332");
+    // The default precision puts the decimal form up to 10^16.
+    assert_eq!(format_float(1e16), "10000000000000000.0");
+    assert_eq!(format_float(1e17), "1.0e+17");
 }
 
 #[test]
