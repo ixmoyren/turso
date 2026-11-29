@@ -3,6 +3,12 @@
 #![allow(unused_imports)]
 use std::ptr;
 
+// Use the Rust library of this package for the C API symbols. Cargo does not
+// build the cdylib for a test run, so linking it fails unless `cargo build`
+// ran first. The oracle test and the C tests still exercise the cdylib.
+#[cfg(not(feature = "sqlite3"))]
+use turso_sqlite3 as _;
+
 #[repr(C)]
 struct sqlite3 {
     _private: [u8; 0],
@@ -14,10 +20,6 @@ struct sqlite3_stmt {
 }
 
 #[cfg_attr(
-    all(not(feature = "sqlite3"), not(target_os = "windows")),
-    link(name = "turso_sqlite3")
-)]
-#[cfg_attr(
     all(
         feature = "sqlite3",
         not(all(target_os = "windows", target_env = "msvc"))
@@ -27,10 +29,6 @@ struct sqlite3_stmt {
 #[cfg_attr(
     all(feature = "sqlite3", target_os = "windows", target_env = "msvc"),
     link(name = "sqlite3", kind = "static")
-)]
-#[cfg_attr(
-    all(not(feature = "sqlite3"), target_os = "windows"),
-    link(name = "turso_sqlite3", kind = "raw-dylib")
 )]
 unsafe extern "C" {
     fn sqlite3_libversion() -> *const libc::c_char;
