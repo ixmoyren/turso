@@ -953,7 +953,7 @@ pub(crate) fn decode_float(v: f64, i_round: i32, max_round: usize) -> (DecimalDi
 /// run of nines at the precision boundary.
 fn decompose_float_display(v: f64, precision: usize) -> FloatParts {
     if v.is_nan() {
-        return FloatParts::Special("".to_string());
+        return FloatParts::Special("NaN".to_string());
     }
 
     if v.is_infinite() {
