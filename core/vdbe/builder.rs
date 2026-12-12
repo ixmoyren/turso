@@ -1574,8 +1574,19 @@ impl ProgramBuilder {
         self.flags
             .set_reads_database_file(self.flags.reads_database_file() | insn.reads_database_file());
         // Any function can raise at runtime, and so can the conversion of a
-        // type; see Self::may_abort.
-        if matches!(insn, Insn::Function { .. } | Insn::TypeConversion { .. }) {
+        // type; see Self::may_abort. A datatype mismatch (SQLITE_MISMATCH) is
+        // not a constraint error, so the conflict clause of the statement does
+        // not apply to it: SQLite 3.54 makes a statement that can raise it
+        // may-abort, and undoes the rows that it wrote.
+        if matches!(
+            insn,
+            Insn::Function { .. }
+                | Insn::TypeConversion { .. }
+                | Insn::MustBeInt {
+                    target_pc: None,
+                    ..
+                }
+        ) {
             self.emitted_function_call = true;
         }
 
