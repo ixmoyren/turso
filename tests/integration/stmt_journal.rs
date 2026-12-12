@@ -639,11 +639,13 @@ fn update_rowid_alias_range_needs_stmt_journal(tmp_db: TempDatabase) -> anyhow::
         "UPDATE t SET k = k + 1 WHERE k BETWEEN 1 AND 5"
     ));
     assert!(needs_stmt_journal(&conn, "UPDATE t SET rowid = rowid + 1"));
-    assert!(!needs_stmt_journal(
+    // The conflict clause does not apply to a datatype mismatch, so SQLite
+    // 3.54 still makes these statements may-abort.
+    assert!(needs_stmt_journal(
         &conn,
         "UPDATE OR IGNORE t SET k = k + 1"
     ));
-    assert!(!needs_stmt_journal(
+    assert!(needs_stmt_journal(
         &conn,
         "UPDATE OR REPLACE t SET k = k + 1"
     ));
@@ -783,14 +785,17 @@ fn insert_or_replace_function_expr_index_may_abort(tmp_db: TempDatabase) -> anyh
     Ok(())
 }
 
-/// Pure arithmetic cannot throw; SQLite reports usesStmtJournal=0 here and
-/// so must we — this pins the precision of the can-throw analysis.
+/// Pure arithmetic cannot throw, but SQLite 3.54 also makes the datatype
+/// check of the INTEGER PRIMARY KEY may-abort, so the statement needs a
+/// journal.
 #[turso_macros::test]
-fn insert_or_replace_arithmetic_expr_index_no_journal(tmp_db: TempDatabase) -> anyhow::Result<()> {
+fn insert_or_replace_arithmetic_expr_index_needs_stmt_journal(
+    tmp_db: TempDatabase,
+) -> anyhow::Result<()> {
     let conn = tmp_db.connect_limbo();
     conn.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, b INT)")?;
     conn.execute("CREATE INDEX idx ON t(b+1)")?;
-    assert!(!needs_stmt_journal(
+    assert!(needs_stmt_journal(
         &conn,
         "INSERT OR REPLACE INTO t VALUES (1, 2)"
     ));
@@ -810,13 +815,17 @@ fn insert_or_replace_throwing_partial_where_may_abort(tmp_db: TempDatabase) -> a
     Ok(())
 }
 
-/// A partial index with a simple comparison WHERE does not.
+/// A partial index with a simple comparison WHERE does not throw, but the
+/// datatype check of the INTEGER PRIMARY KEY is still may-abort in SQLite
+/// 3.54, so the statement needs a journal.
 #[turso_macros::test]
-fn insert_or_replace_simple_partial_where_no_journal(tmp_db: TempDatabase) -> anyhow::Result<()> {
+fn insert_or_replace_simple_partial_where_needs_stmt_journal(
+    tmp_db: TempDatabase,
+) -> anyhow::Result<()> {
     let conn = tmp_db.connect_limbo();
     conn.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, b INT)")?;
     conn.execute("CREATE INDEX idx ON t(b) WHERE b > 5")?;
-    assert!(!needs_stmt_journal(
+    assert!(needs_stmt_journal(
         &conn,
         "INSERT OR REPLACE INTO t VALUES (1, 2)"
     ));
@@ -1236,9 +1245,11 @@ fn insert_journal_decisions(tmp_db: TempDatabase) -> anyhow::Result<()> {
             ("INSERT OR FAIL INTO k VALUES (1, 2), (3, 4)", false),
             ("INSERT OR ROLLBACK INTO k VALUES (1, 2), (3, 4)", false),
             ("INSERT OR REPLACE INTO k VALUES (1, 2), (3, 4)", false),
-            // REPLACE uses ABORT for a NOT NULL constraint.
+            // REPLACE uses ABORT for a NOT NULL constraint. The datatype
+            // check of the INTEGER PRIMARY KEY is may-abort in SQLite 3.54
+            // also when the conflict clause is IGNORE.
             ("INSERT OR REPLACE INTO u VALUES (1, 'a'), (2, 'b')", true),
-            ("INSERT OR IGNORE INTO u VALUES (1, 'a'), (2, 'b')", false),
+            ("INSERT OR IGNORE INTO u VALUES (1, 'a'), (2, 'b')", true),
             // `nextval` fails when its sequence is at its limit.
             ("INSERT INTO t VALUES (nextval('s'), 1), (2, 3)", true),
             // A function call can raise an error.
