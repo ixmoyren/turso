@@ -647,7 +647,7 @@ fn run_corruption_associated_data_bytes_test(
 
     for &corrupt_pos in &corruption_positions {
         let test_tmp_db = TempDatabaseBuilder::new().build();
-        let test_db_path = test_tmp_db.path.clone();
+        let test_db_path = test_tmp_db.path;
         std::fs::copy(&db_path, &test_db_path)?;
 
         {
@@ -1221,11 +1221,11 @@ fn test_encryption_key_validation_with_cached_database(_db: TempDatabase) -> any
             turso_core::EncryptionKey::from_hex_string(correct_key).unwrap();
 
         let db = Database::open_file_with_flags(
-            io.clone(),
+            io,
             db_path_str,
             OpenFlags::default(),
             opts,
-            correct_encryption_opts.clone(),
+            correct_encryption_opts,
             Arc::new(SqliteDialect),
         )?;
 
@@ -1693,7 +1693,7 @@ fn test_encrypted_db_then_enable_mvcc_large_payload_chunked() -> anyhow::Result<
 
     {
         let db = Database::open_file_with_flags(
-            io.clone(),
+            io,
             db_path_str,
             OpenFlags::default(),
             opts,
@@ -1807,7 +1807,7 @@ fn test_encrypted_db_with_data_then_enable_mvcc() -> anyhow::Result<()> {
     // Phase 3: Reopen — MVCC recovery should replay, both rows visible
     {
         let db = Database::open_file_with_flags(
-            io.clone(),
+            io,
             db_path_str,
             OpenFlags::default(),
             opts,
@@ -3212,7 +3212,12 @@ fn cold_encrypted_attach_authenticates_before_catalog_publication() -> anyhow::R
                 }
                 turso_core::StepResult::IO => {
                     yielded = true;
-                    assert!(!conn.attached_database_names().contains(&"aux".to_string()));
+                    assert!(
+                        !conn
+                            .attached_database_names()
+                            .iter()
+                            .any(|i: &String| i == "aux")
+                    );
                     if step < stop_after {
                         io.step_one()?;
                     }
@@ -3228,7 +3233,12 @@ fn cold_encrypted_attach_authenticates_before_catalog_publication() -> anyhow::R
             assert_eq!(rows, [("protected value".into(),)]);
             break;
         }
-        assert!(!conn.attached_database_names().contains(&"aux".to_string()));
+        assert!(
+            !conn
+                .attached_database_names()
+                .iter()
+                .any(|i: &String| i == "aux")
+        );
     }
     assert!(
         yielded && completed,

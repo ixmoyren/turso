@@ -87,7 +87,7 @@ impl PartialEq<Cell> for turso_core::Value {
 
 #[macro_export]
 macro_rules! row {
-    ($($cell:expr_2021),* $(,)?) => {
+    ($($cell:expr),* $(,)?) => {
         vec![$($crate::assertions::Cell::from($cell)),*]
     };
 }

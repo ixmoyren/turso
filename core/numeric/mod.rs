@@ -1205,9 +1205,12 @@ fn round_decimal_digits(digits: &mut DecimalDigits, precision: usize, decimal_po
 }
 
 fn trim_trailing_zeros(digits: &mut DecimalDigits) {
-    while digits.len() > 1 && digits[digits.len() - 1] == b'0' {
-        digits.pop();
-    }
+    let trailing_zeros = digits[1..]
+        .iter()
+        .rev()
+        .take_while(|&&digit| digit == b'0')
+        .count();
+    digits.truncate(digits.len() - trailing_zeros);
 }
 
 /// The decimal digits of a float as ASCII bytes, in `buf[start..end]`. A

@@ -1,4 +1,5 @@
 #![allow(clippy::arc_with_non_send_sync)]
+#![recursion_limit = "256"]
 mod app;
 mod commands;
 mod config;

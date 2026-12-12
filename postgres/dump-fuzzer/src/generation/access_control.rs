@@ -60,7 +60,7 @@ pub(super) fn access_control(tc: &TestCase, table: Table, config: Config) -> Vec
     }
     if config.enabled(Feature::Rls) && tc.draw(gs::booleans()) {
         statements.push(Statement::RowSecurity {
-            table: table.name.clone(),
+            table: table.name,
             action: RlsAction::Disable,
         });
     }
@@ -77,7 +77,7 @@ fn policy(tc: &TestCase, table: Table) -> Policy {
     let predicate = tc.draw(predicate(table.clone()));
     Policy {
         name: Identifier::numbered("policy", table.index),
-        table: table.name.clone(),
+        table: table.name,
         mode,
         command,
         using: (command != Command::Insert).then(|| predicate.clone()),

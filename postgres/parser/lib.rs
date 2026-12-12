@@ -14,6 +14,7 @@ mod names;
 // that the upstream code breaks. The copy calls the C functions of
 // libpg_query, so it needs unsafe code.
 #[allow(unsafe_code)]
+#[allow(unsafe_op_in_unsafe_fn)]
 #[allow(
     clippy::clone_on_copy,
     clippy::len_zero,
@@ -133,10 +134,10 @@ pub use stored_index::{
     rename_table_in_stored_index, stored_index_column_names,
 };
 pub use stored_table::{
-    alter_stored_table, rename_column_in_stored_table, rename_table_in_stored_table,
-    unqualified_calls_of_table_statement, UnqualifiedCall,
+    UnqualifiedCall, alter_stored_table, rename_column_in_stored_table,
+    rename_table_in_stored_table, unqualified_calls_of_table_statement,
 };
-pub use type_name::{parse_type_name, TypeNameError, WrittenTypeName};
+pub use type_name::{TypeNameError, WrittenTypeName, parse_type_name};
 
 /// Parse a PostgreSQL SQL statement using pg_query
 pub fn parse(sql: &str) -> Result<ParseResult, ParseError> {
@@ -152,10 +153,10 @@ pub fn parse_stored_table(sql: &str) -> Result<ParseResult, ParseError> {
         let Some(node) = raw.stmt.as_mut() else {
             continue;
         };
-        if let Some(NodeEnum::CreateStmt(create)) = &mut node.node {
-            if let Some(relation) = create.relation.as_mut() {
-                restore_engine_name(sql, relation)?;
-            }
+        if let Some(NodeEnum::CreateStmt(create)) = &mut node.node
+            && let Some(relation) = create.relation.as_mut()
+        {
+            restore_engine_name(sql, relation)?;
         }
         // A session writes an engine name at each table that
         // `foreign_key_tables` finds. The same walk finds the names here.
@@ -214,43 +215,148 @@ fn parse_error(error: pg_query::Error) -> ParseError {
 const GRAMMAR_ERRORS: &[(&str, &str)] = {
     use crate::errcodes::*;
     &[
-        ("UNENCRYPTED PASSWORD is no longer supported", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("CREATE SCHEMA IF NOT EXISTS cannot include schema elements", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("current database cannot be changed", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("column number must be in range from 1 to %d", ERRCODE_INVALID_PARAMETER_VALUE),
-        ("constraints cannot be altered to be NOT VALID", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("modulus for hash partition provided more than once", ERRCODE_DUPLICATE_OBJECT),
-        ("remainder for hash partition provided more than once", ERRCODE_DUPLICATE_OBJECT),
-        ("MATCH PARTIAL not yet implemented", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("a column list with %s is only supported for ON DELETE actions", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("CREATE EXTENSION ... FROM is no longer supported", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("CREATE OR REPLACE CONSTRAINT TRIGGER is not supported", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("CREATE ASSERTION is not yet implemented", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("dropping an enum value is not implemented", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("aggregates cannot have output arguments", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("WITH CHECK OPTION not supported on recursive views", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("only string constants are supported in JSON_TABLE path specification", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("precision for type float must be at least 1 bit", ERRCODE_INVALID_PARAMETER_VALUE),
-        ("precision for type float must be less than 54 bits", ERRCODE_INVALID_PARAMETER_VALUE),
-        ("UNIQUE predicate is not yet implemented", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("frame start cannot be UNBOUNDED FOLLOWING", ERRCODE_WINDOWING_ERROR),
-        ("frame starting from following row cannot end with current row", ERRCODE_WINDOWING_ERROR),
-        ("frame end cannot be UNBOUNDED PRECEDING", ERRCODE_WINDOWING_ERROR),
-        ("frame starting from current row cannot have preceding rows", ERRCODE_WINDOWING_ERROR),
-        ("frame starting from following row cannot have preceding rows", ERRCODE_WINDOWING_ERROR),
-        ("unrecognized JSON encoding: %s", ERRCODE_INVALID_PARAMETER_VALUE),
+        (
+            "UNENCRYPTED PASSWORD is no longer supported",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "CREATE SCHEMA IF NOT EXISTS cannot include schema elements",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "current database cannot be changed",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "column number must be in range from 1 to %d",
+            ERRCODE_INVALID_PARAMETER_VALUE,
+        ),
+        (
+            "constraints cannot be altered to be NOT VALID",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "modulus for hash partition provided more than once",
+            ERRCODE_DUPLICATE_OBJECT,
+        ),
+        (
+            "remainder for hash partition provided more than once",
+            ERRCODE_DUPLICATE_OBJECT,
+        ),
+        (
+            "MATCH PARTIAL not yet implemented",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "a column list with %s is only supported for ON DELETE actions",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "CREATE EXTENSION ... FROM is no longer supported",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "CREATE OR REPLACE CONSTRAINT TRIGGER is not supported",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "CREATE ASSERTION is not yet implemented",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "dropping an enum value is not implemented",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "aggregates cannot have output arguments",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "WITH CHECK OPTION not supported on recursive views",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "only string constants are supported in JSON_TABLE path specification",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "precision for type float must be at least 1 bit",
+            ERRCODE_INVALID_PARAMETER_VALUE,
+        ),
+        (
+            "precision for type float must be less than 54 bits",
+            ERRCODE_INVALID_PARAMETER_VALUE,
+        ),
+        (
+            "UNIQUE predicate is not yet implemented",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "frame start cannot be UNBOUNDED FOLLOWING",
+            ERRCODE_WINDOWING_ERROR,
+        ),
+        (
+            "frame starting from following row cannot end with current row",
+            ERRCODE_WINDOWING_ERROR,
+        ),
+        (
+            "frame end cannot be UNBOUNDED PRECEDING",
+            ERRCODE_WINDOWING_ERROR,
+        ),
+        (
+            "frame starting from current row cannot have preceding rows",
+            ERRCODE_WINDOWING_ERROR,
+        ),
+        (
+            "frame starting from following row cannot have preceding rows",
+            ERRCODE_WINDOWING_ERROR,
+        ),
+        (
+            "unrecognized JSON encoding: %s",
+            ERRCODE_INVALID_PARAMETER_VALUE,
+        ),
         ("role name \"%s\" is reserved", ERRCODE_RESERVED_NAME),
-        ("%s cannot be used as a role name here", ERRCODE_RESERVED_NAME),
-        ("an ordered-set aggregate with a VARIADIC direct argument must have one VARIADIC aggregated argument of the same data type", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("%s constraints cannot be marked DEFERRABLE", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("%s constraints cannot be marked NOT VALID", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("%s constraints cannot be marked NO INHERIT", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("%s constraints cannot be marked NOT ENFORCED", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("%s constraints cannot be marked ENFORCED", ERRCODE_FEATURE_NOT_SUPPORTED),
-        ("unrecognized partitioning strategy \"%s\"", ERRCODE_INVALID_PARAMETER_VALUE),
-        ("unsafe use of string constant with Unicode escapes", ERRCODE_FEATURE_NOT_SUPPORTED),
+        (
+            "%s cannot be used as a role name here",
+            ERRCODE_RESERVED_NAME,
+        ),
+        (
+            "an ordered-set aggregate with a VARIADIC direct argument must have one VARIADIC aggregated argument of the same data type",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "%s constraints cannot be marked DEFERRABLE",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "%s constraints cannot be marked NOT VALID",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "%s constraints cannot be marked NO INHERIT",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "%s constraints cannot be marked NOT ENFORCED",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "%s constraints cannot be marked ENFORCED",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
+        (
+            "unrecognized partitioning strategy \"%s\"",
+            ERRCODE_INVALID_PARAMETER_VALUE,
+        ),
+        (
+            "unsafe use of string constant with Unicode escapes",
+            ERRCODE_FEATURE_NOT_SUPPORTED,
+        ),
         ("invalid Unicode escape", ERRCODE_INVALID_ESCAPE_SEQUENCE),
-        ("unsafe use of \\' in a string literal", ERRCODE_NONSTANDARD_USE_OF_ESCAPE_CHARACTER),
+        (
+            "unsafe use of \\' in a string literal",
+            ERRCODE_NONSTANDARD_USE_OF_ESCAPE_CHARACTER,
+        ),
     ]
 };
 
@@ -416,10 +522,9 @@ fn collect_unqualified_type_names(value: &serde_json::Value, names: &mut Vec<(us
                 && TYPE_NAME_FIELDS
                     .iter()
                     .all(|field| object.contains_key(*field))
+                && let Some(name) = unqualified_type_name(object)
             {
-                if let Some(name) = unqualified_type_name(object) {
-                    names.push(name);
-                }
+                names.push(name);
             }
             object
                 .values()
@@ -488,8 +593,8 @@ pub fn write_out_serial_column(
     column: &str,
     sequence: &[&str],
 ) -> Result<String, ParseError> {
-    use pg_query::protobuf::node::Node;
     use pg_query::NodeRef;
+    use pg_query::protobuf::node::Node;
 
     let parse_result = parse(sql)?;
     let nodes = parse_result.protobuf.nodes();
@@ -545,7 +650,7 @@ pub fn write_out_serial_column(
         _ => {
             return Err(ParseError::internal_error(format!(
                 "column \"{column}\" is not a serial or identity column"
-            )))
+            )));
         }
     };
     let location = type_name.location as usize;
@@ -625,9 +730,9 @@ pub enum StatementTarget {
 /// [`translator::create_table_if_not_exists_name`], and for CREATE TEMPORARY
 /// TABLE, which the translation refuses.
 pub fn statement_target(parse_result: &ParseResult) -> Option<StatementTarget> {
+    use pg_query::NodeRef;
     use pg_query::protobuf::node::Node;
     use pg_query::protobuf::{ObjectType, RangeVar};
-    use pg_query::NodeRef;
 
     let schema_of = |relation: &RangeVar| {
         (!relation.schemaname.is_empty()).then(|| relation.schemaname.clone())
@@ -677,8 +782,8 @@ pub fn statement_target(parse_result: &ParseResult) -> Option<StatementTarget> {
 pub fn altered_column_type(
     parse_result: &ParseResult,
 ) -> Option<(Option<String>, String, String, turso_ast::Type)> {
-    use pg_query::protobuf::node::Node;
     use pg_query::protobuf::AlterTableType;
+    use pg_query::protobuf::node::Node;
     let nodes = parse_result.protobuf.nodes();
     let (pg_query::NodeRef::AlterTableStmt(alter), ..) = nodes.first()? else {
         return None;
@@ -708,9 +813,9 @@ pub fn altered_column_type(
 /// altered, when the statement is `ALTER TABLE t ADD COLUMN` or `ALTER TABLE
 /// t ADD CONSTRAINT`. Returns None for all other statements.
 pub fn alter_table_add_table(parse_result: &ParseResult) -> Option<(Option<String>, String)> {
-    use pg_query::protobuf::node::Node;
-    use pg_query::protobuf::AlterTableType;
     use pg_query::NodeRef;
+    use pg_query::protobuf::AlterTableType;
+    use pg_query::protobuf::node::Node;
 
     let nodes = parse_result.protobuf.nodes();
     let (NodeRef::AlterTableStmt(alter), ..) = nodes.first()? else {
@@ -1321,7 +1426,7 @@ mod tests {
     /// that a new pg_query adds or renames fails here.
     #[test]
     fn type_name_fields_are_the_fields_of_type_name() {
-        use pg_query::protobuf::{node, Node, String as StringNode, TypeName};
+        use pg_query::protobuf::{Node, String as StringNode, TypeName, node};
 
         let type_name = serde_json::to_value(TypeName::default()).unwrap();
         let mut fields: Vec<&str> = type_name

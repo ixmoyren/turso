@@ -1,7 +1,7 @@
 //! Fuzz tests for the join optimizer's GOO (Greedy Operator Ordering) algorithm.
 
+use rand::RngExt;
 use rand::seq::SliceRandom;
-use rand::{Rng, RngExt};
 
 use super::helpers;
 use core_tester::common::{TempDatabase, limbo_exec_rows, rng_from_time_or_env};
@@ -35,7 +35,7 @@ fn generate_star_schema(num_dimensions: usize) -> (Vec<String>, String, Vec<Stri
 }
 
 /// Generate a star query with a random FROM clause order.
-fn generate_star_query_randomized<R: Rng>(
+fn generate_star_query_randomized<R: RngExt>(
     rng: &mut R,
     fact_table: &str,
     dimension_tables: &[String],
@@ -67,10 +67,10 @@ fn generate_star_query_randomized<R: Rng>(
 fn has_scan_on_table(eqp_rows: &[Vec<rusqlite::types::Value>], table_name: &str) -> bool {
     for row in eqp_rows {
         assert!(row.len() >= 4);
-        if let rusqlite::types::Value::Text(detail) = &row[3] {
-            if detail.contains(&format!("SCAN {table_name}")) {
-                return true;
-            }
+        if let rusqlite::types::Value::Text(detail) = &row[3]
+            && detail.contains(&format!("SCAN {table_name}"))
+        {
+            return true;
         }
     }
     false

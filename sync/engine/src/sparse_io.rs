@@ -222,7 +222,7 @@ mod tests {
 
         #[expect(clippy::let_underscore_future)]
         let _ = file
-            .pwrite(4096 * 2, buffer.clone(), Completion::new_write(|_| {}))
+            .pwrite(4096 * 2, buffer, Completion::new_write(|_| {}))
             .unwrap();
         assert!(file.has_hole(4096, 4096).unwrap());
         assert!(!file.has_hole(4096 * 2, 4096).unwrap());
@@ -252,7 +252,7 @@ mod tests {
             let c = file
                 .pread(
                     0,
-                    Completion::new_read(buffer.clone(), {
+                    Completion::new_read(buffer, {
                         let read = read.clone();
                         move |result| {
                             read.store(

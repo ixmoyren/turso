@@ -1252,11 +1252,7 @@ fn test_rewritten_result_column_names(tmp_db: TempDatabase) {
         .unwrap();
     let assert_sqlite_names = |sql: &str| {
         let sqlite_stmt = sqlite_conn.prepare(sql).unwrap();
-        let expected: Vec<String> = sqlite_stmt
-            .column_names()
-            .into_iter()
-            .map(String::from)
-            .collect();
+        let expected: Vec<String> = sqlite_stmt.column_names().map(String::from).collect();
         let stmt = conn.prepare(sql).unwrap();
         let names: Vec<String> = (0..stmt.num_columns())
             .map(|i| stmt.get_column_name(i).to_string())

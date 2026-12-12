@@ -1273,7 +1273,7 @@ mod tests {
     fn partial_reads_and_empty_batch_size_validation() {
         let file = Arc::new(ControlledFile::new());
         file.read_limit.store(7, Ordering::SeqCst);
-        let mut changes = ChangesFile::new(file.clone(), Some(crypto()));
+        let mut changes = ChangesFile::new(file, Some(crypto()));
         run(|coro| async move {
             changes.reset(&coro, ChangeKind::Pages).await?;
             changes.append_record(&coro, &[23; 4120]).await?;

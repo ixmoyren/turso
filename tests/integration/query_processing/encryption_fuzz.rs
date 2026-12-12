@@ -162,7 +162,7 @@ struct RandomChooser {
 
 impl Chooser for RandomChooser {
     fn choose(&mut self, enabled: &[Action], decided: &[Action]) -> Action {
-        let action = if decided.len() < GENERATED_DECISIONS {
+        if decided.len() < GENERATED_DECISIONS {
             let rng = &mut self.rng;
             let choices: Vec<_> = enabled
                 .iter()
@@ -178,8 +178,7 @@ impl Chooser for RandomChooser {
             }
         } else {
             fair(enabled, decided)
-        };
-        action
+        }
     }
 }
 
@@ -674,7 +673,7 @@ fn lifecycle(trace: &mut Trace, spec: &LifecycleSpec) {
         .db_opts(DatabaseOpts::new().with_encryption(true).with_attach(true))
         .page_size(turso_core::storage::sqlite3_ondisk::PageSize::new(spec.page_size).unwrap());
     let mut world = World {
-        io: io.clone(),
+        io: io,
         inner,
         target_path: format!("{path}-attached"),
         path,
@@ -930,7 +929,7 @@ fn concurrent_phase(trace: &mut Trace, world: &mut World) {
             break;
         }
         let action = trace.choose(&enabled);
-        let changed = match action.clone() {
+        let changed = match action {
             Action::Start(actor) => start(trace, world, actor),
             Action::Poll(actor) => poll(trace, world, actor),
             Action::Drop(actor) => {
@@ -1088,10 +1087,10 @@ fn poll(trace: &mut Trace, world: &mut World, actor: usize) -> bool {
     let mut active = world.actors[actor].active.take().unwrap();
 
     world.io.set_owner(active.owner.clone());
-    if let Some(pending) = &active.pending {
-        if let Some(error) = pending.get_error() {
-            trace.observe(format!("{} completion error {error:?}", active.owner));
-        }
+    if let Some(pending) = &active.pending
+        && let Some(error) = pending.get_error()
+    {
+        trace.observe(format!("{} completion error {error:?}", active.owner));
     }
     active.pending = None;
     if let (Command::Insert(id), true) = (active.command, active.allowed) {

@@ -254,7 +254,7 @@ fn test_wal_1_writer_1_reader() -> Result<()> {
             *rows += 1;
         }
     });
-    let rows_ = rows.clone();
+    let rows_ = rows;
     let reader_thread = std::thread::spawn(move || {
         let conn = db
             .connect(ConnectOpts::new(SessionRole::Superuser))
@@ -384,7 +384,7 @@ fn test_deferred_transaction_first_write_retries_stale_snapshot() {
 
     let stop = Arc::new(AtomicBool::new(false));
     let writer_stop = stop.clone();
-    let writer_db = db.clone();
+    let writer_db = db;
     let writer = std::thread::spawn(move || {
         let conn = writer_db
             .connect(ConnectOpts::new(SessionRole::Superuser))

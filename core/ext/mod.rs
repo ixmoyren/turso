@@ -87,19 +87,16 @@ unsafe extern "C" fn register_vtab_module(
         }
 
         if kind == VTabKind::TableValuedFunction {
-            match VirtualTable::function(ext_ctx.dialect.as_ref(), &name_str, syms) {
-                Ok(vtab) => {
-                    let table = Arc::new(Table::Virtual(vtab));
-                    let mutex = &*(ext_ctx.schema as *mut Mutex<Arc<Schema>>);
-                    let mut guard = mutex.lock();
-                    let Ok(schema) = Schema::try_make_mut(&mut guard) else {
-                        return ResultCode::Error;
-                    };
-                    schema.insert_table(NamespaceId::ROOT, name_str, table);
-                }
-                _ => {
+            if let Ok(vtab) = VirtualTable::function(ext_ctx.dialect.as_ref(), &name_str, syms) {
+                let table = Arc::new(Table::Virtual(vtab));
+                let mutex = &*(ext_ctx.schema as *mut Mutex<Arc<Schema>>);
+                let mut guard = mutex.lock();
+                let Ok(schema) = Schema::try_make_mut(&mut guard) else {
                     return ResultCode::Error;
-                }
+                };
+                schema.insert_table(NamespaceId::ROOT, name_str, table);
+            } else {
+                return ResultCode::Error;
             }
         }
     }

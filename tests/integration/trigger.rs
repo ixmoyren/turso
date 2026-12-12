@@ -607,7 +607,7 @@ fn test_trigger_self_insert_regression(db: TempDatabase) -> anyhow::Result<()> {
     )?;
 
     // Run integrity check using rusqlite to verify database is not corrupted
-    let rusqlite_conn = rusqlite::Connection::open(db.path.clone())?;
+    let rusqlite_conn = rusqlite::Connection::open(db.path)?;
     let mut stmt = rusqlite_conn.prepare("PRAGMA integrity_check")?;
     let mut rows = stmt.query([])?;
 

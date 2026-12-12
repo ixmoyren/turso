@@ -27,7 +27,7 @@ thiserror = { workspace = true }
 turso_ast = { workspace = true }
 
 [build-dependencies]
-bindgen = "0.66.1"
+bindgen = "0.73.2"
 cc = "1.0.83"
 fs_extra = "1.2.0"
 glob = "0.3.1"

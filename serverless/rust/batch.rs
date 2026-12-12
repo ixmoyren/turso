@@ -399,35 +399,35 @@ pub(crate) fn decode_batch_result(
         };
     }
 
-    if let Some(begin) = layout.begin {
-        if step_results[begin].is_none() {
-            return DecodedBatch {
-                outcome: Err(Error::Http(
-                    "batch response is missing the BEGIN result".to_string(),
-                )),
-                last_insert_rowid,
-            };
-        }
+    if let Some(begin) = layout.begin
+        && step_results[begin].is_none()
+    {
+        return DecodedBatch {
+            outcome: Err(Error::Http(
+                "batch response is missing the BEGIN result".to_string(),
+            )),
+            last_insert_rowid,
+        };
     }
-    if let Some(commit) = layout.commit {
-        if step_results[commit].is_none() {
-            return DecodedBatch {
-                outcome: Err(Error::Http(
-                    "batch response is missing the COMMIT result".to_string(),
-                )),
-                last_insert_rowid,
-            };
-        }
+    if let Some(commit) = layout.commit
+        && step_results[commit].is_none()
+    {
+        return DecodedBatch {
+            outcome: Err(Error::Http(
+                "batch response is missing the COMMIT result".to_string(),
+            )),
+            last_insert_rowid,
+        };
     }
-    if let Some(rollback) = layout.rollback {
-        if step_results[rollback].is_some() {
-            return DecodedBatch {
-                outcome: Err(Error::Http(
-                    "batch response ran ROLLBACK after a successful COMMIT".to_string(),
-                )),
-                last_insert_rowid,
-            };
-        }
+    if let Some(rollback) = layout.rollback
+        && step_results[rollback].is_some()
+    {
+        return DecodedBatch {
+            outcome: Err(Error::Http(
+                "batch response ran ROLLBACK after a successful COMMIT".to_string(),
+            )),
+            last_insert_rowid,
+        };
     }
 
     let outcome = outputs

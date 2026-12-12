@@ -2618,7 +2618,7 @@ fn serial_prerequisites_clean_up_when_abandoned() {
         for reset in [false, true] {
             let io = Arc::new(CountedYieldIO::default());
             let db = turso_pg::open_database_with_io(
-                io.clone(),
+                io,
                 "pending.db",
                 OpenFlags::default(),
                 DatabaseOpts::new(),

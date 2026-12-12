@@ -114,7 +114,7 @@ mod expression_index_fuzz_tests {
             .iter()
             .flat_map(|(_, _, cols)| cols.iter().copied())
             .collect();
-        cols.sort();
+        cols.sort_unstable();
         cols.dedup();
         cols
     }

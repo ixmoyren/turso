@@ -523,12 +523,11 @@ impl Fuzzer {
         if let Err(e) = self.write_sql_file(&executed_sql) {
             tracing::warn!("Failed to write test.sql: {e}");
         }
-        if self.config.coverage {
-            if let Some(cov) = coverage {
-                if let Err(e) = self.write_coverage_report(&cov) {
-                    tracing::warn!("Failed to write coverage report: {e}");
-                }
-            }
+        if self.config.coverage
+            && let Some(cov) = coverage
+            && let Err(e) = self.write_coverage_report(&cov)
+        {
+            tracing::warn!("Failed to write coverage report: {e}");
         }
         stats.print_table(&self.config);
 
@@ -1035,24 +1034,24 @@ impl Fuzzer {
                 fk_coverage.record(&schema, stmt.written_table.as_deref());
             }
 
-            if self.config.foreign_keys {
-                if let Some(diff) = foreign_key_violations_differ(
+            if self.config.foreign_keys
+                && let Some(diff) = foreign_key_violations_differ(
                     &self.turso_conn,
                     &self.sqlite_conn,
                     self.hidden_rowids(),
-                ) {
-                    let reason = format!(
-                        "PRAGMA foreign_key_check differs after statement {i}:\n  SQL: {}\n{diff}",
-                        stmt.sql
-                    );
-                    return Err(self.fail_after_statement(
-                        stats,
-                        executed_sql,
-                        &schema,
-                        &stmt.sql,
-                        reason,
-                    ));
-                }
+                )
+            {
+                let reason = format!(
+                    "PRAGMA foreign_key_check differs after statement {i}:\n  SQL: {}\n{diff}",
+                    stmt.sql
+                );
+                return Err(self.fail_after_statement(
+                    stats,
+                    executed_sql,
+                    &schema,
+                    &stmt.sql,
+                    reason,
+                ));
             }
 
             let rollback_ended_transaction = transaction_ended(&self.turso_conn, in_transaction);
@@ -1115,10 +1114,10 @@ impl Fuzzer {
         let check_ok = |result: &QueryResult, db_name: &str| -> Result<()> {
             match result {
                 QueryResult::Rows(rows) if rows.len() == 1 && rows.rows()[0].0.len() == 1 => {
-                    if let QueryValue::Text(ref text) = rows.rows()[0].0[0] {
-                        if text == "ok" {
-                            return Ok(());
-                        }
+                    if let QueryValue::Text(ref text) = rows.rows()[0].0[0]
+                        && text == "ok"
+                    {
+                        return Ok(());
                     }
                     bail!("{db_name} integrity check failed: {:?}", rows);
                 }

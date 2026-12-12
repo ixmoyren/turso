@@ -188,7 +188,7 @@ impl IvmState {
     /// index. Creation is additionally gated on autocommit by the caller so a
     /// generated ROLLBACK can never undo a tracked view.
     pub(crate) fn wants_view(&self, stmt_index: usize) -> bool {
-        self.views.len() < MAX_VIEWS && stmt_index % CREATE_ATTEMPT_INTERVAL == 0
+        self.views.len() < MAX_VIEWS && stmt_index.is_multiple_of(CREATE_ATTEMPT_INTERVAL)
     }
 
     /// Whether the runner should run the next collation/mixed-type probe
@@ -1240,7 +1240,7 @@ fn aggregate(table: &Table, rng: &mut ChaCha8Rng) -> String {
         .filter(|c| matches!(c.data_type, DataType::Integer | DataType::Real))
         .collect();
 
-    let mut exprs = vec![format!("COUNT(*) AS cnt")];
+    let mut exprs = vec!["COUNT(*) AS cnt".to_string()];
     if !numeric_cols.is_empty() {
         for (i, func) in ["SUM", "AVG", "MIN", "MAX"].iter().enumerate() {
             if rng.random_bool(0.5) {
@@ -1316,7 +1316,7 @@ fn scalar_aggregate(table: &Table, rng: &mut ChaCha8Rng) -> String {
         .filter(|c| matches!(c.data_type, DataType::Integer | DataType::Real))
         .collect();
 
-    let mut exprs = vec![format!("COUNT(*) AS cnt")];
+    let mut exprs = vec!["COUNT(*) AS cnt".to_string()];
     if !numeric_cols.is_empty() {
         for (i, func) in ["SUM", "AVG", "MIN", "MAX"].iter().enumerate() {
             if rng.random_bool(0.4) {

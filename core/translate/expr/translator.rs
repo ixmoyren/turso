@@ -1747,7 +1747,7 @@ fn translate_self_table_column_expr(
         match self_table_context {
             Some(SelfTableContext::ForSelect {
                 table_ref_id: real_id,
-                ref referenced_tables,
+                referenced_tables,
             }) => {
                 let real_col = Expr::Column {
                     database: None,

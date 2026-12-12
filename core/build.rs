@@ -35,15 +35,15 @@ fn main() {
             // HEAD changes on checkout/switch
             println!("cargo::rerun-if-changed={}", head_path.display());
             // The ref file (e.g., refs/heads/main) changes on commit
-            if let Ok(head_content) = fs::read_to_string(&head_path) {
-                if let Some(ref_path) = head_content.strip_prefix("ref: ") {
-                    let ref_base = git_common_dir.as_deref().unwrap_or(git_dir.as_path());
-                    let ref_path = ref_base.join(ref_path.trim());
-                    println!("cargo::rerun-if-changed={}", ref_path.display());
-                    if !ref_path.exists() {
-                        let packed_refs = ref_base.join("packed-refs");
-                        println!("cargo::rerun-if-changed={}", packed_refs.display());
-                    }
+            if let Ok(head_content) = fs::read_to_string(&head_path)
+                && let Some(ref_path) = head_content.strip_prefix("ref: ")
+            {
+                let ref_base = git_common_dir.as_deref().unwrap_or(git_dir.as_path());
+                let ref_path = ref_base.join(ref_path.trim());
+                println!("cargo::rerun-if-changed={}", ref_path.display());
+                if !ref_path.exists() {
+                    let packed_refs = ref_base.join("packed-refs");
+                    println!("cargo::rerun-if-changed={}", packed_refs.display());
                 }
             }
         }

@@ -263,10 +263,10 @@ fn the_index_of_a_constraint_is_named_after_the_constraint(db: TempDatabase) {
         .unwrap();
 
     let names: Vec<String> = class_rows(&conn).into_iter().map(|row| row.1).collect();
-    assert!(names.contains(&"t_pkey".to_string()), "{names:?}");
-    assert!(names.contains(&"t_b_c_key".to_string()), "{names:?}");
-    assert!(names.contains(&"t_c_key".to_string()), "{names:?}");
-    assert!(names.contains(&"my_key".to_string()), "{names:?}");
+    assert!(names.iter().any(|i| i == "t_pkey"), "{names:?}");
+    assert!(names.iter().any(|i| i == "t_b_c_key"), "{names:?}");
+    assert!(names.iter().any(|i| i == "t_c_key"), "{names:?}");
+    assert!(names.iter().any(|i| i == "my_key"), "{names:?}");
     assert!(
         names
             .iter()

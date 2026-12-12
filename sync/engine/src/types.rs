@@ -288,23 +288,23 @@ impl DatabaseMetadata {
         // this, and a spurious `true` makes every open rewrite the metadata
         // file, racing with concurrent opens reading it.
         let mut changed = false;
-        if let Some(remote_url) = configuration.remote_url {
-            if saved_configuration.remote_url.as_ref() != Some(&remote_url) {
-                saved_configuration.remote_url = Some(remote_url);
-                changed = true;
-            }
+        if let Some(remote_url) = configuration.remote_url
+            && saved_configuration.remote_url.as_ref() != Some(&remote_url)
+        {
+            saved_configuration.remote_url = Some(remote_url);
+            changed = true;
         }
-        if let Some(partial_sync_prefetch) = configuration.partial_sync_prefetch {
-            if saved_configuration.partial_sync_prefetch != Some(partial_sync_prefetch) {
-                saved_configuration.partial_sync_prefetch = Some(partial_sync_prefetch);
-                changed = true;
-            }
+        if let Some(partial_sync_prefetch) = configuration.partial_sync_prefetch
+            && saved_configuration.partial_sync_prefetch != Some(partial_sync_prefetch)
+        {
+            saved_configuration.partial_sync_prefetch = Some(partial_sync_prefetch);
+            changed = true;
         }
-        if let Some(partial_sync_segment_size) = configuration.partial_sync_segment_size {
-            if saved_configuration.partial_sync_segment_size != Some(partial_sync_segment_size) {
-                saved_configuration.partial_sync_segment_size = Some(partial_sync_segment_size);
-                changed = true;
-            }
+        if let Some(partial_sync_segment_size) = configuration.partial_sync_segment_size
+            && saved_configuration.partial_sync_segment_size != Some(partial_sync_segment_size)
+        {
+            saved_configuration.partial_sync_segment_size = Some(partial_sync_segment_size);
+            changed = true;
         }
         changed
     }

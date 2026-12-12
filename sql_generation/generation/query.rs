@@ -34,14 +34,14 @@ impl Arbitrary for Create {
 }
 
 impl Arbitrary for CreateTrigger {
-    fn arbitrary<R: Rng + ?Sized, C: GenerationContext>(rng: &mut R, context: &C) -> Self {
+    fn arbitrary<R: RngExt + ?Sized, C: GenerationContext>(rng: &mut R, context: &C) -> Self {
         let table = pick(context.tables(), rng);
         Self::for_table(rng, &table.name)
     }
 }
 
 impl CreateTrigger {
-    pub fn for_table<R: Rng + ?Sized>(rng: &mut R, table_name: &str) -> Self {
+    pub fn for_table<R: RngExt + ?Sized>(rng: &mut R, table_name: &str) -> Self {
         let event = *pick(
             &[
                 TriggerEvent::Insert,

@@ -3405,7 +3405,7 @@ fn rewrite_trigger_sql_for_column_rename(
         let _ = walk_expr_mut(
             &mut when_expr.clone(),
             &mut |ex: &mut ast::Expr| -> Result<WalkControl> {
-                if let ast::Expr::Id(ref name) | ast::Expr::Name(ref name) = ex {
+                if let &mut ast::Expr::Id(ref name) | &mut ast::Expr::Name(ref name) = ex {
                     if crate::schema::ident::same(
                         resolver.schema().ident_rules(),
                         name.as_str(),
@@ -4039,11 +4039,11 @@ impl TriggerColumnRename<'_> {
                     }
                 }
 
-                if let Some(ref mut from_clause) = from {
+                if let Some(from_clause) = from {
                     self.joined_tables(from_clause, outer_target_qualifiers)?;
                 }
 
-                if let Some(ref mut where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     self.expr(
                         where_expr,
                         ColumnRenameExprTraversal::Normal,
@@ -4064,7 +4064,7 @@ impl TriggerColumnRename<'_> {
                     )?;
                 }
 
-                if let Some(ref mut group_by) = group_by {
+                if let Some(group_by) = group_by {
                     for expr in &mut group_by.exprs {
                         self.expr(
                             expr,
@@ -4520,7 +4520,7 @@ fn validate_trigger_columns_after_drop(
                         return Ok(Some(bad));
                     }
                 }
-                if let Some(ref where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     if let Some(bad) = check.expr(where_expr, &visible_columns)? {
                         return Ok(Some(bad));
                     }
@@ -4540,7 +4540,7 @@ fn validate_trigger_columns_after_drop(
                 ..
             } => {
                 let cmd_table_cols = check.table_columns(tbl_name.as_str(), None);
-                if let Some(ref where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     if let Some(bad) =
                         check.expr(where_expr, cmd_table_cols.as_deref().unwrap_or(&[]))?
                     {
@@ -5026,7 +5026,7 @@ impl DropColumnCheck<'_> {
                     )
                 {
                     // NEW.col / OLD.col — validate against owning table columns
-                    if let Some(ref cols) = owning_table_columns {
+                    if let Some(cols) = owning_table_columns {
                         if !cols.contains(&col_norm) {
                             return Some(format!("{ns}.{col}"));
                         }

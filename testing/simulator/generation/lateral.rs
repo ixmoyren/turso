@@ -117,10 +117,10 @@ fn pick_subquery_table<'a, R: RngExt + ?Sized>(
     used_tables: &[&'a Table],
     row_limit: usize,
 ) -> Option<&'a Table> {
-    if rng.random_bool(0.5) {
-        if let Some(table) = pick_table(rng, used_tables, 1, row_limit) {
-            return Some(table);
-        }
+    if rng.random_bool(0.5)
+        && let Some(table) = pick_table(rng, used_tables, 1, row_limit)
+    {
+        return Some(table);
     }
     pick_table(rng, tables, 1, row_limit)
 }

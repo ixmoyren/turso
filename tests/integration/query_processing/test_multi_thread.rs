@@ -106,7 +106,7 @@ fn test_create_multiple_connections(tmp_db: TempDatabase) -> anyhow::Result<()> 
         })
         .unwrap();
 
-        rows.sort();
+        rows.sort_unstable();
         assert_eq!(rows, (0..10).collect::<Vec<_>>());
     }
     Ok(())
@@ -146,7 +146,7 @@ fn test_reader_writer(tmp_db: TempDatabase) -> anyhow::Result<()> {
             }));
         }
         {
-            let current_written_rows = current_written_rows.clone();
+            let current_written_rows = current_written_rows;
             threads.push(std::thread::spawn(move || {
                 let conn = tmp_db.connect_limbo();
                 loop {
@@ -162,7 +162,7 @@ fn test_reader_writer(tmp_db: TempDatabase) -> anyhow::Result<()> {
                         rows.push(x);
                         Ok(())
                     }).unwrap();
-                    rows.sort();
+                    rows.sort_unstable();
                     for i in 0..current_written_rows {
                         let i = i as i64;
                         assert!(

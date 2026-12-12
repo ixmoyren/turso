@@ -712,7 +712,7 @@ fn pull_commits_the_change_id_together_with_the_pages() {
 
     let mut change_ids_with_new_pages = Vec::new();
     while run_once(&sync, &server, &io, &apply) == TursoStatusCode::Io {
-        if read(&conn, &io).unwrap().contains(&"second".to_string()) {
+        if read(&conn, &io).unwrap().iter().any(|i| i == "second") {
             change_ids_with_new_pages.push(last_synced_change_id(&conn, &io));
         }
     }

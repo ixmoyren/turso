@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 mod turso;
 mod turso_sync;
 

@@ -257,7 +257,7 @@ fn setup_hidden_root_reuse(park: usize) -> Setup {
 fn total_commit_io_pumps_hidden_root_reuse() -> usize {
     let io = Arc::new(QueuedIo::new());
     let db = Database::open_file(
-        io.clone(),
+        io,
         "publish-backfill-hidden-root-race-dry.db",
         Arc::new(SqliteDialect),
     )
@@ -321,12 +321,8 @@ fn total_commit_io_pumps_hidden_root_reuse() -> usize {
 fn wal_stale_publish_backfill_hides_committed_rows() {
     let total_yields = {
         let io = Arc::new(QueuedIo::new());
-        let db = Database::open_file(
-            io.clone(),
-            "publish-backfill-race-dry.db",
-            Arc::new(SqliteDialect),
-        )
-        .unwrap();
+        let db = Database::open_file(io, "publish-backfill-race-dry.db", Arc::new(SqliteDialect))
+            .unwrap();
         let a = db
             .connect(ConnectOpts::new(SessionRole::Superuser))
             .unwrap();

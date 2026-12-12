@@ -137,7 +137,7 @@ fn run_checkpoint_crash_scenario(sync_pragma: &str) -> anyhow::Result<()> {
         .map(|v| format!("{}x{}", &v[..1], v.len()))
         .collect();
     assert!(
-        distinct == vec![old.clone()] || distinct == vec![new.clone()],
+        distinct == vec![old] || distinct == vec![new],
         "torn recovery: database is neither S0 (all 'A') nor the committed \
          transaction T (all 'B'); distinct values: {labels:?}",
     );

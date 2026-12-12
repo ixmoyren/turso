@@ -10,7 +10,7 @@ use turso_sqlite::SqliteDialect;
 
 use bitmaps::Bitmap;
 use garde::Validate;
-use rand::{Rng, RngExt, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use sql_generation::generation::GenerationContext;
 use sql_generation::generation::generated_expr::rename_column_refs_in_expr;
@@ -740,16 +740,16 @@ where
                         (TransactionMode::Read, TransactionMode::Write) => {
                             snapshot.set_transaction_mode(transaction_mode)
                         }
-                        (TransactionMode::Concurrent, TransactionMode::Write) => {
-                            if query.requires_exclusive_tx() {
-                                // MVCC requires an exclusive write tx for DDL
-                                // (see Query::requires_exclusive_tx). The plan
-                                // generator forces a commit before these
-                                // statements, so this upgrade rarely fires —
-                                // kept for defensive correctness if a snapshot
-                                // is built directly.
-                                snapshot.set_transaction_mode(transaction_mode)
-                            }
+                        (TransactionMode::Concurrent, TransactionMode::Write)
+                            if query.requires_exclusive_tx() =>
+                        {
+                            // MVCC requires an exclusive write tx for DDL
+                            // (see Query::requires_exclusive_tx). The plan
+                            // generator forces a commit before these
+                            // statements, so this upgrade rarely fires —
+                            // kept for defensive correctness if a snapshot
+                            // is built directly.
+                            snapshot.set_transaction_mode(transaction_mode)
                         }
                         _ => {}
                     };
@@ -1086,6 +1086,751 @@ impl<'a> Deref for ShadowTablesMut<'a> {
 impl<'a> DerefMut for ShadowTablesMut<'a> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.tables_mut()
+    }
+}
+
+/// Shadow model for a sequence. Like the engine, which stores each sequence in a
+/// backing table, a rollback undoes CREATE SEQUENCE, DROP SEQUENCE, nextval and setval.
+#[derive(Debug, Clone)]
+struct ShadowSequence {
+    name: String,
+    current_value: i64,
+    increment_by: i64,
+    min_value: i64,
+    max_value: i64,
+    is_called: bool,
+    cycle: bool,
+}
+
+pub(crate) struct SimulatorEnv {
+    pub(crate) opts: SimulatorOpts,
+    pub(crate) profile: Profile,
+    pub(crate) connections: Vec<SimConnection>,
+    pub(crate) io: Arc<dyn SimIO>,
+    pub(crate) db: Option<Arc<Database>>,
+    pub(crate) rng: ChaCha8Rng,
+
+    seed: u64,
+    pub(crate) paths: Paths,
+    pub(crate) type_: SimulationType,
+    phase: SimulationPhase,
+    pub(crate) io_backend: IoBackend,
+
+    /// If connection state is None, means we are not in a transaction
+    connection_tables: Vec<Option<TransactionTables>>,
+    /// Bit map indicating whether a connection has executed a query that is not transaction related
+    ///
+    /// E.g Select, Insert, Create
+    /// and not Begin, Commit, Rollback \
+    /// Has max size of 64 to accomodate 64 connections
+    connection_last_query: Bitmap<64>,
+    // Table data that is committed into the database or wal
+    committed_tables: Vec<Table>,
+    /// Names of attached databases (e.g. ["aux0", "aux1", "aux2"])
+    pub(crate) attached_dbs: Vec<String>,
+    /// Sequences that are committed into the database or wal
+    committed_sequences: Vec<ShadowSequence>,
+}
+
+impl UnwindSafe for SimulatorEnv {}
+
+impl SimulatorEnv {
+    fn clone_without_connections(&self) -> Self {
+        SimulatorEnv {
+            opts: self.opts.clone(),
+            io: self.io.clone(),
+            db: self.db.clone(),
+            rng: self.rng.clone(),
+            seed: self.seed,
+            paths: self.paths.clone(),
+            type_: self.type_,
+            phase: self.phase,
+            io_backend: self.io_backend,
+            profile: self.profile.clone(),
+            connections: (0..self.connections.len())
+                .map(|_| SimConnection::Disconnected)
+                .collect(),
+            // TODO: not sure if connection_tables should be recreated instead
+            connection_tables: self.connection_tables.clone(),
+            connection_last_query: self.connection_last_query,
+            committed_tables: self.committed_tables.clone(),
+            attached_dbs: self.attached_dbs.clone(),
+            committed_sequences: self.committed_sequences.clone(),
+        }
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.clear_tables();
+        self.connections.iter_mut().for_each(|c| c.disconnect());
+        self.rng = ChaCha8Rng::seed_from_u64(self.opts.seed);
+
+        let latency_prof = &self.profile.io.latency;
+
+        let io: Arc<dyn SimIO> = match self.io_backend {
+            IoBackend::Memory => Arc::new(MemorySimIO::new(
+                self.opts.seed,
+                self.opts.page_size,
+                latency_prof.latency_probability,
+                latency_prof.min_tick,
+                latency_prof.max_tick,
+            )),
+            _ => Arc::new(
+                SimulatorIO::new(
+                    self.opts.seed,
+                    self.opts.page_size,
+                    latency_prof.latency_probability,
+                    latency_prof.min_tick,
+                    latency_prof.max_tick,
+                    self.io_backend,
+                )
+                .unwrap(),
+            ),
+        };
+
+        // Remove existing database file
+        let db_path = self.get_db_path();
+        if db_path.exists() {
+            std::fs::remove_file(&db_path).unwrap();
+        }
+
+        let wal_path = db_path.with_extension("db-wal");
+        if wal_path.exists() {
+            std::fs::remove_file(&wal_path).unwrap();
+        }
+
+        // Remove MVCC logical log file
+        let log_path = db_path.with_extension("db-log");
+        if log_path.exists() {
+            std::fs::remove_file(&log_path).unwrap();
+        }
+
+        // Remove attached database files
+        for name in &self.attached_dbs {
+            let aux_path = self.paths.aux_db(&self.type_, &self.phase, name);
+            if aux_path.exists() {
+                std::fs::remove_file(&aux_path).unwrap();
+            }
+            let aux_wal = aux_path.with_extension("db-wal");
+            if aux_wal.exists() {
+                std::fs::remove_file(&aux_wal).unwrap();
+            }
+            let aux_log = aux_path.with_extension("db-log");
+            if aux_log.exists() {
+                std::fs::remove_file(&aux_log).unwrap();
+            }
+        }
+
+        self.db = None;
+
+        let db = match Database::open_file_with_flags(
+            io.clone(),
+            db_path.to_str().unwrap(),
+            turso_core::OpenFlags::default(),
+            turso_core::DatabaseOpts::new()
+                .with_autovacuum(true)
+                .with_attach(true),
+            None,
+            Arc::new(SqliteDialect),
+        ) {
+            Ok(db) => db,
+            Err(e) => {
+                tracing::error!(%e);
+                panic!("error opening simulator test file {db_path:?}: {e:?}");
+            }
+        };
+
+        // Re-enable MVCC mode if the profile says to use MVCC
+        if self.profile.mvcc {
+            let conn = db
+                .connect(ConnectOpts::new(SessionRole::Superuser))
+                .expect("Failed to create connection for MVCC setup");
+            conn.execute(format!("PRAGMA page_size = {}", self.opts.page_size))
+                .expect("Failed to set the page size before enabling MVCC");
+            conn.execute("PRAGMA journal_mode = 'mvcc'")
+                .expect("Failed to enable MVCC mode");
+
+            enable_mvcc_on_attached_dbs(
+                &io,
+                self.attached_dbs
+                    .iter()
+                    .map(|name| self.get_aux_db_path(name)),
+                self.opts.page_size,
+            );
+        }
+
+        self.io = io;
+        self.db = Some(db);
+    }
+
+    pub(crate) fn get_db_path(&self) -> PathBuf {
+        self.paths.db(&self.type_, &self.phase)
+    }
+
+    pub(crate) fn get_aux_db_path(&self, name: &str) -> PathBuf {
+        self.paths.aux_db(&self.type_, &self.phase, name)
+    }
+
+    pub(crate) fn get_plan_path(&self) -> PathBuf {
+        self.paths.plan(&self.type_, &self.phase)
+    }
+
+    pub(crate) fn clone_as(&self, simulation_type: SimulationType) -> Self {
+        let mut env = self.clone_without_connections();
+        env.type_ = simulation_type;
+        env.clear();
+        env
+    }
+
+    pub(crate) fn clone_at_phase(&self, phase: SimulationPhase) -> Self {
+        let mut env = self.clone_without_connections();
+        env.phase = phase;
+        env.clear();
+        env
+    }
+
+    /// Name, MINVALUE and MAXVALUE of each sequence that connection `conn_index` sees.
+    pub(crate) fn sequence_info(&self, conn_index: usize) -> Vec<(String, i64, i64)> {
+        // Filter out sequences reserved by the SequenceMonotonicity
+        // property — that property's assertion expects a fresh seq
+        // returning `start` on the first nextval. If the regular
+        // workload picks the same name and emits nextval / setval /
+        // drop on it between the property's CREATE SEQUENCE and its
+        // first nextval, the assertion observes engine state already
+        // moved by another connection and bails.
+        self.get_conn_tables(conn_index)
+            .sequences()
+            .iter()
+            .filter(|s| !s.name.starts_with("seq_mono_"))
+            .map(|s| (s.name.clone(), s.min_value, s.max_value))
+            .collect()
+    }
+
+    pub(crate) fn choose_conn(&self, rng: &mut impl RngExt) -> usize {
+        rng.random_range(0..self.connections.len())
+    }
+
+    pub(crate) fn can_simulate_power_loss(&self) -> bool {
+        !self.profile.mvcc
+            && self.io_backend == IoBackend::Memory
+            && matches!(self.type_, SimulationType::Default)
+    }
+
+    /// Rng only used for generating interactions. By having a separate Rng we can guarantee that a particular seed
+    /// will always create the same interactions plan, regardless of the changes that happen in the Database code
+    pub(crate) fn gen_rng(&self) -> ChaCha8Rng {
+        // Seed + 1 so that there is no relation with the original seed, and so we have no way to accidently generate
+        // the first Create statement twice in a row
+        ChaCha8Rng::seed_from_u64(self.seed + 1)
+    }
+}
+
+impl SimulatorEnv {
+    pub(crate) fn new(
+        seed: u64,
+        cli_opts: &SimulatorCLI,
+        paths: Paths,
+        simulation_type: SimulationType,
+        profile: &Profile,
+    ) -> Self {
+        let mut rng = ChaCha8Rng::seed_from_u64(seed);
+
+        let num_attached = rng.random_range(1..=3usize);
+        let attached_dbs: Vec<String> = (0..num_attached).map(|i| format!("aux{i}")).collect();
+        let max_interactions = rng.random_range(cli_opts.minimum_tests..=cli_opts.maximum_tests);
+        // Drawing the page size before the other settings would change the number of
+        // attached databases and the plan length of every seed.
+        let drawn_page_size =
+            1usize << rng.random_range(PageSize::MIN.ilog2()..=PageSize::MAX.ilog2());
+        let page_size = cli_opts.page_size.map_or(drawn_page_size, |size| {
+            PageSize::new(size)
+                .unwrap_or_else(|| panic!("--page-size {size} is not a valid page size"))
+                .get() as usize
+        });
+        tracing::info!("page_size={page_size}");
+
+        let mut opts = SimulatorOpts {
+            seed,
+            ticks: usize::MAX,
+            disable_select_optimizer: cli_opts.disable_select_optimizer,
+            disable_insert_values_select: cli_opts.disable_insert_values_select,
+            disable_double_create_failure: cli_opts.disable_double_create_failure,
+            disable_select_limit: cli_opts.disable_select_limit,
+            disable_delete_select: cli_opts.disable_delete_select,
+            disable_drop_select: cli_opts.disable_drop_select,
+            disable_where_true_false_null: cli_opts.disable_where_true_false_null,
+            disable_union_all_preserves_cardinality: cli_opts
+                .disable_union_all_preserves_cardinality,
+            disable_lateral_matches_json_each: cli_opts.disable_lateral_matches_json_each,
+            disable_savepoint_rollback: cli_opts.disable_savepoint_rollback,
+            disable_fsync_no_wait: cli_opts.disable_fsync_no_wait,
+            disable_faulty_query: cli_opts.disable_faulty_query,
+            page_size,
+            max_interactions,
+            max_time_simulation: cli_opts.maximum_time,
+            disable_reopen_database: cli_opts.disable_reopen_database,
+            disable_integrity_check: cli_opts.disable_integrity_check,
+            cache_size: profile.cache_size_pages.unwrap_or(DEFAULT_CACHE_SIZE),
+        };
+
+        // Remove existing database file if it exists
+        let db_path = paths.db(&simulation_type, &SimulationPhase::Test);
+
+        if db_path.exists() {
+            std::fs::remove_file(&db_path).unwrap();
+        }
+
+        let wal_path = db_path.with_extension("db-wal");
+        if wal_path.exists() {
+            std::fs::remove_file(&wal_path).unwrap();
+        }
+
+        // Remove MVCC logical log file
+        let log_path = db_path.with_extension("db-log");
+        if log_path.exists() {
+            std::fs::remove_file(&log_path).unwrap();
+        }
+
+        // Remove attached database files if they exist
+        for name in &attached_dbs {
+            let aux_path = paths.aux_db(&simulation_type, &SimulationPhase::Test, name);
+            if aux_path.exists() {
+                std::fs::remove_file(&aux_path).unwrap();
+            }
+            let aux_wal = aux_path.with_extension("db-wal");
+            if aux_wal.exists() {
+                std::fs::remove_file(&aux_wal).unwrap();
+            }
+            let aux_log = aux_path.with_extension("db-log");
+            if aux_log.exists() {
+                std::fs::remove_file(&aux_log).unwrap();
+            }
+        }
+
+        let mut profile = profile.clone();
+        // Conditionals here so that we can override some profile options from the CLI
+        if let Some(mvcc) = cli_opts.mvcc {
+            profile.mvcc = mvcc;
+        }
+        if profile.mvcc {
+            profile.query.gen_opts.query.insert.allow_implicit_rowids = false;
+        }
+        if let Some(latency_prob) = cli_opts.latency_probability {
+            profile.io.latency.latency_probability = latency_prob;
+        }
+        if let Some(max_tick) = cli_opts.max_tick {
+            profile.io.latency.max_tick = max_tick;
+        }
+        if let Some(min_tick) = cli_opts.min_tick {
+            profile.io.latency.min_tick = min_tick;
+        }
+        if cli_opts.differential {
+            // Disable faults when running against sqlite as we cannot control faults on it
+            profile.io.enable = false;
+            // Disable limits due to differences in return order from turso and rusqlite
+            opts.disable_select_limit = true;
+
+            // There is no `ALTER COLUMN` in SQLite
+            profile.query.gen_opts.query.alter_table.alter_column = false;
+
+            // SQLite has no CREATE SEQUENCE / nextval / setval. Disable the
+            // sequence-related query generators and the SequenceMonotonicity
+            // property when running differentially against rusqlite —
+            // otherwise the differential run aborts on the first emitted
+            // `CREATE SEQUENCE` with `syntax error near "SEQUENCE"`.
+            profile.query.create_sequence_weight = 0;
+            profile.query.drop_sequence_weight = 0;
+            profile.query.nextval_weight = 0;
+            profile.query.setval_weight = 0;
+
+            // SQLite does not have LATERAL joins, so we can't use this property.
+            opts.disable_lateral_matches_json_each = true;
+        }
+        let mut io_backend = cli_opts.io_backend.unwrap_or_default();
+        if cli_opts.swarm {
+            swarm::apply(seed, cli_opts, &mut profile, &mut opts, &mut io_backend);
+        }
+
+        profile.validate().unwrap();
+
+        let latency_prof = &profile.io.latency;
+
+        let io: Arc<dyn SimIO> = match io_backend {
+            IoBackend::Memory => Arc::new(MemorySimIO::new(
+                opts.seed,
+                opts.page_size,
+                latency_prof.latency_probability,
+                latency_prof.min_tick,
+                latency_prof.max_tick,
+            )),
+            _ => Arc::new(
+                SimulatorIO::new(
+                    opts.seed,
+                    opts.page_size,
+                    latency_prof.latency_probability,
+                    latency_prof.min_tick,
+                    latency_prof.max_tick,
+                    io_backend,
+                )
+                .unwrap(),
+            ),
+        };
+
+        let db = match Database::open_file_with_flags(
+            io.clone(),
+            db_path.to_str().unwrap(),
+            turso_core::OpenFlags::default(),
+            turso_core::DatabaseOpts::new()
+                .with_autovacuum(true)
+                .with_attach(true),
+            None,
+            Arc::new(SqliteDialect),
+        ) {
+            Ok(db) => db,
+            Err(e) => {
+                panic!("error opening simulator test file {db_path:?}: {e:?}");
+            }
+        };
+
+        // Switch to MVCC mode if the profile says to use MVCC
+        if profile.mvcc {
+            let conn = db
+                .connect(ConnectOpts::new(SessionRole::Superuser))
+                .expect("Failed to create connection for MVCC setup");
+            conn.execute(format!("PRAGMA page_size = {}", opts.page_size))
+                .expect("Failed to set the page size before enabling MVCC");
+            conn.execute("PRAGMA journal_mode = 'mvcc'")
+                .expect("Failed to enable MVCC mode");
+
+            enable_mvcc_on_attached_dbs(
+                &io,
+                attached_dbs
+                    .iter()
+                    .map(|name| paths.aux_db(&simulation_type, &SimulationPhase::Test, name)),
+                opts.page_size,
+            );
+        }
+
+        let connections = (0..profile.max_connections)
+            .map(|_| SimConnection::Disconnected)
+            .collect::<Vec<_>>();
+
+        SimulatorEnv {
+            opts,
+            connections,
+            paths,
+            rng,
+            seed,
+            io,
+            db: Some(db),
+            type_: simulation_type,
+            phase: SimulationPhase::Test,
+            io_backend,
+            profile: profile.clone(),
+            committed_tables: Vec::new(),
+            connection_tables: vec![None; profile.max_connections],
+            connection_last_query: Bitmap::new(),
+            attached_dbs,
+            committed_sequences: Vec::new(),
+        }
+    }
+
+    pub(crate) fn connect(&mut self, connection_index: usize) {
+        if connection_index >= self.connections.len() {
+            panic!("connection index out of bounds");
+        }
+
+        if self.connections[connection_index].is_connected() {
+            trace!("Connection {connection_index} is already connected, skipping reconnection");
+            return;
+        }
+
+        match self.type_ {
+            SimulationType::Default | SimulationType::Doublecheck => {
+                let conn = self
+                    .db
+                    .as_ref()
+                    .expect("db to be Some")
+                    .connect(ConnectOpts::new(SessionRole::Superuser))
+                    .expect("Failed to connect to Limbo database");
+                if self.opts.cache_size != DEFAULT_CACHE_SIZE {
+                    conn.execute(format!("PRAGMA cache_size = {}", self.opts.cache_size))
+                        .expect("set pragma cache_size");
+                }
+                self.connections[connection_index] = SimConnection::LimboConnection(conn);
+            }
+            SimulationType::Differential => {
+                self.connections[connection_index] = SimConnection::SQLiteConnection(
+                    rusqlite::Connection::open(self.get_db_path())
+                        .expect("Failed to open SQLite connection"),
+                );
+            }
+        };
+
+        self.set_page_size(connection_index, "main");
+        self.attach_databases(connection_index);
+        for name in &self.attached_dbs {
+            self.set_page_size(connection_index, name);
+        }
+    }
+
+    fn attach_databases(&self, connection_index: usize) {
+        for name in &self.attached_dbs {
+            let aux_path = self.get_aux_db_path(name);
+            match &self.connections[connection_index] {
+                SimConnection::LimboConnection(conn) => {
+                    conn.execute(format!("ATTACH '{}' AS {name}", aux_path.display()))
+                        .unwrap_or_else(|e| panic!("Failed to ATTACH {name}: {e}"));
+                }
+                SimConnection::SQLiteConnection(conn) => {
+                    conn.execute(&format!("ATTACH '{}' AS {name}", aux_path.display()), [])
+                        .unwrap_or_else(|e| panic!("Failed to ATTACH {name} on SQLite: {e}"));
+                }
+                SimConnection::Disconnected => {}
+            }
+        }
+    }
+
+    /// Sets the page size of `database`, which takes effect only while it has no pages.
+    fn set_page_size(&self, connection_index: usize, database: &str) {
+        let pragma = format!("PRAGMA {database}.page_size = {}", self.opts.page_size);
+        match &self.connections[connection_index] {
+            SimConnection::LimboConnection(conn) => {
+                conn.execute(&pragma)
+                    .unwrap_or_else(|e| panic!("{pragma} failed: {e}"));
+            }
+            SimConnection::SQLiteConnection(conn) => {
+                conn.execute_batch(&pragma)
+                    .unwrap_or_else(|e| panic!("{pragma} failed on SQLite: {e}"));
+            }
+            SimConnection::Disconnected => {
+                unreachable!(
+                    "connect() opens connection {connection_index} before setting its page size"
+                )
+            }
+        }
+    }
+
+    /// Clears the commited tables, connection tables, and sequences
+    pub(super) fn clear_tables(&mut self) {
+        self.committed_tables.clear();
+        self.connection_tables.iter_mut().for_each(|t| *t = None);
+        self.connection_last_query = Bitmap::new();
+        self.committed_sequences.clear();
+    }
+
+    // TODO: does not yet create the appropriate context to avoid WriteWriteConflitcs
+    pub(crate) fn connection_context(&self, conn_index: usize) -> impl GenerationContext {
+        struct ConnectionGenContext<'a> {
+            tables: &'a Vec<sql_generation::model::table::Table>,
+            opts: &'a sql_generation::generation::Opts,
+        }
+
+        impl<'a> GenerationContext for ConnectionGenContext<'a> {
+            fn tables(&self) -> &Vec<sql_generation::model::table::Table> {
+                self.tables
+            }
+
+            fn opts(&self) -> &sql_generation::generation::Opts {
+                self.opts
+            }
+        }
+
+        let tables = self.get_conn_tables(conn_index).tables();
+
+        ConnectionGenContext {
+            opts: &self.profile.query.gen_opts,
+            tables,
+        }
+    }
+
+    pub(crate) fn conn_in_transaction(&self, conn_index: usize) -> bool {
+        self.connection_tables
+            .get(conn_index)
+            .is_some_and(|t| t.is_some())
+    }
+
+    /// Whether the underlying database connection is currently inside an explicit transaction
+    pub(crate) fn conn_db_in_transaction(&self, conn_index: usize) -> bool {
+        match self.connections.get(conn_index) {
+            Some(SimConnection::LimboConnection(conn)) => !conn.get_auto_commit(),
+            Some(SimConnection::SQLiteConnection(conn)) => !conn.is_autocommit(),
+            _ => false,
+        }
+    }
+
+    pub(crate) fn has_conn_executed_query_after_transaction(&self, conn_index: usize) -> bool {
+        self.connection_last_query.get(conn_index)
+    }
+
+    pub(super) fn update_conn_last_interaction(
+        &mut self,
+        conn_index: usize,
+        query: Option<&Query>,
+    ) {
+        // If the conn will execute a transaction statement then we set the bitmap to false
+        // to indicate we have not executed any queries yet after the transaction begun
+        let value = query.is_some_and(|query| {
+            matches!(
+                query,
+                Query::Begin(..)
+                    | Query::Commit(..)
+                    | Query::Rollback(..)
+                    | Query::Savepoint(..)
+                    | Query::RollbackToSavepoint(..)
+                    | Query::ReleaseSavepoint(..)
+            )
+        });
+        self.connection_last_query.set(conn_index, value);
+    }
+
+    pub(crate) fn rollback_conn(&mut self, conn_index: usize) {
+        Rollback.shadow(&mut self.get_conn_tables_mut(conn_index));
+        self.update_conn_last_interaction(conn_index, Some(&Query::Rollback(Rollback)));
+    }
+
+    pub(crate) fn get_conn_tables(&self, conn_index: usize) -> ShadowTables<'_> {
+        ShadowTables {
+            transaction_tables: self.connection_tables.get(conn_index).unwrap().as_ref(),
+            commited_tables: &self.committed_tables,
+            commited_sequences: &self.committed_sequences,
+        }
+    }
+
+    pub(crate) fn get_conn_tables_mut(&mut self, conn_index: usize) -> ShadowTablesMut<'_> {
+        ShadowTablesMut {
+            transaction_tables: self.connection_tables.get_mut(conn_index).unwrap(),
+            commited_tables: &mut self.committed_tables,
+            commited_sequences: &mut self.committed_sequences,
+        }
+    }
+}
+
+pub(crate) enum SimConnection {
+    LimboConnection(Arc<turso_core::Connection>),
+    SQLiteConnection(rusqlite::Connection),
+    Disconnected,
+}
+
+impl SimConnection {
+    pub(crate) fn is_connected(&self) -> bool {
+        match self {
+            SimConnection::LimboConnection(_) | SimConnection::SQLiteConnection(_) => true,
+            SimConnection::Disconnected => false,
+        }
+    }
+
+    pub(crate) fn disconnect(&mut self) {
+        let conn = mem::replace(self, SimConnection::Disconnected);
+
+        match conn {
+            SimConnection::LimboConnection(conn) => {
+                conn.close().unwrap();
+            }
+            SimConnection::SQLiteConnection(conn) => {
+                conn.close().unwrap();
+            }
+            SimConnection::Disconnected => {}
+        }
+    }
+}
+
+impl Display for SimConnection {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SimConnection::LimboConnection(_) => {
+                write!(f, "LimboConnection")
+            }
+            SimConnection::SQLiteConnection(_) => {
+                write!(f, "SQLiteConnection")
+            }
+            SimConnection::Disconnected => {
+                write!(f, "Disconnected")
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct SimulatorOpts {
+    pub(crate) seed: u64,
+    pub(super) ticks: usize,
+
+    pub(crate) disable_select_optimizer: bool,
+    pub(crate) disable_insert_values_select: bool,
+    pub(crate) disable_double_create_failure: bool,
+    pub(crate) disable_select_limit: bool,
+    pub(crate) disable_delete_select: bool,
+    pub(crate) disable_drop_select: bool,
+    pub(crate) disable_where_true_false_null: bool,
+    pub(crate) disable_union_all_preserves_cardinality: bool,
+    pub(crate) disable_lateral_matches_json_each: bool,
+    pub(crate) disable_savepoint_rollback: bool,
+    pub(crate) disable_fsync_no_wait: bool,
+    pub(crate) disable_faulty_query: bool,
+    pub(crate) disable_reopen_database: bool,
+    pub(crate) disable_integrity_check: bool,
+
+    pub(crate) max_interactions: u32,
+    pub(crate) page_size: usize,
+    cache_size: usize,
+    pub(super) max_time_simulation: usize,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct Paths {
+    pub(crate) base: PathBuf,
+    pub(crate) history: PathBuf,
+}
+
+impl Paths {
+    pub(crate) fn new(output_dir: &Path) -> Self {
+        Paths {
+            base: output_dir.to_path_buf(),
+            history: PathBuf::from(output_dir).join("history.txt"),
+        }
+    }
+
+    fn path_(&self, type_: &SimulationType, phase: &SimulationPhase) -> PathBuf {
+        match (type_, phase) {
+            (SimulationType::Default, SimulationPhase::Test) => self.base.join(Path::new("test")),
+            (SimulationType::Default, SimulationPhase::Shrink) => {
+                self.base.join(Path::new("shrink"))
+            }
+            (SimulationType::Differential, SimulationPhase::Test) => {
+                self.base.join(Path::new("diff"))
+            }
+            (SimulationType::Differential, SimulationPhase::Shrink) => {
+                self.base.join(Path::new("diff_shrink"))
+            }
+            (SimulationType::Doublecheck, SimulationPhase::Test) => {
+                self.base.join(Path::new("doublecheck"))
+            }
+            (SimulationType::Doublecheck, SimulationPhase::Shrink) => {
+                self.base.join(Path::new("doublecheck_shrink"))
+            }
+        }
+    }
+
+    fn db(&self, type_: &SimulationType, phase: &SimulationPhase) -> PathBuf {
+        self.path_(type_, phase).with_extension("db")
+    }
+
+    fn aux_db(&self, type_: &SimulationType, phase: &SimulationPhase, name: &str) -> PathBuf {
+        self.path_(type_, phase)
+            .with_extension(format!("{name}.db"))
+    }
+
+    pub(crate) fn plan(&self, type_: &SimulationType, phase: &SimulationPhase) -> PathBuf {
+        self.path_(type_, phase).with_extension("sql")
+    }
+
+    pub(crate) fn delete_all_files(&self) {
+        if self.base.exists() {
+            let res = std::fs::remove_dir_all(&self.base);
+            if res.is_err() {
+                tracing::error!(error = %res.unwrap_err(),"failed to remove directory");
+            }
+        }
     }
 }
 
@@ -1667,757 +2412,12 @@ mod tests {
                 conn.execute_batch("CREATE TABLE t1(a); CREATE TABLE aux0.t1(a);")
                     .unwrap();
                 let read = |sql: &str| {
-                    let page_size = conn.query_row(sql, [], |row| row.get::<_, i64>(0)).unwrap();
-                    usize::try_from(page_size).unwrap()
+                    let size = conn.query_row(sql, [], |row| row.get::<_, i64>(0)).unwrap();
+                    usize::try_from(size).unwrap()
                 };
                 (read("PRAGMA main.page_size"), read("PRAGMA aux0.page_size"))
             }
             SimConnection::Disconnected => unreachable!("connect(0) opens connection 0"),
-        }
-    }
-}
-
-/// Shadow model for a sequence. Like the engine, which stores each sequence in a
-/// backing table, a rollback undoes CREATE SEQUENCE, DROP SEQUENCE, nextval and setval.
-#[derive(Debug, Clone)]
-struct ShadowSequence {
-    name: String,
-    current_value: i64,
-    increment_by: i64,
-    min_value: i64,
-    max_value: i64,
-    is_called: bool,
-    cycle: bool,
-}
-
-pub(crate) struct SimulatorEnv {
-    pub(crate) opts: SimulatorOpts,
-    pub(crate) profile: Profile,
-    pub(crate) connections: Vec<SimConnection>,
-    pub(crate) io: Arc<dyn SimIO>,
-    pub(crate) db: Option<Arc<Database>>,
-    pub(crate) rng: ChaCha8Rng,
-
-    seed: u64,
-    pub(crate) paths: Paths,
-    pub(crate) type_: SimulationType,
-    phase: SimulationPhase,
-    pub(crate) io_backend: IoBackend,
-
-    /// If connection state is None, means we are not in a transaction
-    connection_tables: Vec<Option<TransactionTables>>,
-    /// Bit map indicating whether a connection has executed a query that is not transaction related
-    ///
-    /// E.g Select, Insert, Create
-    /// and not Begin, Commit, Rollback \
-    /// Has max size of 64 to accomodate 64 connections
-    connection_last_query: Bitmap<64>,
-    // Table data that is committed into the database or wal
-    committed_tables: Vec<Table>,
-    /// Names of attached databases (e.g. ["aux0", "aux1", "aux2"])
-    pub(crate) attached_dbs: Vec<String>,
-    /// Sequences that are committed into the database or wal
-    committed_sequences: Vec<ShadowSequence>,
-}
-
-impl UnwindSafe for SimulatorEnv {}
-
-impl SimulatorEnv {
-    fn clone_without_connections(&self) -> Self {
-        SimulatorEnv {
-            opts: self.opts.clone(),
-            io: self.io.clone(),
-            db: self.db.clone(),
-            rng: self.rng.clone(),
-            seed: self.seed,
-            paths: self.paths.clone(),
-            type_: self.type_,
-            phase: self.phase,
-            io_backend: self.io_backend,
-            profile: self.profile.clone(),
-            connections: (0..self.connections.len())
-                .map(|_| SimConnection::Disconnected)
-                .collect(),
-            // TODO: not sure if connection_tables should be recreated instead
-            connection_tables: self.connection_tables.clone(),
-            connection_last_query: self.connection_last_query,
-            committed_tables: self.committed_tables.clone(),
-            attached_dbs: self.attached_dbs.clone(),
-            committed_sequences: self.committed_sequences.clone(),
-        }
-    }
-
-    pub(crate) fn clear(&mut self) {
-        self.clear_tables();
-        self.connections.iter_mut().for_each(|c| c.disconnect());
-        self.rng = ChaCha8Rng::seed_from_u64(self.opts.seed);
-
-        let latency_prof = &self.profile.io.latency;
-
-        let io: Arc<dyn SimIO> = match self.io_backend {
-            IoBackend::Memory => Arc::new(MemorySimIO::new(
-                self.opts.seed,
-                self.opts.page_size,
-                latency_prof.latency_probability,
-                latency_prof.min_tick,
-                latency_prof.max_tick,
-            )),
-            _ => Arc::new(
-                SimulatorIO::new(
-                    self.opts.seed,
-                    self.opts.page_size,
-                    latency_prof.latency_probability,
-                    latency_prof.min_tick,
-                    latency_prof.max_tick,
-                    self.io_backend,
-                )
-                .unwrap(),
-            ),
-        };
-
-        // Remove existing database file
-        let db_path = self.get_db_path();
-        if db_path.exists() {
-            std::fs::remove_file(&db_path).unwrap();
-        }
-
-        let wal_path = db_path.with_extension("db-wal");
-        if wal_path.exists() {
-            std::fs::remove_file(&wal_path).unwrap();
-        }
-
-        // Remove MVCC logical log file
-        let log_path = db_path.with_extension("db-log");
-        if log_path.exists() {
-            std::fs::remove_file(&log_path).unwrap();
-        }
-
-        // Remove attached database files
-        for name in &self.attached_dbs {
-            let aux_path = self.paths.aux_db(&self.type_, &self.phase, name);
-            if aux_path.exists() {
-                std::fs::remove_file(&aux_path).unwrap();
-            }
-            let aux_wal = aux_path.with_extension("db-wal");
-            if aux_wal.exists() {
-                std::fs::remove_file(&aux_wal).unwrap();
-            }
-            let aux_log = aux_path.with_extension("db-log");
-            if aux_log.exists() {
-                std::fs::remove_file(&aux_log).unwrap();
-            }
-        }
-
-        self.db = None;
-
-        let db = match Database::open_file_with_flags(
-            io.clone(),
-            db_path.to_str().unwrap(),
-            turso_core::OpenFlags::default(),
-            turso_core::DatabaseOpts::new()
-                .with_autovacuum(true)
-                .with_attach(true),
-            None,
-            Arc::new(SqliteDialect),
-        ) {
-            Ok(db) => db,
-            Err(e) => {
-                tracing::error!(%e);
-                panic!("error opening simulator test file {db_path:?}: {e:?}");
-            }
-        };
-
-        // Re-enable MVCC mode if the profile says to use MVCC
-        if self.profile.mvcc {
-            let conn = db
-                .connect(ConnectOpts::new(SessionRole::Superuser))
-                .expect("Failed to create connection for MVCC setup");
-            conn.execute(format!("PRAGMA page_size = {}", self.opts.page_size))
-                .expect("Failed to set the page size before enabling MVCC");
-            conn.execute("PRAGMA journal_mode = 'mvcc'")
-                .expect("Failed to enable MVCC mode");
-
-            enable_mvcc_on_attached_dbs(
-                &io,
-                self.attached_dbs
-                    .iter()
-                    .map(|name| self.get_aux_db_path(name)),
-                self.opts.page_size,
-            );
-        }
-
-        self.io = io;
-        self.db = Some(db);
-    }
-
-    pub(crate) fn get_db_path(&self) -> PathBuf {
-        self.paths.db(&self.type_, &self.phase)
-    }
-
-    pub(crate) fn get_aux_db_path(&self, name: &str) -> PathBuf {
-        self.paths.aux_db(&self.type_, &self.phase, name)
-    }
-
-    pub(crate) fn get_plan_path(&self) -> PathBuf {
-        self.paths.plan(&self.type_, &self.phase)
-    }
-
-    pub(crate) fn clone_as(&self, simulation_type: SimulationType) -> Self {
-        let mut env = self.clone_without_connections();
-        env.type_ = simulation_type;
-        env.clear();
-        env
-    }
-
-    pub(crate) fn clone_at_phase(&self, phase: SimulationPhase) -> Self {
-        let mut env = self.clone_without_connections();
-        env.phase = phase;
-        env.clear();
-        env
-    }
-
-    /// Name, MINVALUE and MAXVALUE of each sequence that connection `conn_index` sees.
-    pub(crate) fn sequence_info(&self, conn_index: usize) -> Vec<(String, i64, i64)> {
-        // Filter out sequences reserved by the SequenceMonotonicity
-        // property — that property's assertion expects a fresh seq
-        // returning `start` on the first nextval. If the regular
-        // workload picks the same name and emits nextval / setval /
-        // drop on it between the property's CREATE SEQUENCE and its
-        // first nextval, the assertion observes engine state already
-        // moved by another connection and bails.
-        self.get_conn_tables(conn_index)
-            .sequences()
-            .iter()
-            .filter(|s| !s.name.starts_with("seq_mono_"))
-            .map(|s| (s.name.clone(), s.min_value, s.max_value))
-            .collect()
-    }
-
-    pub(crate) fn choose_conn(&self, rng: &mut impl Rng) -> usize {
-        rng.random_range(0..self.connections.len())
-    }
-
-    pub(crate) fn can_simulate_power_loss(&self) -> bool {
-        !self.profile.mvcc
-            && self.io_backend == IoBackend::Memory
-            && matches!(self.type_, SimulationType::Default)
-    }
-
-    /// Rng only used for generating interactions. By having a separate Rng we can guarantee that a particular seed
-    /// will always create the same interactions plan, regardless of the changes that happen in the Database code
-    pub(crate) fn gen_rng(&self) -> ChaCha8Rng {
-        // Seed + 1 so that there is no relation with the original seed, and so we have no way to accidently generate
-        // the first Create statement twice in a row
-        ChaCha8Rng::seed_from_u64(self.seed + 1)
-    }
-}
-
-impl SimulatorEnv {
-    pub(crate) fn new(
-        seed: u64,
-        cli_opts: &SimulatorCLI,
-        paths: Paths,
-        simulation_type: SimulationType,
-        profile: &Profile,
-    ) -> Self {
-        let mut rng = ChaCha8Rng::seed_from_u64(seed);
-
-        let num_attached = rng.random_range(1..=3usize);
-        let attached_dbs: Vec<String> = (0..num_attached).map(|i| format!("aux{i}")).collect();
-        let max_interactions = rng.random_range(cli_opts.minimum_tests..=cli_opts.maximum_tests);
-        // Drawing the page size before the other settings would change the number of
-        // attached databases and the plan length of every seed.
-        let drawn_page_size =
-            1usize << rng.random_range(PageSize::MIN.ilog2()..=PageSize::MAX.ilog2());
-        let page_size = cli_opts.page_size.map_or(drawn_page_size, |size| {
-            PageSize::new(size)
-                .unwrap_or_else(|| panic!("--page-size {size} is not a valid page size"))
-                .get() as usize
-        });
-        tracing::info!("page_size={page_size}");
-
-        let mut opts = SimulatorOpts {
-            seed,
-            ticks: usize::MAX,
-            disable_select_optimizer: cli_opts.disable_select_optimizer,
-            disable_insert_values_select: cli_opts.disable_insert_values_select,
-            disable_double_create_failure: cli_opts.disable_double_create_failure,
-            disable_select_limit: cli_opts.disable_select_limit,
-            disable_delete_select: cli_opts.disable_delete_select,
-            disable_drop_select: cli_opts.disable_drop_select,
-            disable_where_true_false_null: cli_opts.disable_where_true_false_null,
-            disable_union_all_preserves_cardinality: cli_opts
-                .disable_union_all_preserves_cardinality,
-            disable_lateral_matches_json_each: cli_opts.disable_lateral_matches_json_each,
-            disable_savepoint_rollback: cli_opts.disable_savepoint_rollback,
-            disable_fsync_no_wait: cli_opts.disable_fsync_no_wait,
-            disable_faulty_query: cli_opts.disable_faulty_query,
-            page_size,
-            max_interactions,
-            max_time_simulation: cli_opts.maximum_time,
-            disable_reopen_database: cli_opts.disable_reopen_database,
-            disable_integrity_check: cli_opts.disable_integrity_check,
-            cache_size: profile.cache_size_pages.unwrap_or(DEFAULT_CACHE_SIZE),
-        };
-
-        // Remove existing database file if it exists
-        let db_path = paths.db(&simulation_type, &SimulationPhase::Test);
-
-        if db_path.exists() {
-            std::fs::remove_file(&db_path).unwrap();
-        }
-
-        let wal_path = db_path.with_extension("db-wal");
-        if wal_path.exists() {
-            std::fs::remove_file(&wal_path).unwrap();
-        }
-
-        // Remove MVCC logical log file
-        let log_path = db_path.with_extension("db-log");
-        if log_path.exists() {
-            std::fs::remove_file(&log_path).unwrap();
-        }
-
-        // Remove attached database files if they exist
-        for name in &attached_dbs {
-            let aux_path = paths.aux_db(&simulation_type, &SimulationPhase::Test, name);
-            if aux_path.exists() {
-                std::fs::remove_file(&aux_path).unwrap();
-            }
-            let aux_wal = aux_path.with_extension("db-wal");
-            if aux_wal.exists() {
-                std::fs::remove_file(&aux_wal).unwrap();
-            }
-            let aux_log = aux_path.with_extension("db-log");
-            if aux_log.exists() {
-                std::fs::remove_file(&aux_log).unwrap();
-            }
-        }
-
-        let mut profile = profile.clone();
-        // Conditionals here so that we can override some profile options from the CLI
-        if let Some(mvcc) = cli_opts.mvcc {
-            profile.mvcc = mvcc;
-        }
-        if profile.mvcc {
-            profile.query.gen_opts.query.insert.allow_implicit_rowids = false;
-        }
-        if let Some(latency_prob) = cli_opts.latency_probability {
-            profile.io.latency.latency_probability = latency_prob;
-        }
-        if let Some(max_tick) = cli_opts.max_tick {
-            profile.io.latency.max_tick = max_tick;
-        }
-        if let Some(min_tick) = cli_opts.min_tick {
-            profile.io.latency.min_tick = min_tick;
-        }
-        if cli_opts.differential {
-            // Disable faults when running against sqlite as we cannot control faults on it
-            profile.io.enable = false;
-            // Disable limits due to differences in return order from turso and rusqlite
-            opts.disable_select_limit = true;
-
-            // There is no `ALTER COLUMN` in SQLite
-            profile.query.gen_opts.query.alter_table.alter_column = false;
-
-            // SQLite has no CREATE SEQUENCE / nextval / setval. Disable the
-            // sequence-related query generators and the SequenceMonotonicity
-            // property when running differentially against rusqlite —
-            // otherwise the differential run aborts on the first emitted
-            // `CREATE SEQUENCE` with `syntax error near "SEQUENCE"`.
-            profile.query.create_sequence_weight = 0;
-            profile.query.drop_sequence_weight = 0;
-            profile.query.nextval_weight = 0;
-            profile.query.setval_weight = 0;
-
-            // SQLite does not have LATERAL joins, so we can't use this property.
-            opts.disable_lateral_matches_json_each = true;
-        }
-        let mut io_backend = cli_opts.io_backend.unwrap_or_default();
-        if cli_opts.swarm {
-            swarm::apply(seed, cli_opts, &mut profile, &mut opts, &mut io_backend);
-        }
-
-        profile.validate().unwrap();
-
-        let latency_prof = &profile.io.latency;
-
-        let io: Arc<dyn SimIO> = match io_backend {
-            IoBackend::Memory => Arc::new(MemorySimIO::new(
-                opts.seed,
-                opts.page_size,
-                latency_prof.latency_probability,
-                latency_prof.min_tick,
-                latency_prof.max_tick,
-            )),
-            _ => Arc::new(
-                SimulatorIO::new(
-                    opts.seed,
-                    opts.page_size,
-                    latency_prof.latency_probability,
-                    latency_prof.min_tick,
-                    latency_prof.max_tick,
-                    io_backend,
-                )
-                .unwrap(),
-            ),
-        };
-
-        let db = match Database::open_file_with_flags(
-            io.clone(),
-            db_path.to_str().unwrap(),
-            turso_core::OpenFlags::default(),
-            turso_core::DatabaseOpts::new()
-                .with_autovacuum(true)
-                .with_attach(true),
-            None,
-            Arc::new(SqliteDialect),
-        ) {
-            Ok(db) => db,
-            Err(e) => {
-                panic!("error opening simulator test file {db_path:?}: {e:?}");
-            }
-        };
-
-        // Switch to MVCC mode if the profile says to use MVCC
-        if profile.mvcc {
-            let conn = db
-                .connect(ConnectOpts::new(SessionRole::Superuser))
-                .expect("Failed to create connection for MVCC setup");
-            conn.execute(format!("PRAGMA page_size = {}", opts.page_size))
-                .expect("Failed to set the page size before enabling MVCC");
-            conn.execute("PRAGMA journal_mode = 'mvcc'")
-                .expect("Failed to enable MVCC mode");
-
-            enable_mvcc_on_attached_dbs(
-                &io,
-                attached_dbs
-                    .iter()
-                    .map(|name| paths.aux_db(&simulation_type, &SimulationPhase::Test, name)),
-                opts.page_size,
-            );
-        }
-
-        let connections = (0..profile.max_connections)
-            .map(|_| SimConnection::Disconnected)
-            .collect::<Vec<_>>();
-
-        SimulatorEnv {
-            opts,
-            connections,
-            paths,
-            rng,
-            seed,
-            io,
-            db: Some(db),
-            type_: simulation_type,
-            phase: SimulationPhase::Test,
-            io_backend,
-            profile: profile.clone(),
-            committed_tables: Vec::new(),
-            connection_tables: vec![None; profile.max_connections],
-            connection_last_query: Bitmap::new(),
-            attached_dbs,
-            committed_sequences: Vec::new(),
-        }
-    }
-
-    pub(crate) fn connect(&mut self, connection_index: usize) {
-        if connection_index >= self.connections.len() {
-            panic!("connection index out of bounds");
-        }
-
-        if self.connections[connection_index].is_connected() {
-            trace!("Connection {connection_index} is already connected, skipping reconnection");
-            return;
-        }
-
-        match self.type_ {
-            SimulationType::Default | SimulationType::Doublecheck => {
-                let conn = self
-                    .db
-                    .as_ref()
-                    .expect("db to be Some")
-                    .connect(ConnectOpts::new(SessionRole::Superuser))
-                    .expect("Failed to connect to Limbo database");
-                if self.opts.cache_size != DEFAULT_CACHE_SIZE {
-                    conn.execute(format!("PRAGMA cache_size = {}", self.opts.cache_size))
-                        .expect("set pragma cache_size");
-                }
-                self.connections[connection_index] = SimConnection::LimboConnection(conn);
-            }
-            SimulationType::Differential => {
-                self.connections[connection_index] = SimConnection::SQLiteConnection(
-                    rusqlite::Connection::open(self.get_db_path())
-                        .expect("Failed to open SQLite connection"),
-                );
-            }
-        };
-
-        self.set_page_size(connection_index, "main");
-        self.attach_databases(connection_index);
-        for name in &self.attached_dbs {
-            self.set_page_size(connection_index, name);
-        }
-    }
-
-    fn attach_databases(&self, connection_index: usize) {
-        for name in &self.attached_dbs {
-            let aux_path = self.get_aux_db_path(name);
-            match &self.connections[connection_index] {
-                SimConnection::LimboConnection(conn) => {
-                    conn.execute(format!("ATTACH '{}' AS {name}", aux_path.display()))
-                        .unwrap_or_else(|e| panic!("Failed to ATTACH {name}: {e}"));
-                }
-                SimConnection::SQLiteConnection(conn) => {
-                    conn.execute(&format!("ATTACH '{}' AS {name}", aux_path.display()), [])
-                        .unwrap_or_else(|e| panic!("Failed to ATTACH {name} on SQLite: {e}"));
-                }
-                SimConnection::Disconnected => {}
-            }
-        }
-    }
-
-    /// Sets the page size of `database`, which takes effect only while it has no pages.
-    fn set_page_size(&self, connection_index: usize, database: &str) {
-        let pragma = format!("PRAGMA {database}.page_size = {}", self.opts.page_size);
-        match &self.connections[connection_index] {
-            SimConnection::LimboConnection(conn) => {
-                conn.execute(&pragma)
-                    .unwrap_or_else(|e| panic!("{pragma} failed: {e}"));
-            }
-            SimConnection::SQLiteConnection(conn) => {
-                conn.execute_batch(&pragma)
-                    .unwrap_or_else(|e| panic!("{pragma} failed on SQLite: {e}"));
-            }
-            SimConnection::Disconnected => {
-                unreachable!(
-                    "connect() opens connection {connection_index} before setting its page size"
-                )
-            }
-        }
-    }
-
-    /// Clears the commited tables, connection tables, and sequences
-    pub(super) fn clear_tables(&mut self) {
-        self.committed_tables.clear();
-        self.connection_tables.iter_mut().for_each(|t| *t = None);
-        self.connection_last_query = Bitmap::new();
-        self.committed_sequences.clear();
-    }
-
-    // TODO: does not yet create the appropriate context to avoid WriteWriteConflitcs
-    pub(crate) fn connection_context(&self, conn_index: usize) -> impl GenerationContext {
-        struct ConnectionGenContext<'a> {
-            tables: &'a Vec<sql_generation::model::table::Table>,
-            opts: &'a sql_generation::generation::Opts,
-        }
-
-        impl<'a> GenerationContext for ConnectionGenContext<'a> {
-            fn tables(&self) -> &Vec<sql_generation::model::table::Table> {
-                self.tables
-            }
-
-            fn opts(&self) -> &sql_generation::generation::Opts {
-                self.opts
-            }
-        }
-
-        let tables = self.get_conn_tables(conn_index).tables();
-
-        ConnectionGenContext {
-            opts: &self.profile.query.gen_opts,
-            tables,
-        }
-    }
-
-    pub(crate) fn conn_in_transaction(&self, conn_index: usize) -> bool {
-        self.connection_tables
-            .get(conn_index)
-            .is_some_and(|t| t.is_some())
-    }
-
-    /// Whether the underlying database connection is currently inside an explicit transaction
-    pub(crate) fn conn_db_in_transaction(&self, conn_index: usize) -> bool {
-        match self.connections.get(conn_index) {
-            Some(SimConnection::LimboConnection(conn)) => !conn.get_auto_commit(),
-            Some(SimConnection::SQLiteConnection(conn)) => !conn.is_autocommit(),
-            _ => false,
-        }
-    }
-
-    pub(crate) fn has_conn_executed_query_after_transaction(&self, conn_index: usize) -> bool {
-        self.connection_last_query.get(conn_index)
-    }
-
-    pub(super) fn update_conn_last_interaction(
-        &mut self,
-        conn_index: usize,
-        query: Option<&Query>,
-    ) {
-        // If the conn will execute a transaction statement then we set the bitmap to false
-        // to indicate we have not executed any queries yet after the transaction begun
-        let value = query.is_some_and(|query| {
-            matches!(
-                query,
-                Query::Begin(..)
-                    | Query::Commit(..)
-                    | Query::Rollback(..)
-                    | Query::Savepoint(..)
-                    | Query::RollbackToSavepoint(..)
-                    | Query::ReleaseSavepoint(..)
-            )
-        });
-        self.connection_last_query.set(conn_index, value);
-    }
-
-    pub(crate) fn rollback_conn(&mut self, conn_index: usize) {
-        Rollback.shadow(&mut self.get_conn_tables_mut(conn_index));
-        self.update_conn_last_interaction(conn_index, Some(&Query::Rollback(Rollback)));
-    }
-
-    pub(crate) fn get_conn_tables(&self, conn_index: usize) -> ShadowTables<'_> {
-        ShadowTables {
-            transaction_tables: self.connection_tables.get(conn_index).unwrap().as_ref(),
-            commited_tables: &self.committed_tables,
-            commited_sequences: &self.committed_sequences,
-        }
-    }
-
-    pub(crate) fn get_conn_tables_mut(&mut self, conn_index: usize) -> ShadowTablesMut<'_> {
-        ShadowTablesMut {
-            transaction_tables: self.connection_tables.get_mut(conn_index).unwrap(),
-            commited_tables: &mut self.committed_tables,
-            commited_sequences: &mut self.committed_sequences,
-        }
-    }
-}
-
-pub(crate) enum SimConnection {
-    LimboConnection(Arc<turso_core::Connection>),
-    SQLiteConnection(rusqlite::Connection),
-    Disconnected,
-}
-
-impl SimConnection {
-    pub(crate) fn is_connected(&self) -> bool {
-        match self {
-            SimConnection::LimboConnection(_) | SimConnection::SQLiteConnection(_) => true,
-            SimConnection::Disconnected => false,
-        }
-    }
-
-    pub(crate) fn disconnect(&mut self) {
-        let conn = mem::replace(self, SimConnection::Disconnected);
-
-        match conn {
-            SimConnection::LimboConnection(conn) => {
-                conn.close().unwrap();
-            }
-            SimConnection::SQLiteConnection(conn) => {
-                conn.close().unwrap();
-            }
-            SimConnection::Disconnected => {}
-        }
-    }
-}
-
-impl Display for SimConnection {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            SimConnection::LimboConnection(_) => {
-                write!(f, "LimboConnection")
-            }
-            SimConnection::SQLiteConnection(_) => {
-                write!(f, "SQLiteConnection")
-            }
-            SimConnection::Disconnected => {
-                write!(f, "Disconnected")
-            }
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct SimulatorOpts {
-    pub(crate) seed: u64,
-    pub(super) ticks: usize,
-
-    pub(crate) disable_select_optimizer: bool,
-    pub(crate) disable_insert_values_select: bool,
-    pub(crate) disable_double_create_failure: bool,
-    pub(crate) disable_select_limit: bool,
-    pub(crate) disable_delete_select: bool,
-    pub(crate) disable_drop_select: bool,
-    pub(crate) disable_where_true_false_null: bool,
-    pub(crate) disable_union_all_preserves_cardinality: bool,
-    pub(crate) disable_lateral_matches_json_each: bool,
-    pub(crate) disable_savepoint_rollback: bool,
-    pub(crate) disable_fsync_no_wait: bool,
-    pub(crate) disable_faulty_query: bool,
-    pub(crate) disable_reopen_database: bool,
-    pub(crate) disable_integrity_check: bool,
-
-    pub(crate) max_interactions: u32,
-    pub(crate) page_size: usize,
-    cache_size: usize,
-    pub(super) max_time_simulation: usize,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct Paths {
-    pub(crate) base: PathBuf,
-    pub(crate) history: PathBuf,
-}
-
-impl Paths {
-    pub(crate) fn new(output_dir: &Path) -> Self {
-        Paths {
-            base: output_dir.to_path_buf(),
-            history: PathBuf::from(output_dir).join("history.txt"),
-        }
-    }
-
-    fn path_(&self, type_: &SimulationType, phase: &SimulationPhase) -> PathBuf {
-        match (type_, phase) {
-            (SimulationType::Default, SimulationPhase::Test) => self.base.join(Path::new("test")),
-            (SimulationType::Default, SimulationPhase::Shrink) => {
-                self.base.join(Path::new("shrink"))
-            }
-            (SimulationType::Differential, SimulationPhase::Test) => {
-                self.base.join(Path::new("diff"))
-            }
-            (SimulationType::Differential, SimulationPhase::Shrink) => {
-                self.base.join(Path::new("diff_shrink"))
-            }
-            (SimulationType::Doublecheck, SimulationPhase::Test) => {
-                self.base.join(Path::new("doublecheck"))
-            }
-            (SimulationType::Doublecheck, SimulationPhase::Shrink) => {
-                self.base.join(Path::new("doublecheck_shrink"))
-            }
-        }
-    }
-
-    fn db(&self, type_: &SimulationType, phase: &SimulationPhase) -> PathBuf {
-        self.path_(type_, phase).with_extension("db")
-    }
-
-    fn aux_db(&self, type_: &SimulationType, phase: &SimulationPhase, name: &str) -> PathBuf {
-        self.path_(type_, phase)
-            .with_extension(format!("{name}.db"))
-    }
-
-    pub(crate) fn plan(&self, type_: &SimulationType, phase: &SimulationPhase) -> PathBuf {
-        self.path_(type_, phase).with_extension("sql")
-    }
-
-    pub(crate) fn delete_all_files(&self) {
-        if self.base.exists() {
-            let res = std::fs::remove_dir_all(&self.base);
-            if res.is_err() {
-                tracing::error!(error = %res.unwrap_err(),"failed to remove directory");
-            }
         }
     }
 }

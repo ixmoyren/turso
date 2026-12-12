@@ -184,11 +184,11 @@ impl TursoSyncServer {
                 };
                 let path = db_path_for(base, name);
                 let dir = path.parent().expect("database path has a parent directory");
-                if !config.flags.contains(OpenFlags::ReadOnly) {
-                    if let Err(err) = std::fs::create_dir_all(dir) {
-                        error!("failed to create directory for database {name}: {err}");
-                        return Err(text_response(500, &format!("Internal Server Error: {err}")));
-                    }
+                if !config.flags.contains(OpenFlags::ReadOnly)
+                    && let Err(err) = std::fs::create_dir_all(dir)
+                {
+                    error!("failed to create directory for database {name}: {err}");
+                    return Err(text_response(500, &format!("Internal Server Error: {err}")));
                 }
                 if !dir.canonicalize().is_ok_and(|dir| dir.starts_with(base)) {
                     return Err(text_response(404, "Not Found"));
@@ -799,10 +799,10 @@ impl TursoSyncServer {
                     continue;
                 }
 
-                if let Some(ref selector) = pages_selector {
-                    if !selector.contains(page_id) {
-                        continue;
-                    }
+                if let Some(ref selector) = pages_selector
+                    && !selector.contains(page_id)
+                {
+                    continue;
                 }
 
                 seen_pages.insert(page_no);

@@ -12,27 +12,27 @@ use std::sync::Arc;
 use turso_core::Connection;
 
 #[derive(Clone)]
-pub(crate) struct TursoConnection {
+pub struct TursoConnection {
     pub(crate) conn: Arc<Connection>,
     pub(crate) _io: Arc<dyn turso_core::IO>,
 }
 
 impl TursoConnection {
-    pub(crate) fn new(conn: Arc<Connection>, io: Arc<dyn turso_core::IO>) -> Self {
+    pub fn new(conn: Arc<Connection>, io: Arc<dyn turso_core::IO>) -> Self {
         TursoConnection { conn, _io: io }
     }
 
     #[allow(clippy::wrong_self_convention)]
-    pub(crate) fn to_ptr(self) -> jlong {
+    pub fn to_ptr(self) -> jlong {
         Box::into_raw(Box::new(self)) as jlong
     }
 
-    fn drop(ptr: jlong) {
+    pub fn drop(ptr: jlong) {
         let _boxed = unsafe { Box::from_raw(ptr as *mut TursoConnection) };
     }
 }
 
-fn to_turso_connection(ptr: jlong) -> Result<&'static mut TursoConnection> {
+pub fn to_turso_connection(ptr: jlong) -> Result<&'static mut TursoConnection> {
     if ptr == 0 {
         Err(TursoError::InvalidConnectionPointer)
     } else {

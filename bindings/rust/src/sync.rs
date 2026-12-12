@@ -584,18 +584,15 @@ impl Database {
         let result = drive_operation_result(op, self.io.clone()).await?;
         let mut has_changes = false;
 
-        if let Some(
-            turso_sync_sdk_kit::turso_async_operation::TursoAsyncOperationResult::Changes {
-                changes,
-            },
-        ) = result
+        if let Some(turso_sync_sdk_kit::turso_async_operation::TursoAsyncOperationResult::Changes {
+            changes,
+        }) = result
+            && !changes.empty()
         {
-            if !changes.empty() {
-                has_changes = true;
-                // Then, apply them.
-                let op_apply = self.sync.apply_changes(changes);
-                drive_operation(op_apply, self.io.clone()).await?;
-            }
+            has_changes = true;
+            // Then, apply them.
+            let op_apply = self.sync.apply_changes(changes);
+            drive_operation(op_apply, self.io.clone()).await?;
         }
 
         Ok(has_changes)
@@ -1023,19 +1020,19 @@ impl IoWorker {
         // Set headers from request
         if let Some(headers_map) = builder.headers_mut() {
             for (k, v) in headers {
-                if let Ok(name) = hyper::header::HeaderName::try_from(k.as_str()) {
-                    if let Ok(value) = hyper::header::HeaderValue::try_from(v.as_str()) {
-                        headers_map.insert(name, value);
-                    }
+                if let Ok(name) = hyper::header::HeaderName::try_from(k.as_str())
+                    && let Ok(value) = hyper::header::HeaderValue::try_from(v.as_str())
+                {
+                    headers_map.insert(name, value);
                 }
             }
             // Add Authorization header if not already set
-            if let Some(token) = &auth_token {
-                if !headers_map.contains_key(AUTHORIZATION) {
-                    let value = format!("Bearer {token}");
-                    if let Ok(hv) = hyper::header::HeaderValue::try_from(value.as_str()) {
-                        headers_map.insert(AUTHORIZATION, hv);
-                    }
+            if let Some(token) = &auth_token
+                && !headers_map.contains_key(AUTHORIZATION)
+            {
+                let value = format!("Bearer {token}");
+                if let Ok(hv) = hyper::header::HeaderValue::try_from(value.as_str()) {
+                    headers_map.insert(AUTHORIZATION, hv);
                 }
             }
         }
@@ -1199,7 +1196,7 @@ fn tls_crypto_provider() -> Arc<rustls::crypto::CryptoProvider> {
 #[cfg(test)]
 mod tests {
     use anyhow::{Context, Result, anyhow};
-    use rand::{Rng, RngExt, distr::Alphanumeric};
+    use rand::{RngExt, distr::Alphanumeric};
     use reqwest::Client;
     use serde_json::json;
     use std::{
@@ -3439,10 +3436,10 @@ mod tests {
         operation: &str,
         result: crate::Result<T>,
     ) {
-        if let Err(error) = result {
-            if !refused_because_another_operation_runs(&error) {
-                errors.lock().unwrap().push(format!("{operation}: {error}"));
-            }
+        if let Err(error) = result
+            && !refused_because_another_operation_runs(&error)
+        {
+            errors.lock().unwrap().push(format!("{operation}: {error}"));
         }
     }
 

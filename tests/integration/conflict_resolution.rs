@@ -5836,7 +5836,7 @@ fn conflict_names_the_index_of_sqlite_after_reopen(tmp_db: TempDatabase) {
             conn.execute(insert).unwrap();
             assert_eq!(limbo_try_exec(&conn, insert), expected, "{setup:?}");
             conn.close().unwrap();
-            db.path.clone()
+            db.path
         };
         let reopened = TempDatabase::builder()
             .with_db_path(&path)

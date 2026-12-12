@@ -5,6 +5,7 @@
 //! transactions worked on same rows, the later one receives a conflict
 //! error and must roll back and retry.
 
+#![recursion_limit = "256"]
 use rand::RngExt;
 use tempfile::NamedTempFile;
 use turso::{Builder, Error};

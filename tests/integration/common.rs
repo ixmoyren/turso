@@ -981,7 +981,7 @@ mod tests {
         }
 
         // Sort expected values to match index order
-        expected.sort();
+        expected.sort_unstable();
 
         // Query all values and verify they come back in sorted order
         let ret: Vec<(i64,)> = conn.exec_rows(&format!("SELECT x FROM t WHERE x >= {RANGE_MIN}"));
@@ -2206,7 +2206,7 @@ mod tests {
         // because every nextval that returned a value also committed under the
         // write lock).
         let mut sorted = values;
-        sorted.sort();
+        sorted.sort_unstable();
         let expected: Vec<i64> = (1..=(THREADS * PER_THREAD) as i64).collect();
         assert_eq!(
             sorted, expected,

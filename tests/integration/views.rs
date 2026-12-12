@@ -22,7 +22,7 @@ fn concurrent_view_expansion_is_not_spuriously_circular() {
         .unwrap();
     }
 
-    let db = tmp_db.db.clone();
+    let db = tmp_db.db;
     let failed = Arc::new(AtomicBool::new(false));
     let handles: Vec<_> = (0..4)
         .map(|_| {

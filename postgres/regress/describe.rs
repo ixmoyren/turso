@@ -301,17 +301,16 @@ fn describe_table(
 
     let mut footers = Vec::new();
     if kind == "v" || kind == "m" {
-        if verbose {
-            if let Some(def) = q(
+        if verbose
+            && let Some(def) = q(
                 session,
                 &format!("SELECT pg_catalog.pg_get_viewdef({oid}, true)"),
                 out,
-            )? {
-                if let Some(text) = def.first().and_then(|r| r.first()) {
-                    footers.push("View definition:".to_string());
-                    footers.push(text.trim_end().to_string());
-                }
-            }
+            )?
+            && let Some(text) = def.first().and_then(|r| r.first())
+        {
+            footers.push("View definition:".to_string());
+            footers.push(text.trim_end().to_string());
         }
     } else {
         table_footers(session, oid, &mut footers, out)?;
@@ -345,24 +344,24 @@ fn table_footers(
          WHERE i.indrelid = {oid} \
          ORDER BY i.indisprimary DESC, i.indisunique DESC, c2.relname"
     );
-    if let Some(indexes) = q(session, &sql, out)? {
-        if !indexes.is_empty() {
-            footers.push("Indexes:".to_string());
-            for idx in &indexes {
-                // psql shows the part after USING: "btree (a, b)".
-                let def = match idx[3].split_once(" USING ") {
-                    Some((_, tail)) => tail,
-                    None => idx[3].as_str(),
-                };
-                let flag = if is_true(&idx[1]) {
-                    "PRIMARY KEY, "
-                } else if is_true(&idx[2]) {
-                    "UNIQUE CONSTRAINT, "
-                } else {
-                    ""
-                };
-                footers.push(format!("    \"{}\" {flag}{def}", idx[0]));
-            }
+    if let Some(indexes) = q(session, &sql, out)?
+        && !indexes.is_empty()
+    {
+        footers.push("Indexes:".to_string());
+        for idx in &indexes {
+            // psql shows the part after USING: "btree (a, b)".
+            let def = match idx[3].split_once(" USING ") {
+                Some((_, tail)) => tail,
+                None => idx[3].as_str(),
+            };
+            let flag = if is_true(&idx[1]) {
+                "PRIMARY KEY, "
+            } else if is_true(&idx[2]) {
+                "UNIQUE CONSTRAINT, "
+            } else {
+                ""
+            };
+            footers.push(format!("    \"{}\" {flag}{def}", idx[0]));
         }
     }
 
@@ -371,12 +370,12 @@ fn table_footers(
          FROM pg_catalog.pg_constraint \
          WHERE conrelid = {oid} AND contype = 'c' ORDER BY conname"
     );
-    if let Some(checks) = q(session, &sql, out)? {
-        if !checks.is_empty() {
-            footers.push("Check constraints:".to_string());
-            for c in &checks {
-                footers.push(format!("    \"{}\" {}", c[0], c[1]));
-            }
+    if let Some(checks) = q(session, &sql, out)?
+        && !checks.is_empty()
+    {
+        footers.push("Check constraints:".to_string());
+        for c in &checks {
+            footers.push(format!("    \"{}\" {}", c[0], c[1]));
         }
     }
 
@@ -385,12 +384,12 @@ fn table_footers(
          FROM pg_catalog.pg_constraint \
          WHERE conrelid = {oid} AND contype = 'f' ORDER BY conname"
     );
-    if let Some(fks) = q(session, &sql, out)? {
-        if !fks.is_empty() {
-            footers.push("Foreign-key constraints:".to_string());
-            for f in &fks {
-                footers.push(format!("    \"{}\" {}", f[0], f[1]));
-            }
+    if let Some(fks) = q(session, &sql, out)?
+        && !fks.is_empty()
+    {
+        footers.push("Foreign-key constraints:".to_string());
+        for f in &fks {
+            footers.push(format!("    \"{}\" {}", f[0], f[1]));
         }
     }
 
@@ -400,15 +399,15 @@ fn table_footers(
          JOIN pg_catalog.pg_class c ON c.oid = con.conrelid \
          WHERE con.confrelid = {oid} AND con.contype = 'f' ORDER BY c.relname, con.conname"
     );
-    if let Some(refs) = q(session, &sql, out)? {
-        if !refs.is_empty() {
-            footers.push("Referenced by:".to_string());
-            for r in &refs {
-                footers.push(format!(
-                    "    TABLE \"{}\" CONSTRAINT \"{}\" {}",
-                    r[0], r[1], r[2]
-                ));
-            }
+    if let Some(refs) = q(session, &sql, out)?
+        && !refs.is_empty()
+    {
+        footers.push("Referenced by:".to_string());
+        for r in &refs {
+            footers.push(format!(
+                "    TABLE \"{}\" CONSTRAINT \"{}\" {}",
+                r[0], r[1], r[2]
+            ));
         }
     }
     Ok(())
@@ -502,11 +501,11 @@ fn describe_index(
          WHERE i.indexrelid = {oid}"
     );
     let mut footers = Vec::new();
-    if let Some(rows) = q(session, &sql, out)? {
-        if let Some(r) = rows.first() {
-            let am = if r[0].is_empty() { "btree" } else { &r[0] };
-            footers.push(format!("{am}, for table \"{}.{}\"", r[2], r[1]));
-        }
+    if let Some(rows) = q(session, &sql, out)?
+        && let Some(r) = rows.first()
+    {
+        let am = if r[0].is_empty() { "btree" } else { &r[0] };
+        footers.push(format!("{am}, for table \"{}.{}\"", r[2], r[1]));
     }
     render(
         Some(&format!("Index \"{schema}.{name}\"")),

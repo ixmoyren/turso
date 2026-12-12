@@ -240,10 +240,8 @@ fn process_payload(payload_group: Group) -> String {
                 }
                 is_variable_name = false;
             }
-            TokenTree::Punct(punct) => {
-                if punct.to_string() == "," {
-                    is_variable_name = true;
-                }
+            TokenTree::Punct(punct) if punct.to_string() == "," => {
+                is_variable_name = true;
             }
             _ => {}
         }
@@ -258,7 +256,7 @@ fn generate_get_description(
 ) -> TokenStream {
     let mut all_enum_arms = String::from("");
     for (variant, payload) in enum_variants {
-        let payload = payload.unwrap_or("".to_string());
+        let payload = payload.unwrap_or_default();
         let desc;
         if let Some(description) = variant_description_map.get(&variant) {
             desc = format!("Some({description})");
@@ -1878,9 +1876,10 @@ pub fn turso_assert_sometimes_less_than_or_equal(input: TokenStream) -> TokenStr
 
 fn get_caller_file(input: &TokenStream) -> String {
     let mut iter = input.clone().into_iter();
-    match iter.next() {
-        Some(first_token) => first_token.span().start().file(),
-        _ => "unknown".to_string(),
+    if let Some(first_token) = iter.next() {
+        first_token.span().start().file()
+    } else {
+        "unknown".to_string()
     }
 }
 

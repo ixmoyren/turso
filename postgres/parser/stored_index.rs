@@ -3,13 +3,13 @@
 //! `__turso_ns2200_t`.
 
 use crate::pg_query;
-use pg_query::protobuf::{IndexStmt, RangeVar, ScanToken};
 use pg_query::NodeEnum;
+use pg_query::protobuf::{IndexStmt, RangeVar, ScanToken};
 
 use crate::policy_condition::for_each_node;
 use crate::stored_table::rename_it;
 use crate::translator::{bare_table_name, on_keyword_of_create_index};
-use crate::{name_at, names, parse, quote_identifier, ParseError, ParseResult};
+use crate::{ParseError, ParseResult, name_at, names, parse, quote_identifier};
 
 /// `sql`, one CREATE INDEX statement, with the index named `index` and the table named
 /// `table` with no schema. The rest of `sql` stays as it was.
@@ -96,10 +96,10 @@ pub fn rename_column_in_stored_index(
     }
     let before = index.clone();
     for key in &mut index.index_params {
-        if let Some(NodeEnum::IndexElem(key)) = key.node.as_mut() {
-            if key.name == from {
-                key.name = to.to_string();
-            }
+        if let Some(NodeEnum::IndexElem(key)) = key.node.as_mut()
+            && key.name == from
+        {
+            key.name = to.to_string();
         }
     }
     // An index expression reads no other table, so each column is of this table.

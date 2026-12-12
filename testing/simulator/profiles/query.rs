@@ -129,6 +129,7 @@ impl QueryProfile {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, strum::VariantArray)]
 enum QueryTypes {
     CreateTable,

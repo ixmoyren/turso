@@ -1484,7 +1484,7 @@ fn dlgamma(call: &Call<'_>) -> Result<Value> {
 mod libm {
     use std::ffi::c_int;
 
-    extern "C" {
+    unsafe extern "C" {
         #[link_name = "asinh"]
         fn c_asinh(x: f64) -> f64;
         #[link_name = "acosh"]

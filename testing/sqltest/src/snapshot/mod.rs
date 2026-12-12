@@ -190,10 +190,7 @@ impl Snapshot {
         let metadata: SnapshotMetadata =
             serde_yaml::from_str(&yaml_str).map_err(SnapshotParseError::Yaml)?;
 
-        Ok(Snapshot {
-            metadata,
-            content: content.to_string(),
-        })
+        Ok(Snapshot { metadata, content })
     }
 
     /// Serialize to the snapshot file format
@@ -508,10 +505,10 @@ pub async fn find_pending_snapshots(dir: &Path) -> Vec<PathBuf> {
             let path = entry.path();
             if path.extension().is_some_and(|ext| ext == "new") {
                 // Check if it's a .snap.new file
-                if let Some(stem) = path.file_stem() {
-                    if stem.to_string_lossy().ends_with(".snap") {
-                        pending.push(path);
-                    }
+                if let Some(stem) = path.file_stem()
+                    && stem.to_string_lossy().ends_with(".snap")
+                {
+                    pending.push(path);
                 }
             }
         }
@@ -528,17 +525,16 @@ pub async fn find_all_pending_snapshots(base_dir: &Path) -> Vec<PathBuf> {
     async fn scan_dir(dir: &Path, pending: &mut Vec<PathBuf>) {
         // Check for snapshots directory
         let snapshots_dir = dir.join("snapshots");
-        if snapshots_dir.exists() {
-            if let Ok(mut entries) = fs::read_dir(&snapshots_dir).await {
-                while let Ok(Some(entry)) = entries.next_entry().await {
-                    let path = entry.path();
-                    if path.extension().is_some_and(|ext| ext == "new") {
-                        if let Some(stem) = path.file_stem() {
-                            if stem.to_string_lossy().ends_with(".snap") {
-                                pending.push(path);
-                            }
-                        }
-                    }
+        if snapshots_dir.exists()
+            && let Ok(mut entries) = fs::read_dir(&snapshots_dir).await
+        {
+            while let Ok(Some(entry)) = entries.next_entry().await {
+                let path = entry.path();
+                if path.extension().is_some_and(|ext| ext == "new")
+                    && let Some(stem) = path.file_stem()
+                    && stem.to_string_lossy().ends_with(".snap")
+                {
+                    pending.push(path);
                 }
             }
         }
@@ -990,7 +986,7 @@ pub(crate) fn format_explain_query_plan_output(rows: &[Vec<String>]) -> String {
     // If no explicit roots found, use all nodes (flat list)
     if root_ids.is_empty() {
         root_ids = nodes.keys().copied().collect();
-        root_ids.sort();
+        root_ids.sort_unstable();
     }
 
     let mut output = String::new();
@@ -1114,7 +1110,7 @@ mod tests {
         assert_eq!(parsed.metadata.source, "my-test.sqltest");
         assert_eq!(parsed.metadata.expression, "SELECT * FROM users");
         assert_eq!(parsed.metadata.info.statement_type, "SELECT");
-        assert!(parsed.metadata.info.tables.contains(&"users".to_string()));
+        assert!(parsed.metadata.info.tables.iter().any(|i| i == "users"));
         assert_eq!(parsed.metadata.info.setup_blocks, vec!["schema"]);
         assert_eq!(parsed.metadata.info.database, Some(":memory:".to_string()));
         assert_eq!(parsed.content, content);

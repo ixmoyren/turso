@@ -1399,18 +1399,18 @@ impl TursoConnection {
         let sql_str = sql.as_ref();
 
         // Check if we have a cached version
-        if let Some(cached) = self.shared.cached_statements.lock().unwrap().get(sql_str) {
-            if cached.program.is_compatible_with(&self.connection) {
-                let program = turso_core::Program::from_prepared(cached.program.clone());
-                let statement = Statement::new(
-                    program,
-                    self.connection.clone(),
-                    self.connection.get_pager(),
-                    cached.query_mode,
-                    0,
-                )?;
-                return Ok(self.new_statement(statement));
-            }
+        if let Some(cached) = self.shared.cached_statements.lock().unwrap().get(sql_str)
+            && cached.program.is_compatible_with(&self.connection)
+        {
+            let program = turso_core::Program::from_prepared(cached.program.clone());
+            let statement = Statement::new(
+                program,
+                self.connection.clone(),
+                self.connection.get_pager(),
+                cached.query_mode,
+                0,
+            )?;
+            return Ok(self.new_statement(statement));
         }
 
         // Not cached, prepare it fresh
@@ -1667,10 +1667,10 @@ impl TursoStatement {
                 .strip_prefix('?')
                 .and_then(|value| value.parse::<usize>().ok())
                 .and_then(|value| value.try_into().ok());
-            if let Some(index) = maybe_index {
-                if stmt.parameters().is_indexed(index) {
-                    return Ok(index.into());
-                }
+            if let Some(index) = maybe_index
+                && stmt.parameters().is_indexed(index)
+            {
+                return Ok(index.into());
             }
         }
 

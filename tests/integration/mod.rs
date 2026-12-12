@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 mod abandoned_create_index;
 mod abandoned_statement_pager;
 mod alloc;

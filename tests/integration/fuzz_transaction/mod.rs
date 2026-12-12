@@ -142,7 +142,7 @@ impl ShadowDb {
                                 &mut self.schema.get_mut("test_table").unwrap().columns;
                             table_columns.push(Column {
                                 name: name.clone(),
-                                ty: ty.clone(),
+                                ty: ty,
                                 primary_key: false,
                             });
                             for row in self.committed_rows.values_mut() {
@@ -284,7 +284,7 @@ impl ShadowDb {
                     pending_changes.push(Operation::AlterTable {
                         op: AlterTableOp::AddColumn {
                             name: name.clone(),
-                            ty: ty.clone(),
+                            ty: ty,
                         },
                     });
                     let visible_rows = &mut tx_state.as_mut().unwrap().visible_rows;

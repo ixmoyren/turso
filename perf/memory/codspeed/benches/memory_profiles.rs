@@ -129,7 +129,8 @@ fn bench_workload(
         .build()
         .expect("failed to build tokio runtime");
 
-    c.bench_function(&format!("{mode}/{workload}/{total_ops}{suffix}"), |b| {
+    let name = format!("{mode}/{workload}/{total_ops}{suffix}");
+    c.bench_function(&name, |b| {
         b.iter(|| {
             clean_db_files(&db_path);
             rt.block_on(run_workload(&db_path, &cfg, &mut ()))

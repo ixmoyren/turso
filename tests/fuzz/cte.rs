@@ -172,7 +172,7 @@ mod cte_tests {
             let limbo_db = builder.clone().build();
             let sqlite_db = sqlite_builder.clone().build();
             let limbo_conn = limbo_db.connect_limbo();
-            let sqlite_conn = rusqlite::Connection::open(sqlite_db.path.clone()).unwrap();
+            let sqlite_conn = rusqlite::Connection::open(sqlite_db.path).unwrap();
 
             // Create table
             let create_table = "CREATE TABLE t (id INTEGER PRIMARY KEY, val INTEGER)";
@@ -589,7 +589,7 @@ mod cte_tests {
             let limbo_db = builder.clone().build();
             let sqlite_db = sqlite_builder.clone().build();
             let limbo_conn = limbo_db.connect_limbo();
-            let sqlite_conn = rusqlite::Connection::open(sqlite_db.path.clone()).unwrap();
+            let sqlite_conn = rusqlite::Connection::open(sqlite_db.path).unwrap();
 
             // Create tables with various schemas
             let create_orders = "CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, amount INTEGER, status TEXT)";
@@ -784,7 +784,7 @@ mod cte_tests {
                                 col_b,
                                 rows.join(", ")
                             ),
-                            vec![col_a.clone(), col_b.clone()],
+                            vec![col_a, col_b],
                             true,
                         )
                     }
@@ -805,7 +805,7 @@ mod cte_tests {
                                 col_single,
                                 rows.join(", ")
                             ),
-                            vec![col_single.clone()],
+                            vec![col_single],
                             true,
                         )
                     }
@@ -820,14 +820,14 @@ mod cte_tests {
                                     "SELECT {} AS {}, {} + 10 AS {} FROM {}",
                                     prev.1[0], col_a, prev.1[1], col_b, prev.0
                                 ),
-                                vec![col_a.clone(), col_b.clone()],
+                                vec![col_a, col_b],
                                 true,
                             )
                         } else if !prev.1.is_empty() {
                             // Pass through with renamed column
                             (
                                 format!("SELECT {} AS {} FROM {}", prev.1[0], col_single, prev.0),
-                                vec![col_single.clone()],
+                                vec![col_single],
                                 prev.2,
                             )
                         } else {
@@ -835,7 +835,7 @@ mod cte_tests {
                             let v = rng.random_range(1..50);
                             (
                                 format!("SELECT {v} AS {col_single}"),
-                                vec![col_single.clone()],
+                                vec![col_single],
                                 true,
                             )
                         }
@@ -851,20 +851,20 @@ mod cte_tests {
                                     "SELECT {} AS {} FROM {} WHERE {} > {}",
                                     prev.1[0], col_single, prev.0, prev.1[0], threshold
                                 ),
-                                vec![col_single.clone()],
+                                vec![col_single],
                                 true,
                             )
                         } else if !prev.1.is_empty() {
                             (
                                 format!("SELECT {} AS {} FROM {}", prev.1[0], col_single, prev.0),
-                                vec![col_single.clone()],
+                                vec![col_single],
                                 prev.2,
                             )
                         } else {
                             let v = rng.random_range(1..50);
                             (
                                 format!("SELECT {v} AS {col_single}"),
-                                vec![col_single.clone()],
+                                vec![col_single],
                                 true,
                             )
                         }
@@ -874,7 +874,7 @@ mod cte_tests {
                         let v = rng.random_range(1..50);
                         (
                             format!("SELECT {v} AS {col_single}"),
-                            vec![col_single.clone()],
+                            vec![col_single],
                             true,
                         )
                     }
@@ -1315,14 +1315,14 @@ mod cte_tests {
         let parts: Vec<String> = (0..num_parts)
             .map(|i| {
                 if i == 0 {
-                    if let Some(cte) = ref_cte {
-                        if cte.has_numeric_cols {
-                            total_rows += cte.estimated_rows;
-                            return format!(
-                                "SELECT {} AS {} FROM {}",
-                                cte.columns[0], col_name, cte.name
-                            );
-                        }
+                    if let Some(cte) = ref_cte
+                        && cte.has_numeric_cols
+                    {
+                        total_rows += cte.estimated_rows;
+                        return format!(
+                            "SELECT {} AS {} FROM {}",
+                            cte.columns[0], col_name, cte.name
+                        );
                     }
                     total_rows += 1;
                     let val = rng.random_range(-20..20);

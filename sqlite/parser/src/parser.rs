@@ -404,10 +404,10 @@ impl<'a> Parser<'a> {
         debug_assert!(!self.peekable);
         loop {
             let tok = self.lexer.next();
-            if let Some(Ok(ref token)) = tok {
-                if token.token_type.is_none() {
-                    continue; // white space or comment
-                }
+            if let Some(Ok(ref token)) = tok
+                && token.token_type.is_none()
+            {
+                continue; // white space or comment
             }
 
             return tok;
@@ -418,10 +418,10 @@ impl<'a> Parser<'a> {
         debug_assert!(!self.peekable);
         let mut next = self.consume_lexer_without_whitespaces_or_comments();
 
-        if let Some(Ok(ref mut tok)) = next {
-            if Self::is_contextual_keyword(tok.token_type) {
-                self.resolve_contextual_keyword(tok)?;
-            }
+        if let Some(Ok(ref mut tok)) = next
+            && Self::is_contextual_keyword(tok.token_type)
+        {
+            self.resolve_contextual_keyword(tok)?;
         }
 
         match next {
@@ -970,14 +970,13 @@ impl<'a> Parser<'a> {
         eat_assert!(self, TK_VIEW);
         let if_not_exists = self.parse_if_not_exists()?;
         let view_name = self.parse_fullname(false)?;
-        if temporary {
-            if let Some(ref db_name) = view_name.namespace {
-                if !db_name.as_str().eq_ignore_ascii_case("TEMP") {
-                    return Err(Error::Custom(
-                        "temporary table name must be unqualified".to_owned(),
-                    ));
-                }
-            }
+        if temporary
+            && let Some(ref db_name) = view_name.namespace
+            && !db_name.as_str().eq_ignore_ascii_case("TEMP")
+        {
+            return Err(Error::Custom(
+                "temporary table name must be unqualified".to_owned(),
+            ));
         }
         let (columns, select) = self.parse_view_columns_and_select(&view_name)?;
         Ok(Stmt::CreateView {
@@ -1010,15 +1009,15 @@ impl<'a> Parser<'a> {
         let columns = self.parse_eid_list(true)?;
         eat_expect!(self, TK_AS);
         let select = self.parse_select()?;
-        if let (ColumnCount::Fixed(n), false) = (select.column_count(), columns.is_empty()) {
-            if n != columns.len() {
-                return Err(Error::Custom(format!(
-                    "expected {} columns for {} but got {}",
-                    columns.len(),
-                    view_name,
-                    n
-                )));
-            }
+        if let (ColumnCount::Fixed(n), false) = (select.column_count(), columns.is_empty())
+            && n != columns.len()
+        {
+            return Err(Error::Custom(format!(
+                "expected {} columns for {} but got {}",
+                columns.len(),
+                view_name,
+                n
+            )));
         }
         Ok((columns, select))
     }
@@ -2325,12 +2324,12 @@ impl<'a> Parser<'a> {
             _ => {
                 let name = self.parse_fullname(false)?;
                 let mut exprs = vec![];
-                if let Some(tok) = self.peek()? {
-                    if tok.token_type == TK_LP {
-                        eat_assert!(self, TK_LP);
-                        exprs = self.parse_expr_list()?;
-                        eat_expect!(self, TK_RP);
-                    }
+                if let Some(tok) = self.peek()?
+                    && tok.token_type == TK_LP
+                {
+                    eat_assert!(self, TK_LP);
+                    exprs = self.parse_expr_list()?;
+                    eat_expect!(self, TK_RP);
                 }
 
                 Ok((
@@ -2980,15 +2979,14 @@ impl<'a> Parser<'a> {
                 // dot STAR case
                 if (tt == TK_ID || tt == TK_STRING || tt == TK_INDEXED || tt == TK_JOIN_KW)
                     && self.peeked_name_is_followed_by_dot_star()
-                {
-                    if let Ok(res) = self.mark(|p| -> Result<ResultColumn> {
+                    && let Ok(res) = self.mark(|p| -> Result<ResultColumn> {
                         let name = p.parse_nm()?;
                         eat_expect!(p, TK_DOT);
                         eat_expect!(p, TK_STAR);
                         Ok(ResultColumn::TableStar(name))
-                    }) {
-                        return Ok(res);
-                    }
+                    })
+                {
+                    return Ok(res);
                 }
 
                 let expr_start = self.offset();
@@ -3355,30 +3353,30 @@ impl<'a> Parser<'a> {
         let body = SelectBody { select, compounds };
         let order_by = self.parse_order_by()?;
         let limit = self.parse_limit()?;
-        if !order_by.is_empty() || limit.is_some() {
-            if let Some(tok) = self.peek()? {
-                let op_name = match tok.token_type {
-                    TK_UNION => {
-                        eat_assert!(self, TK_UNION);
-                        match self.peek()? {
-                            Some(tok) if tok.token_type == TK_ALL => "UNION ALL",
-                            _ => "UNION",
-                        }
+        if (!order_by.is_empty() || limit.is_some())
+            && let Some(tok) = self.peek()?
+        {
+            let op_name = match tok.token_type {
+                TK_UNION => {
+                    eat_assert!(self, TK_UNION);
+                    match self.peek()? {
+                        Some(tok) if tok.token_type == TK_ALL => "UNION ALL",
+                        _ => "UNION",
                     }
-                    TK_EXCEPT => "EXCEPT",
-                    TK_INTERSECT => "INTERSECT",
-                    _ => "",
-                };
-                if !op_name.is_empty() {
-                    let clause = if order_by.is_empty() {
-                        "LIMIT"
-                    } else {
-                        "ORDER BY"
-                    };
-                    return Err(Error::Custom(format!(
-                        "{clause} clause should come after {op_name} not before"
-                    )));
                 }
+                TK_EXCEPT => "EXCEPT",
+                TK_INTERSECT => "INTERSECT",
+                _ => "",
+            };
+            if !op_name.is_empty() {
+                let clause = if order_by.is_empty() {
+                    "LIMIT"
+                } else {
+                    "ORDER BY"
+                };
+                return Err(Error::Custom(format!(
+                    "{clause} clause should come after {op_name} not before"
+                )));
             }
         }
         Ok(Select {
@@ -3692,14 +3690,13 @@ impl<'a> Parser<'a> {
         eat_assert!(self, TK_TABLE);
         let if_not_exists = self.parse_if_not_exists()?;
         let tbl_name = self.parse_fullname(false)?;
-        if temporary {
-            if let Some(ref db_name) = tbl_name.namespace {
-                if !db_name.as_str().eq_ignore_ascii_case("TEMP") {
-                    return Err(Error::Custom(
-                        "temporary table name must be unqualified".to_owned(),
-                    ));
-                }
-            }
+        if temporary
+            && let Some(ref db_name) = tbl_name.namespace
+            && !db_name.as_str().eq_ignore_ascii_case("TEMP")
+        {
+            return Err(Error::Custom(
+                "temporary table name must be unqualified".to_owned(),
+            ));
         }
 
         let body = self.parse_create_table_args(&tbl_name)?;
@@ -5016,16 +5013,15 @@ impl<'a> Parser<'a> {
             }
             _ => {
                 let select = self.parse_select()?;
-                if !columns.is_empty() {
-                    if let ColumnCount::Fixed(n) = select.body.select.column_count() {
-                        if n != columns.len() {
-                            return Err(Error::Custom(format!(
-                                "{} values for {} columns",
-                                n,
-                                columns.len()
-                            )));
-                        }
-                    }
+                if !columns.is_empty()
+                    && let ColumnCount::Fixed(n) = select.body.select.column_count()
+                    && n != columns.len()
+                {
+                    return Err(Error::Custom(format!(
+                        "{} values for {} columns",
+                        n,
+                        columns.len()
+                    )));
                 }
 
                 let (upsert, returning) = self.parse_upsert()?;
@@ -5403,7 +5399,7 @@ mod tests {
         }
     }
 
-    #[expect(clippy::large_stack_frames)]
+    #[expect(clippy::large_unopt_stack_frames)]
     #[test]
     fn test_parser() {
         let test_cases = vec![

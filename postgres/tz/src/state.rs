@@ -180,10 +180,10 @@ impl State {
         if state.chars.last() != Some(&0) {
             state.chars.push(0);
         }
-        if let Some(rule) = rule {
-            if state.ttis.len() + 2 <= TZ_MAX_TYPES {
-                state.extend(State::of_rule(rule));
-            }
+        if let Some(rule) = rule
+            && state.ttis.len() + 2 <= TZ_MAX_TYPES
+        {
+            state.extend(State::of_rule(rule));
         }
         state.defaulttype = state.inferred_default_type();
         state
@@ -247,10 +247,10 @@ impl State {
         // When the first transition is to a daylight time: the standard
         // type before it that is nearest to it.
         let first = self.types[0];
-        if self.ttis[first].isdst {
-            if let Some(i) = (0..first).rev().find(|i| !self.ttis[*i].isdst) {
-                return i;
-            }
+        if self.ttis[first].isdst
+            && let Some(i) = (0..first).rev().find(|i| !self.ttis[*i].isdst)
+        {
+            return i;
         }
         // The first standard type, or the type 0 when there is none.
         self.ttis.iter().position(|ttisp| !ttisp.isdst).unwrap_or(0)

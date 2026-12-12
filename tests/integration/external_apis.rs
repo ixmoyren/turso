@@ -1477,7 +1477,7 @@ fn external_aggregate_cannot_be_used_as_window_function(
         &conn,
         "managed_sum",
         1,
-        boxed_aggregate_context(counters.clone()),
+        boxed_aggregate_context(counters),
         managed_sum_init,
         managed_sum_step,
         managed_sum_final,

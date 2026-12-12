@@ -1230,10 +1230,10 @@ fn generate_set_default_value(
     data_type: DataType,
 ) -> Literal {
     let config = &policy.foreign_key_config;
-    if ctx.gen_bool_with_prob(config.set_default_parent_value_probability) {
-        if let Some(lit) = ctx.choose_stored_literal(parent_key, parent_column) {
-            return lit;
-        }
+    if ctx.gen_bool_with_prob(config.set_default_parent_value_probability)
+        && let Some(lit) = ctx.choose_stored_literal(parent_key, parent_column)
+    {
+        return lit;
     }
     generate_key_literal(ctx, data_type, policy)
 }
@@ -2156,34 +2156,34 @@ mod tests {
                 let mut ctx = Context::new_with_seed(seed);
                 ctx.transaction_mut().apply(&Stmt::Begin);
                 ctx.remember_stored_literal("p", "code", &Literal::Text("x1".to_string()));
-                if let Ok(Stmt::Insert(insert)) = generate_insert(&generator, &mut ctx) {
-                    if insert.table == "s" {
-                        if insert.values.len() == 1
-                            && matches!(insert.conflict, Some(ConflictClause::Replace))
-                        {
-                            single_replaces += 1;
-                        }
-                        for row in &insert.values {
-                            insert
-                                .columns
-                                .iter()
-                                .zip(row)
-                                .for_each(|(c, e)| check(c, e));
-                        }
-                        if let Some(UpsertAction::Update { sets, .. }) =
-                            insert.upsert.as_ref().map(|upsert| &upsert.action)
-                        {
-                            // `excluded` holds values that passed the checks.
-                            sets.iter()
-                                .filter(|(_, e)| !matches!(e, Expr::ColumnRef(_)))
-                                .for_each(|(c, e)| check(c, e));
-                        }
+                if let Ok(Stmt::Insert(insert)) = generate_insert(&generator, &mut ctx)
+                    && insert.table == "s"
+                {
+                    if insert.values.len() == 1
+                        && matches!(insert.conflict, Some(ConflictClause::Replace))
+                    {
+                        single_replaces += 1;
+                    }
+                    for row in &insert.values {
+                        insert
+                            .columns
+                            .iter()
+                            .zip(row)
+                            .for_each(|(c, e)| check(c, e));
+                    }
+                    if let Some(UpsertAction::Update { sets, .. }) =
+                        insert.upsert.as_ref().map(|upsert| &upsert.action)
+                    {
+                        // `excluded` holds values that passed the checks.
+                        sets.iter()
+                            .filter(|(_, e)| !matches!(e, Expr::ColumnRef(_)))
+                            .for_each(|(c, e)| check(c, e));
                     }
                 }
-                if let Ok(Stmt::Update(update)) = generate_update(&generator, &mut ctx) {
-                    if update.table == "s" {
-                        update.sets.iter().for_each(|(c, e)| check(c, e));
-                    }
+                if let Ok(Stmt::Update(update)) = generate_update(&generator, &mut ctx)
+                    && update.table == "s"
+                {
+                    update.sets.iter().for_each(|(c, e)| check(c, e));
                 }
             }
             (checked, misfits, single_replaces)

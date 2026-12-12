@@ -6500,7 +6500,7 @@ fn seek_internal(
                                     .expect("op_seek: cursor should be allocated")
                                     .as_btree_mut();
                                 let record = match &registers[*record_reg] {
-                                    Register::Record(ref record) => record,
+                                    Register::Record(record) => record,
                                     _ => unreachable!(
                                         "op_seek: record_reg should be a Record register when OpSeekKey::IndexKeyFromRegister is used"
                                     ),
@@ -10970,10 +10970,7 @@ pub(super) fn op_function(
                                                     column_def.col_name.as_str(),
                                                 );
                                             }
-                                            ast::TableConstraint::Check {
-                                                ref mut expr,
-                                                ref mut source,
-                                            } => {
+                                            ast::TableConstraint::Check { expr, source } => {
                                                 rename_identifiers(
                                                     connection.ident_rules(),
                                                     expr,
@@ -12357,7 +12354,7 @@ pub(super) fn op_idx_insert(
     }
 
     let record_to_insert = match &state.registers[record_reg] {
-        Register::Record(ref r) => r,
+        Register::Record(r) => r,
         o => {
             return Err(LimboError::InternalError(format!("expected record, got {o:?}")).into());
         }
@@ -13467,7 +13464,7 @@ pub(super) fn op_destroy(
                 *state.active_op_state.destroy() =
                     OpDestroyState::DestroyBtree(Arc::new(RwLock::new(cursor)));
             }
-            OpDestroyState::DestroyBtree(ref mut cursor) => {
+            OpDestroyState::DestroyBtree(cursor) => {
                 let destroyed = cursor.write().btree_destroy();
                 let maybe_former_root_page = return_if_io!(state, destroyed);
                 state
@@ -16621,7 +16618,7 @@ pub(super) fn op_rename_table(
             {
                 continue;
             }
-            if let Table::BTree(ref mut child_btree_arc) = Arc::make_mut(t_arc) {
+            if let Table::BTree(child_btree_arc) = Arc::make_mut(t_arc) {
                 let child_btree = Arc::make_mut(child_btree_arc);
                 for fk_arc in &mut child_btree.foreign_keys {
                     if references_renamed_table(fk_arc) {
@@ -17441,7 +17438,7 @@ pub(super) fn op_alter_column(
             {
                 continue;
             }
-            if let Table::BTree(ref mut child_btree_arc) = Arc::make_mut(t_arc) {
+            if let Table::BTree(child_btree_arc) = Arc::make_mut(t_arc) {
                 let child_btree = Arc::make_mut(child_btree_arc);
                 for fk_arc in &mut child_btree.foreign_keys {
                     if !references_altered_table(fk_arc) {

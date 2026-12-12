@@ -1,4 +1,4 @@
-use std::{collections::HashSet, ops::Deref};
+use std::ops::Deref;
 
 use proc_macro::TokenStream;
 use proc_macro2::Span;
@@ -104,7 +104,6 @@ impl Args {
 impl Parse for Args {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let args = Punctuated::<Meta, Token![,]>::parse_terminated(input)?;
-        let mut seen_args = HashSet::new();
 
         let mut path = None;
         let mut mvcc = None;
@@ -128,7 +127,6 @@ impl Parse for Args {
                                     }) = &nv.value
                                     {
                                         path = Some(SpannedType(lit_str.value(), nv.value.span()));
-                                        seen_args.insert(ident.clone());
                                     } else {
                                         return Some(syn::Error::new_spanned(
                                             nv.value,
@@ -151,16 +149,13 @@ impl Parse for Args {
                         }
                     }
                     Meta::Path(p) => {
-                        let ident = p.get_ident();
+                        let _ident = p.get_ident();
                         if p.is_ident("mvcc") {
                             mvcc = Some(SpannedType((), p.span()));
-                            seen_args.insert(ident.unwrap().clone());
                         } else if p.is_ident("views") {
                             views = Some(SpannedType((), p.span()));
-                            seen_args.insert(ident.unwrap().clone());
                         } else if p.is_ident("encryption") {
                             encryption = Some(SpannedType((), p.span()));
-                            seen_args.insert(ident.unwrap().clone());
                         } else {
                             return Some(syn::Error::new_spanned(p, "unexpected flag"));
                         }

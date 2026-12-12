@@ -2,12 +2,12 @@
 //! An `ALTER TABLE` edits the parse tree of that text, and pg_query prints the new text.
 
 use crate::pg_query;
-use pg_query::protobuf::{AlterTableType, ConstrType, Constraint, CreateStmt, Node, RangeVar};
 use pg_query::NodeEnum;
+use pg_query::protobuf::{AlterTableType, ConstrType, Constraint, CreateStmt, Node, RangeVar};
 
 use crate::policy_condition::for_each_node;
 use crate::translator::{bare_table_name, string_value};
-use crate::{parse_stored_table, ParseError};
+use crate::{ParseError, parse_stored_table};
 
 /// The stored table text after an `ALTER TABLE` with one `ADD COLUMN`, `DROP COLUMN`,
 /// `ADD CONSTRAINT`, or `ALTER COLUMN` that changes a default or a NOT NULL. New columns and
@@ -18,9 +18,11 @@ pub fn alter_stored_table(stored: &str, statement: &str) -> Result<String, Parse
     let cmd = match parsed.protobuf.stmts.as_mut_slice() {
         [raw] => match raw.stmt.as_mut().and_then(|stmt| stmt.node.as_mut()) {
             Some(NodeEnum::AlterTableStmt(alter)) => match alter.cmds.as_mut_slice() {
-                [Node {
-                    node: Some(NodeEnum::AlterTableCmd(cmd)),
-                }] => Some(cmd),
+                [
+                    Node {
+                        node: Some(NodeEnum::AlterTableCmd(cmd)),
+                    },
+                ] => Some(cmd),
                 _ => None,
             },
             _ => None,
@@ -105,7 +107,7 @@ pub fn alter_stored_table(stored: &str, statement: &str) -> Result<String, Parse
         _ => {
             return Err(ParseError::not_supported(
                 "this ALTER TABLE command for the stored text of a table",
-            ))
+            ));
         }
     }
     print_create_table(create)
@@ -160,10 +162,10 @@ pub fn rename_column_in_stored_table(
         |relation: &RangeVar| relation.schemaname.is_empty() && relation.relname == table;
     if create.relation.as_ref().is_some_and(names_table) {
         for element in &mut create.table_elts {
-            if let Some(NodeEnum::ColumnDef(column)) = element.node.as_mut() {
-                if column.colname == from {
-                    column.colname = to.to_string();
-                }
+            if let Some(NodeEnum::ColumnDef(column)) = element.node.as_mut()
+                && column.colname == from
+            {
+                column.colname = to.to_string();
             }
         }
         for_each_constraint(&mut create.table_elts, &mut |constraint| {
@@ -282,10 +284,10 @@ pub fn unqualified_calls_of_table_statement(
         }
         Some(NodeEnum::IndexStmt(index)) => {
             for key in &mut index.index_params {
-                if let Some(NodeEnum::IndexElem(key)) = key.node.as_mut() {
-                    if let Some(expression) = key.expr.as_deref_mut() {
-                        read(expression, false);
-                    }
+                if let Some(NodeEnum::IndexElem(key)) = key.node.as_mut()
+                    && let Some(expression) = key.expr.as_deref_mut()
+                {
+                    read(expression, false);
                 }
             }
             if let Some(predicate) = index.where_clause.as_deref_mut() {
@@ -488,10 +490,10 @@ fn for_each_column_ref(
 
 /// Renames the string node `node` to `to` if it is `from`.
 pub(crate) fn rename_it(node: &mut Node, from: &str, to: &str) {
-    if let Some(NodeEnum::String(string)) = node.node.as_mut() {
-        if string.sval == from {
-            string.sval = to.to_string();
-        }
+    if let Some(NodeEnum::String(string)) = node.node.as_mut()
+        && string.sval == from
+    {
+        string.sval = to.to_string();
     }
 }
 

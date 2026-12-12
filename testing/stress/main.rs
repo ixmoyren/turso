@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 use rand::RngExt;
 mod checkpoint;
 mod conn;

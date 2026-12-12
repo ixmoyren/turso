@@ -86,7 +86,7 @@ mod cmath {
 // we use exactly same math function as SQLite in tests in order to avoid mismatch in the differential tests due to floating-point precision issues
 #[cfg(test)]
 mod cmath {
-    extern "C" {
+    unsafe extern "C" {
         pub(super) fn exp(x: f64) -> f64;
         pub(super) fn log(x: f64) -> f64;
         pub(super) fn log10(x: f64) -> f64;

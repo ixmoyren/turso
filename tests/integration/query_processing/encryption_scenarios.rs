@@ -769,7 +769,7 @@ fn s14_cached_credentials_are_checked_before_wal_and_main_file_reads() {
             assert!(env.size(&wal) > 0, "page one must have a newer WAL version");
         }
         let path = if source == "wal" {
-            wal.clone()
+            wal
         } else {
             env.path.clone()
         };
@@ -846,14 +846,13 @@ struct AttackThenRecover {
 
 impl Chooser for AttackThenRecover {
     fn choose(&mut self, enabled: &[Action], decided: &[Action]) -> Action {
-        if !self.failed {
-            if let Some(action) = enabled
+        if !self.failed
+            && let Some(action) = enabled
                 .iter()
                 .find(|action| matches!(action, Action::Fail(id) if id.owner.starts_with("a0.")))
-            {
-                self.failed = true;
-                return action.clone();
-            }
+        {
+            self.failed = true;
+            return action.clone();
         }
         if !self.dropped
             && enabled.contains(&Action::Drop(1))
@@ -976,7 +975,7 @@ fn s17_negative_and_positive_boundary_controls() {
     );
     assert!(
         Database::open(
-            env.io.clone(),
+            env.io,
             &unique("disabled"),
             OpenOptions::new(Arc::new(SqliteDialect))
                 .encryption(encryption_options(CipherMode::Aegis256, KEY_A))

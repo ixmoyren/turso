@@ -112,7 +112,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::fs::create_dir_all(&proto_tmp_dir)?;
 
         // Generate into a temp dir (inside OUT_DIR) instead of directly into pg_query/
-        env::set_var("OUT_DIR", &proto_tmp_dir);
+        unsafe { env::set_var("OUT_DIR", &proto_tmp_dir) };
 
         let mut prost_build = prost_build::Config::new();
         prost_build.type_attribute(".", "#[derive(serde::Serialize)]");
@@ -133,7 +133,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
 
         // Reset OUT_DIR to the original value
-        env::set_var("OUT_DIR", &out_dir);
+        unsafe { env::set_var("OUT_DIR", &out_dir) };
     } else {
         println!("skipping protobuf generation");
     }
@@ -156,13 +156,13 @@ fn hash_path(hasher: &mut DefaultHasher, path: &Path) {
             hasher.write(path.to_string_lossy().as_bytes());
             hasher.write(&contents);
         }
-    } else if path.is_dir() {
-        if let Ok(entries) = std::fs::read_dir(path) {
-            let mut entries: Vec<_> = entries.filter_map(|e| e.ok()).collect();
-            entries.sort_by_key(|e| e.file_name());
-            for entry in entries {
-                hash_path(hasher, &entry.path());
-            }
+    } else if path.is_dir()
+        && let Ok(entries) = std::fs::read_dir(path)
+    {
+        let mut entries: Vec<_> = entries.filter_map(|e| e.ok()).collect();
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            hash_path(hasher, &entry.path());
         }
     }
 }

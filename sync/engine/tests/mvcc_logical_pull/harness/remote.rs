@@ -103,7 +103,7 @@ impl Remote {
         let stored = std::fs::read(&self.db_path)?;
         if let Some(crypto) = &self.crypto {
             let mut plaintext = Vec::new();
-            for (index, page) in stored.chunks_exact(4096).enumerate() {
+            for (index, page) in stored.as_chunks::<4096>().0.iter().enumerate() {
                 plaintext.extend_from_slice(&crypto.decrypt_page(page, index + 1)?);
             }
             Ok(plaintext)

@@ -53,7 +53,7 @@ fn open_with_limbo_and_check(db_path: &Path, enable_mvcc: bool) -> (u8, u8) {
     let opts = DatabaseOpts::new();
 
     let db = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::default(),
         opts,
@@ -297,7 +297,7 @@ fn test_pragma_journal_mode_wal_to_mvcc_with_pending_wal() {
         let opts = DatabaseOpts::new();
 
         let db = Database::open_file_with_flags(
-            io.clone(),
+            io,
             db_path.to_str().unwrap(),
             OpenFlags::default(),
             opts,
@@ -333,7 +333,7 @@ fn test_pragma_journal_mode_wal_to_mvcc_with_pending_wal() {
     let opts = DatabaseOpts::new();
 
     let db = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::default(),
         opts,
@@ -370,11 +370,11 @@ fn test_pragma_journal_mode_wal_to_mvcc_with_pending_wal() {
     })
     .unwrap();
     assert!(
-        rows.contains(&"test".to_string()),
+        rows.iter().any(|i: &String| i == "test"),
         "Should have original test row"
     );
     assert!(
-        rows.contains(&"limbo_data".to_string()),
+        rows.iter().any(|i: &String| i == "limbo_data"),
         "Should have limbo_data row"
     );
 
@@ -404,7 +404,7 @@ fn test_pragma_journal_mode_mvcc_to_wal() {
         let opts = DatabaseOpts::new();
 
         let db = Database::open_file_with_flags(
-            io.clone(),
+            io,
             db_path.to_str().unwrap(),
             OpenFlags::default(),
             opts,
@@ -438,7 +438,7 @@ fn test_pragma_journal_mode_mvcc_to_wal() {
     let opts = DatabaseOpts::new();
 
     let db = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::default(),
         opts,
@@ -509,7 +509,7 @@ fn test_pragma_journal_mode_multiple_switches() {
     let opts = DatabaseOpts::new();
 
     let db = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::default(),
         opts,
@@ -571,19 +571,20 @@ fn test_pragma_journal_mode_multiple_switches() {
     .unwrap();
 
     assert!(
-        rows.contains(&"test".to_string()),
+        rows.iter().any(|i: &String| i == "test"),
         "Should have original row"
     );
     assert!(
-        rows.contains(&"after_mvcc_switch".to_string()),
+        rows.iter().any(|i: &String| i == "after_mvcc_switch"),
         "Should have after_mvcc_switch row"
     );
     assert!(
-        rows.contains(&"after_wal_switch".to_string()),
+        rows.iter().any(|i: &String| i == "after_wal_switch"),
         "Should have after_wal_switch row"
     );
     assert!(
-        rows.contains(&"after_second_mvcc_switch".to_string()),
+        rows.iter()
+            .any(|i: &String| i == "after_second_mvcc_switch"),
         "Should have after_second_mvcc_switch row"
     );
 
@@ -637,7 +638,7 @@ fn test_pragma_journal_mode_query() {
     let opts = DatabaseOpts::new();
 
     let db = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::default(),
         opts,
@@ -686,7 +687,7 @@ fn test_pragma_journal_mode_data_persistence_after_switch() {
         let opts = DatabaseOpts::new();
 
         let db = Database::open_file_with_flags(
-            io.clone(),
+            io,
             db_path.to_str().unwrap(),
             OpenFlags::default(),
             opts,
@@ -717,7 +718,7 @@ fn test_pragma_journal_mode_data_persistence_after_switch() {
         let opts = DatabaseOpts::new();
 
         let db = Database::open_file_with_flags(
-            io.clone(),
+            io,
             db_path.to_str().unwrap(),
             OpenFlags::default(),
             opts,
@@ -941,7 +942,7 @@ fn open_with_limbo_readonly_and_check(db_path: &Path, enable_mvcc: bool) -> (u8,
     let opts = DatabaseOpts::new();
 
     let db = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::ReadOnly,
         opts,
@@ -1072,7 +1073,7 @@ fn test_readonly_pragma_journal_mode_cannot_change() {
     let opts = DatabaseOpts::new();
 
     let db = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::ReadOnly,
         opts,
@@ -1117,7 +1118,7 @@ fn test_readonly_mvcc_db_can_be_read() {
         let opts = DatabaseOpts::new();
 
         let db = Database::open_file_with_flags(
-            io.clone(),
+            io,
             db_path.to_str().unwrap(),
             OpenFlags::default(),
             opts,
@@ -1150,7 +1151,7 @@ fn test_readonly_mvcc_db_can_be_read() {
     let opts = DatabaseOpts::new();
 
     let db = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::ReadOnly,
         opts,
@@ -1217,7 +1218,7 @@ fn test_utf16_db_returns_unsupported_encoding_error() {
     let opts = DatabaseOpts::new();
 
     let result = Database::open_file_with_flags(
-        io.clone(),
+        io,
         db_path.to_str().unwrap(),
         OpenFlags::default(),
         opts,

@@ -115,7 +115,7 @@ fn reindex_query_only_allows_empty_work(tmp_db: crate::common::TempDatabase) -> 
 #[test]
 fn reindex_reset_during_pending_io_preserves_original_indexes() -> anyhow::Result<()> {
     let io = Arc::new(QueuedIo::new());
-    let db = open_queued_db(io.clone(), "queued-reindex-reset.db")?;
+    let db = open_queued_db(io, "queued-reindex-reset.db")?;
     let conn = db.connect(ConnectOpts::new(SessionRole::Superuser))?;
     let rows = 700;
     populate_reindex_fixture(&conn, rows)?;

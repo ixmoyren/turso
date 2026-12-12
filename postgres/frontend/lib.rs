@@ -1,5 +1,5 @@
 #![deny(unsafe_code)]
-
+#![recursion_limit = "256"]
 mod acl;
 mod attrdefs;
 mod attributes;

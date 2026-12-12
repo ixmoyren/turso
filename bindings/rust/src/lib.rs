@@ -32,6 +32,7 @@
 //! # }
 //! ```
 
+#![recursion_limit = "256"]
 #[cfg(all(feature = "mimalloc", not(target_family = "wasm"), not(miri)))]
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;

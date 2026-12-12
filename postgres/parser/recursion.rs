@@ -9,8 +9,8 @@ use crate::pg_query;
 use pg_query::protobuf::{CommonTableExpr, JoinType, SetOperation};
 use serde_json::Value;
 
-use crate::errcodes::{ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_RECURSION};
 use crate::ParseError;
+use crate::errcodes::{ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_RECURSION};
 
 /// Checks the queries of a `WITH RECURSIVE`, as PostgreSQL does before it analyzes them.
 /// Returns for each query whether it reads itself.
@@ -485,8 +485,8 @@ fn is_empty(list: &Value) -> bool {
 mod tests {
     use super::*;
     use pg_query::protobuf::{
-        node, DeleteStmt, InsertStmt, IntoClause, JoinExpr, MergeStmt, Node, RangeVar, SelectStmt,
-        SubLink, UpdateStmt, WithClause,
+        DeleteStmt, InsertStmt, IntoClause, JoinExpr, MergeStmt, Node, RangeVar, SelectStmt,
+        SubLink, UpdateStmt, WithClause, node,
     };
 
     fn field_names(value: Result<Value, serde_json::Error>) -> BTreeSet<String> {

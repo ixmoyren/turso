@@ -272,7 +272,7 @@ impl PrintfGenerator {
             format_str.push(spec.spec_type);
             specifiers.push(SpecInfo {
                 spec_type: spec.spec_type,
-                flags: spec.flags.clone(),
+                flags: spec.flags,
             });
         }
 

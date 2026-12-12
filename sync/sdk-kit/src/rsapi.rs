@@ -70,86 +70,88 @@ impl TursoDatabaseSyncConfig {
     pub unsafe fn from_capi(
         config: *const capi::c::turso_sync_database_config_t,
     ) -> Result<Self, turso_sdk_kit::rsapi::TursoError> {
-        if config.is_null() {
-            return Err(TursoError::Misuse(
-                "config pointer must be not null".to_string(),
-            ));
+        unsafe {
+            if config.is_null() {
+                return Err(TursoError::Misuse(
+                    "config pointer must be not null".to_string(),
+                ));
+            }
+            let config = *config;
+            Ok(Self {
+                cipher: if config.remote_encryption_cipher.is_null() {
+                    None
+                } else {
+                    Some(str_from_c_str(config.remote_encryption_cipher)?.to_string())
+                },
+                path: str_from_c_str(config.path)?.to_string(),
+                remote_url: if config.remote_url.is_null() {
+                    None
+                } else {
+                    Some(str_from_c_str(config.remote_url)?.to_string())
+                },
+                client_name: str_from_c_str(config.client_name)?.to_string(),
+                long_poll_timeout_ms: if config.long_poll_timeout_ms == 0 {
+                    None
+                } else {
+                    Some(config.long_poll_timeout_ms as u32)
+                },
+                bootstrap_if_empty: config.bootstrap_if_empty,
+                reserved_bytes: if config.reserved_bytes == 0 {
+                    None
+                } else {
+                    Some(config.reserved_bytes as usize)
+                },
+                partial_sync_opts: if config.partial_bootstrap_strategy_prefix != 0 {
+                    Some(turso_sync_engine::types::PartialSyncOpts {
+                        bootstrap_strategy: Some(
+                            turso_sync_engine::types::PartialBootstrapStrategy::Prefix {
+                                length: config.partial_bootstrap_strategy_prefix as usize,
+                            },
+                        ),
+                        segment_size: config.partial_bootstrap_segment_size,
+                        prefetch: config.partial_bootstrap_prefetch,
+                    })
+                } else if !config.partial_bootstrap_strategy_query.is_null() {
+                    let query = str_from_c_str(config.partial_bootstrap_strategy_query)?;
+                    Some(turso_sync_engine::types::PartialSyncOpts {
+                        bootstrap_strategy: Some(
+                            turso_sync_engine::types::PartialBootstrapStrategy::Query {
+                                query: query.to_string(),
+                            },
+                        ),
+                        segment_size: config.partial_bootstrap_segment_size,
+                        prefetch: config.partial_bootstrap_prefetch,
+                    })
+                } else {
+                    None
+                },
+                remote_encryption_key: if config.remote_encryption_key.is_null() {
+                    None
+                } else {
+                    Some(str_from_c_str(config.remote_encryption_key)?.to_string())
+                },
+                push_operations_threshold: if config.push_operations_threshold == 0 {
+                    None
+                } else {
+                    Some(config.push_operations_threshold)
+                },
+                pull_bytes_threshold: if config.pull_bytes_threshold == 0 {
+                    None
+                } else {
+                    Some(config.pull_bytes_threshold)
+                },
+                pull_parallel_requests: None,
+                // The C ABI has no tri-state: `true` forces MVCC logical pulls,
+                // `false` means auto-detect (which behaves identically to page
+                // pulls against page-protocol remotes).
+                logical_mvcc_pull: if config.logical_mvcc_pull {
+                    Some(true)
+                } else {
+                    None
+                },
+                busy_timeout_ms: None,
+            })
         }
-        let config = *config;
-        Ok(Self {
-            cipher: if config.remote_encryption_cipher.is_null() {
-                None
-            } else {
-                Some(str_from_c_str(config.remote_encryption_cipher)?.to_string())
-            },
-            path: str_from_c_str(config.path)?.to_string(),
-            remote_url: if config.remote_url.is_null() {
-                None
-            } else {
-                Some(str_from_c_str(config.remote_url)?.to_string())
-            },
-            client_name: str_from_c_str(config.client_name)?.to_string(),
-            long_poll_timeout_ms: if config.long_poll_timeout_ms == 0 {
-                None
-            } else {
-                Some(config.long_poll_timeout_ms as u32)
-            },
-            bootstrap_if_empty: config.bootstrap_if_empty,
-            reserved_bytes: if config.reserved_bytes == 0 {
-                None
-            } else {
-                Some(config.reserved_bytes as usize)
-            },
-            partial_sync_opts: if config.partial_bootstrap_strategy_prefix != 0 {
-                Some(turso_sync_engine::types::PartialSyncOpts {
-                    bootstrap_strategy: Some(
-                        turso_sync_engine::types::PartialBootstrapStrategy::Prefix {
-                            length: config.partial_bootstrap_strategy_prefix as usize,
-                        },
-                    ),
-                    segment_size: config.partial_bootstrap_segment_size,
-                    prefetch: config.partial_bootstrap_prefetch,
-                })
-            } else if !config.partial_bootstrap_strategy_query.is_null() {
-                let query = str_from_c_str(config.partial_bootstrap_strategy_query)?;
-                Some(turso_sync_engine::types::PartialSyncOpts {
-                    bootstrap_strategy: Some(
-                        turso_sync_engine::types::PartialBootstrapStrategy::Query {
-                            query: query.to_string(),
-                        },
-                    ),
-                    segment_size: config.partial_bootstrap_segment_size,
-                    prefetch: config.partial_bootstrap_prefetch,
-                })
-            } else {
-                None
-            },
-            remote_encryption_key: if config.remote_encryption_key.is_null() {
-                None
-            } else {
-                Some(str_from_c_str(config.remote_encryption_key)?.to_string())
-            },
-            push_operations_threshold: if config.push_operations_threshold == 0 {
-                None
-            } else {
-                Some(config.push_operations_threshold)
-            },
-            pull_bytes_threshold: if config.pull_bytes_threshold == 0 {
-                None
-            } else {
-                Some(config.pull_bytes_threshold)
-            },
-            pull_parallel_requests: None,
-            // The C ABI has no tri-state: `true` forces MVCC logical pulls,
-            // `false` means auto-detect (which behaves identically to page
-            // pulls against page-protocol remotes).
-            logical_mvcc_pull: if config.logical_mvcc_pull {
-                Some(true)
-            } else {
-                None
-            },
-            busy_timeout_ms: None,
-        })
     }
 }
 
@@ -172,10 +174,12 @@ impl TursoDatabaseSyncChanges {
     pub unsafe fn ref_from_capi<'a>(
         value: *mut capi::c::turso_sync_changes_t,
     ) -> Result<&'a Self, TursoError> {
-        if value.is_null() {
-            Err(TursoError::Misuse("got null pointer".to_string()))
-        } else {
-            Ok(&*(value as *const Self))
+        unsafe {
+            if value.is_null() {
+                Err(TursoError::Misuse("got null pointer".to_string()))
+            } else {
+                Ok(&*(value as *const Self))
+            }
         }
     }
     /// helper method to restore [TursoDatabaseSyncChanges] instance from C raw container
@@ -184,7 +188,7 @@ impl TursoDatabaseSyncChanges {
     /// # Safety
     /// value must be a pointer returned from [Self::to_capi] method
     pub unsafe fn box_from_capi(value: *const capi::c::turso_sync_changes_t) -> Box<Self> {
-        Box::from_raw(value as *mut Self)
+        unsafe { Box::from_raw(value as *mut Self) }
     }
 }
 
@@ -600,7 +604,7 @@ impl<TBytes: AsRef<[u8]> + Send + Sync + 'static> TursoDatabaseSync<TBytes> {
     /// helper method to get C raw container to the TursoDatabaseSync instance
     /// this method is used in the capi wrappers
     pub fn to_capi(self: Arc<Self>) -> *mut capi::c::turso_sync_database_t {
-        Arc::into_raw(self.clone()) as *mut capi::c::turso_sync_database_t
+        Arc::into_raw(self) as *mut capi::c::turso_sync_database_t
     }
 
     /// helper method to restore [TursoDatabaseSync] ref from C raw container
@@ -611,10 +615,12 @@ impl<TBytes: AsRef<[u8]> + Send + Sync + 'static> TursoDatabaseSync<TBytes> {
     pub unsafe fn ref_from_capi<'a>(
         value: *const capi::c::turso_sync_database_t,
     ) -> Result<&'a Self, TursoError> {
-        if value.is_null() {
-            Err(TursoError::Misuse("got null pointer".to_string()))
-        } else {
-            Ok(&*(value as *const Self))
+        unsafe {
+            if value.is_null() {
+                Err(TursoError::Misuse("got null pointer".to_string()))
+            } else {
+                Ok(&*(value as *const Self))
+            }
         }
     }
 
@@ -624,7 +630,7 @@ impl<TBytes: AsRef<[u8]> + Send + Sync + 'static> TursoDatabaseSync<TBytes> {
     /// # Safety
     /// value must be a pointer returned from [Self::to_capi] method
     pub unsafe fn arc_from_capi(value: *const capi::c::turso_sync_database_t) -> Arc<Self> {
-        Arc::from_raw(value as *const Self)
+        unsafe { Arc::from_raw(value as *const Self) }
     }
 }
 

@@ -3,10 +3,10 @@
 //! The typer looks up the name and checks its modifiers.
 
 use super::PostgreSQLTranslator;
+use crate::ParseError;
 use crate::errcodes::ERRCODE_SYNTAX_ERROR;
 use crate::names::extract_key_columns;
 use crate::pg_query;
-use crate::ParseError;
 use turso_ast as ast;
 
 impl PostgreSQLTranslator {
@@ -39,7 +39,7 @@ impl PostgreSQLTranslator {
                         "improper qualified name (too many dotted names): {}",
                         names.join(".")
                     ),
-                ))
+                ));
             }
         };
         let mut modifiers = type_name

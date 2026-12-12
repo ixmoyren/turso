@@ -1,5 +1,5 @@
 use crate::pg_query;
-use pg_query::protobuf::{node::Node, Token};
+use pg_query::protobuf::{Token, node::Node};
 
 use crate::ParseError;
 
@@ -101,7 +101,7 @@ pub(crate) fn try_extract_copy_to_stdout(
                 return Err(ParseError::sqlstate(
                     crate::errcodes::ERRCODE_FEATURE_NOT_SUPPORTED,
                     "COPY TO STDOUT only supports text format",
-                ))
+                ));
             }
         }
     }

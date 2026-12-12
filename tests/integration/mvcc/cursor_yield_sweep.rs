@@ -687,8 +687,8 @@ fn probe(op: &Op) -> HashMap<u8, Vec<usize>> {
     drive(&fixture.conn, op.sql, Some(&injector), &mut || Ok(()))
         .unwrap_or_else(|e| panic!("{}: {e}", op.name));
     fixture.conn.set_yield_injector(None);
-    let occurrences = injector.occurrences.lock().unwrap().clone();
-    occurrences
+
+    injector.occurrences.lock().unwrap().clone()
 }
 
 /// The occurrences of a point that the sweep yields at.

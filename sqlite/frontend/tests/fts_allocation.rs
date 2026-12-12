@@ -198,7 +198,7 @@ unsafe impl ApiAllocator for FailingAllocator {
         self.allocations.fetch_add(1, Ordering::Relaxed);
         let previous =
             self.remaining
-                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |remaining| {
+                .try_update(Ordering::Relaxed, Ordering::Relaxed, |remaining| {
                     (remaining >= 0).then(|| remaining - 1)
                 });
         if previous == Ok(0) {

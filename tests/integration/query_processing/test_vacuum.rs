@@ -6887,7 +6887,7 @@ fn test_cleanup_vacuum_into_rolls_back_attached_only_source_txn() {
     let attached_held_read_lock = Arc::new(AtomicBool::new(false));
     let conn_for_progress = conn.clone();
     let attached_pager_for_progress = attached_pager.clone();
-    let source_txn_progress_calls_for_handler = source_txn_progress_calls.clone();
+    let source_txn_progress_calls_for_handler = source_txn_progress_calls;
     let did_interrupt_for_handler = did_interrupt.clone();
     let main_held_read_lock_for_handler = main_held_read_lock.clone();
     let attached_held_read_lock_for_handler = attached_held_read_lock.clone();

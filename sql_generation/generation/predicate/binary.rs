@@ -471,7 +471,7 @@ impl CompoundPredicate {
 
 #[cfg(test)]
 mod tests {
-    use rand::{RngExt, SeedableRng as _};
+    use rand::{RngExt as _, SeedableRng as _};
     use rand_chacha::ChaCha8Rng;
 
     use crate::{

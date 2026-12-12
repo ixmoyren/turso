@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 use anyhow::{Result, ensure};
 use clap::{Parser, ValueEnum};
 use memory_benchmark::fts::{

@@ -49,10 +49,10 @@ impl LimboHelper {
         .unwrap();
         let mut ts = ThemeSet::load_defaults();
         let theme_dir = CONFIG_DIR.join("themes");
-        if theme_dir.exists() {
-            if let Err(err) = ts.add_from_folder(theme_dir) {
-                tracing::error!("{err}");
-            }
+        if theme_dir.exists()
+            && let Err(err) = ts.add_from_folder(theme_dir)
+        {
+            tracing::error!("{err}");
         }
         LimboHelper {
             completer: SqlCompleter::new(conn),

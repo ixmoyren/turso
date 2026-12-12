@@ -5245,7 +5245,7 @@ impl GeneratedColGraph {
 
         // walk each generated column's expression once to extract edges
         for (j, col) in columns.iter().enumerate() {
-            let (GeneratedType::Virtual { ref expr, .. } | GeneratedType::Stored { ref expr, .. }) =
+            let (GeneratedType::Virtual { expr, .. } | GeneratedType::Stored { expr, .. }) =
                 col.generated_type()
             else {
                 continue;
@@ -6821,15 +6821,15 @@ pub fn create_table(
 
                 let ty_params: std::vec::Vec<Box<Expr>> = match col_type {
                     Some(ast::Type {
-                        size: Some(ast::TypeSize::MaxSize(ref expr)),
+                        size: Some(ast::TypeSize::MaxSize(expr)),
                         ..
                     }) => std::vec![expr.clone()],
                     Some(ast::Type {
-                        size: Some(ast::TypeSize::TypeSize(ref e1, ref e2)),
+                        size: Some(ast::TypeSize::TypeSize(e1, e2)),
                         ..
                     }) => std::vec![e1.clone(), e2.clone()],
                     Some(ast::Type {
-                        size: Some(ast::TypeSize::Modifiers(ref modifiers)),
+                        size: Some(ast::TypeSize::Modifiers(modifiers)),
                         ..
                     }) => modifiers.clone(),
                     _ => std::vec::Vec::new(),
@@ -6917,7 +6917,7 @@ pub fn create_table(
                             explicit_notnull = !nullable;
                             notnull_conflict_clause = *conflict_clause;
                         }
-                        ast::ColumnConstraint::Default(ref expr) => {
+                        ast::ColumnConstraint::Default(expr) => {
                             default = Some(
                                 translate_ident_to_string_literal(expr)
                                     .unwrap_or_else(|| expr.clone()),
@@ -6940,7 +6940,7 @@ pub fn create_table(
                         }
                         // The typer already read the collation with the type.
                         ast::ColumnConstraint::Collate { .. } if value_type.is_some() => {}
-                        ast::ColumnConstraint::Collate { ref collation_name } => {
+                        ast::ColumnConstraint::Collate { collation_name } => {
                             let collation_seq = TextCollation::new(collation_name.as_str())?;
                             if collation_seq.is_custom() {
                                 crate::bail_parse_error!(
@@ -7999,15 +7999,15 @@ impl Column {
         };
         let ty_params: std::vec::Vec<Box<crate::ast::Expr>> = match &value.col_type {
             Some(ast::Type {
-                size: Some(ast::TypeSize::MaxSize(ref expr)),
+                size: Some(ast::TypeSize::MaxSize(expr)),
                 ..
             }) => std::vec![expr.clone()],
             Some(ast::Type {
-                size: Some(ast::TypeSize::TypeSize(ref e1, ref e2)),
+                size: Some(ast::TypeSize::TypeSize(e1, e2)),
                 ..
             }) => std::vec![e1.clone(), e2.clone()],
             Some(ast::Type {
-                size: Some(ast::TypeSize::Modifiers(ref modifiers)),
+                size: Some(ast::TypeSize::Modifiers(modifiers)),
                 ..
             }) => modifiers.clone(),
             _ => std::vec::Vec::new(),

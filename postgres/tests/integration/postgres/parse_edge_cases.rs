@@ -14,10 +14,10 @@ fn pg_exec(db: &TempDatabase, sql: &str) -> Result<(), String> {
     let mut first_err = None;
     for result in runner {
         got_result = true;
-        if let Err(e) = result {
-            if first_err.is_none() {
-                first_err = Some(e.to_string());
-            }
+        if let Err(e) = result
+            && first_err.is_none()
+        {
+            first_err = Some(e.to_string());
         }
     }
     if let Some(e) = first_err {

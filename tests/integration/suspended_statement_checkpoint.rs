@@ -186,7 +186,7 @@ fn test_open_blob_handle_does_not_block_explicit_checkpoints() {
     let path = path.to_str().unwrap();
 
     seed_freelist_db(&io, path);
-    let conn = open_conn(io.clone(), path);
+    let conn = open_conn(io, path);
     conn.execute("UPDATE t SET b = x'00112233445566778899aabbccddeeff' WHERE id = 1")
         .unwrap();
 

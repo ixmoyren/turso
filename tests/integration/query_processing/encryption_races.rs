@@ -326,7 +326,7 @@ fn manager_schedule(
         trace.observe("the waiter's credentials own the database");
         (peer_options, peer_key)
     } else {
-        (encrypted.clone(), Some(key(CipherMode::Aegis256, 1)))
+        (encrypted, Some(key(CipherMode::Aegis256, 1)))
     };
     let opened = Database::open(io.clone(), path, recovery_options);
     assert!(

@@ -655,10 +655,10 @@ impl Limbo {
                     Err(err)
                 }
             };
-            if let Ok(Some(ref mut stmt)) = output {
-                if let Err(err) = self.apply_parameter_bindings(stmt) {
-                    output = Err(err);
-                }
+            if let Ok(Some(ref mut stmt)) = output
+                && let Err(err) = self.apply_parameter_bindings(stmt)
+            {
+                output = Err(err);
             }
             if self
                 .print_query_result(input, &mut output, stats.as_mut())
@@ -669,10 +669,8 @@ impl Limbo {
                 break;
             }
             // Capture metrics after stepping, before the Statement is dropped
-            if capture_stats {
-                if let Ok(Some(ref stmt)) = output {
-                    last_stmt_metrics = Some(stmt.metrics());
-                }
+            if capture_stats && let Ok(Some(ref stmt)) = output {
+                last_stmt_metrics = Some(stmt.metrics());
             }
         }
 
@@ -780,21 +778,21 @@ impl Limbo {
                 elapsed_as_str(total_time),
             )
         };
-        if self.opts.timer {
-            if let Some(stats) = stats {
-                let _ = self.writeln("Command stats:\n----------------------------");
-                let _ = self.writeln(format!(
-                    "total: {} (this includes parsing/coloring of cli app)\n",
-                    elapsed_as_str(start.elapsed())
-                ));
+        if self.opts.timer
+            && let Some(stats) = stats
+        {
+            let _ = self.writeln("Command stats:\n----------------------------");
+            let _ = self.writeln(format!(
+                "total: {} (this includes parsing/coloring of cli app)\n",
+                elapsed_as_str(start.elapsed())
+            ));
 
-                let _ = self.writeln("query execution stats:\n----------------------------");
-                let _ = self.writeln(sample_stats_as_str(
-                    "Execution",
-                    &stats.execute_time_elapsed_samples,
-                ));
-                let _ = self.writeln(sample_stats_as_str("I/O", &stats.io_time_elapsed_samples));
-            }
+            let _ = self.writeln("query execution stats:\n----------------------------");
+            let _ = self.writeln(sample_stats_as_str(
+                "Execution",
+                &stats.execute_time_elapsed_samples,
+            ));
+            let _ = self.writeln(sample_stats_as_str("I/O", &stats.io_time_elapsed_samples));
         }
     }
 
@@ -1092,7 +1090,7 @@ impl Limbo {
             }
             Ok(None) => {}
 
-            &mut Err(ref err) => {
+            Err(err) => {
                 match err {
                     LimboError::Busy => {}
                     LimboError::Interrupt => {}
@@ -1205,7 +1203,7 @@ impl Limbo {
                     let _ = self.writeln(format!(
                         "{:<4}  {:<17}  {:<4}  {:<4}  {:<4}  {:<13}  {:<2}  {}",
                         row.get_value(0).to_string(),
-                        &(indent.repeat(indent_count) + &insn),
+                        (indent.repeat(indent_count) + &insn),
                         p1,
                         row.get_value(3).to_string(),
                         row.get_value(4).to_string(),
@@ -1579,7 +1577,7 @@ impl Limbo {
 
         let mut found = false;
         match self.conn.query(&sql) {
-            Ok(Some(ref mut rows)) => {
+            Ok(Some(mut rows)) => {
                 let res = rows.run_with_row_callback(|row| {
                     found |= self.print_schema_entry(db_display_name, row);
                     Ok(())
@@ -1611,7 +1609,7 @@ impl Limbo {
         );
 
         match self.conn.query(&sql) {
-            Ok(Some(ref mut rows)) => {
+            Ok(Some(mut rows)) => {
                 let res = rows.run_with_row_callback(|row| {
                     self.print_schema_entry(db_display_name, row);
                     Ok(())
@@ -1659,7 +1657,7 @@ impl Limbo {
                 } else {
                     // Check if the database is attached
                     let attached_databases = self.conn.list_attached_databases();
-                    if attached_databases.contains(&target_db.to_string()) {
+                    if attached_databases.iter().any(|i| i == target_db) {
                         self.query_one_table_schema(target_db, target_db, table_name)?;
                     }
                 }
@@ -1789,7 +1787,7 @@ impl Limbo {
         F: FnMut(&turso_core::Row) -> turso_core::Result<()>,
     {
         match self.conn.query(sql) {
-            Ok(Some(ref mut rows)) => {
+            Ok(Some(mut rows)) => {
                 let res = rows.run_with_row_callback(handler);
                 match res {
                     Ok(_) => {}
@@ -2141,22 +2139,16 @@ impl Limbo {
     }
 
     fn fetch_db_metadata(&mut self) -> anyhow::Result<DbMetadata> {
-        let page_size: i64 = match self.conn.query("PRAGMA page_size")? {
-            Some(mut rows) => {
-                fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_size")?
-            }
-            _ => {
-                anyhow::bail!("Failed to prepare PRAGMA page_size");
-            }
+        let page_size: i64 = if let Some(mut rows) = self.conn.query("PRAGMA page_size")? {
+            fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_size")?
+        } else {
+            anyhow::bail!("Failed to prepare PRAGMA page_size");
         };
 
-        let page_count: i64 = match self.conn.query("PRAGMA page_count")? {
-            Some(mut rows) => {
-                fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_count")?
-            }
-            _ => {
-                anyhow::bail!("Failed to prepare PRAGMA page_count");
-            }
+        let page_count: i64 = if let Some(mut rows) = self.conn.query("PRAGMA page_count")? {
+            fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_count")?
+        } else {
+            anyhow::bail!("Failed to prepare PRAGMA page_count");
         };
 
         let filename = PathBuf::from(self.opts.db_file.clone())
@@ -2206,7 +2198,7 @@ impl Limbo {
             // ASCII
             for &byte in chunk {
                 let ch = match byte {
-                    b' '..=b'~' if ![b'{', b'}', b'"', b'\\'].contains(&byte) => byte as char,
+                    b' '..=b'~' if !b"{}\"\\".contains(&byte) => byte as char,
                     _ => '.',
                 };
                 write!(self, "{ch}")?;
@@ -2241,7 +2233,7 @@ impl Limbo {
             "| size {} pagesize {} filename {}",
             metadata.page_count * metadata.page_size,
             metadata.page_size,
-            &metadata.filename
+            metadata.filename
         )?;
 
         let dump_sql = if let Some(pgno) = page_no {
@@ -2269,7 +2261,7 @@ impl Limbo {
             self.write_page_hexdump(&page, metadata.page_size)?;
         }
 
-        writeln!(self, "| end {}", &metadata.filename)?;
+        writeln!(self, "| end {}", metadata.filename)?;
 
         Ok(())
     }
@@ -2339,10 +2331,10 @@ fn parse_parameter_value(value: &str) -> Result<Value, String> {
         return Ok(Value::from_i64(integer));
     }
 
-    if value.contains(['.', 'e', 'E']) {
-        if let Ok(float) = value.parse::<f64>() {
-            return Ok(Value::from_f64(float));
-        }
+    if value.contains(['.', 'e', 'E'])
+        && let Ok(float) = value.parse::<f64>()
+    {
+        return Ok(Value::from_f64(float));
     }
 
     if let Some(hex) = value
@@ -3067,7 +3059,7 @@ mod tests {
         conn.execute("INSERT INTO t VALUES(1, 1e400), (2, -1e400), (3, 1.5), (4, NULL);")?;
 
         let mut dump_out = Vec::new();
-        Limbo::dump_database_from_conn(true, conn.clone(), &mut dump_out, NoopProgress)?;
+        Limbo::dump_database_from_conn(true, conn, &mut dump_out, NoopProgress)?;
         let dump_sql = String::from_utf8(dump_out)?;
         assert!(
             dump_sql.contains("9.0e+999"),

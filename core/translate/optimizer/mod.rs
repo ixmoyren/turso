@@ -577,7 +577,7 @@ fn build_covered_columns_mapping(
 /// Sort parameters by key and extract just the expressions as a Vec.
 fn sorted_arguments_from_parameters(parameters: &HashMap<i32, ast::Expr>) -> Vec<ast::Expr> {
     let mut arguments: Vec<_> = parameters.iter().collect();
-    arguments.sort_by_key(|(&i, _)| i);
+    arguments.sort_by_key(|&(&i, _)| i);
     arguments.iter().map(|(_, e)| (*e).clone()).collect()
 }
 

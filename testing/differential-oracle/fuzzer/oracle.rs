@@ -459,8 +459,8 @@ impl DifferentialOracle {
                     let diff = diff_result_sets(&turso_rows, &sqlite_rows);
                     let differs_only_in_invalid_utf8 = !diff.is_empty()
                         && sqlite_invalid_utf8
-                        && merge_replacement_runs(&QueryResult::Rows(turso_rows.clone()))
-                            == merge_replacement_runs(&QueryResult::Rows(sqlite_rows.clone()));
+                        && merge_replacement_runs(&QueryResult::Rows(turso_rows))
+                            == merge_replacement_runs(&QueryResult::Rows(sqlite_rows));
                     if differs_only_in_invalid_utf8 {
                         // The other tables must still be compared.
                         warning = Some(format_invalid_utf8_warning(
@@ -662,10 +662,10 @@ fn check_differential_inner(
 
     let transaction_was_open = !turso_conn.get_auto_commit();
     let turso_result = DifferentialOracle::execute_turso(turso_conn, &stmt.sql);
-    if let (QueryResult::Error(turso_error), Some(gap)) = (&turso_result, stmt.turso_overflow_gap) {
-        if *turso_error == turso_core::LimboError::IntegerOverflow.to_string() {
-            return OracleResult::AcceptedGap(gap);
-        }
+    if let (QueryResult::Error(turso_error), Some(gap)) = (&turso_result, stmt.turso_overflow_gap)
+        && *turso_error == turso_core::LimboError::IntegerOverflow.to_string()
+    {
+        return OracleResult::AcceptedGap(gap);
     }
     let (sqlite_result, sqlite_invalid_utf8) =
         DifferentialOracle::execute_sqlite_reporting_invalid_utf8(sqlite_conn, &stmt.sql);
@@ -707,12 +707,15 @@ fn check_differential_inner(
         ));
     }
 
-    if reexecution_check && !stmt.mutates_data && !stmt.is_ddl && !stmt.has_unordered_limit {
-        if let QueryResult::Rows(turso_rows) = &turso_result {
-            let result = check_reexecution(turso_conn, stmt, turso_rows);
-            if !result.is_pass() {
-                return result;
-            }
+    if reexecution_check
+        && !stmt.mutates_data
+        && !stmt.is_ddl
+        && !stmt.has_unordered_limit
+        && let QueryResult::Rows(turso_rows) = &turso_result
+    {
+        let result = check_reexecution(turso_conn, stmt, turso_rows);
+        if !result.is_pass() {
+            return result;
         }
     }
 
@@ -720,13 +723,12 @@ fn check_differential_inner(
         && !stmt.is_ddl
         && !stmt.mutates_data
         && !stmt.has_unordered_limit
+        && let Some(invariant_result) = check_subquery_unnesting_invariant(turso_conn, stmt)
     {
-        if let Some(invariant_result) = check_subquery_unnesting_invariant(turso_conn, stmt) {
-            if !invariant_result.is_pass() {
-                return invariant_result;
-            }
-            return OracleResult::PassWithUnnestingInvariant;
+        if !invariant_result.is_pass() {
+            return invariant_result;
         }
+        return OracleResult::PassWithUnnestingInvariant;
     }
 
     if !stmt.mutates_data {
@@ -1061,15 +1063,15 @@ fn origin_columns(
                 Some(OriginColumn {
                     table: table.to_str().ok()?.to_ascii_lowercase(),
                     declared_type: declared_type
-                        .and_then(|declared_type| declared_type.to_str().ok())
-                        .unwrap_or("")
-                        .to_ascii_uppercase(),
+                        .as_deref()
+                        .map(|declared_type| declared_type.to_string_lossy().to_ascii_uppercase())
+                        .unwrap_or_default(),
                     collation: collation
-                        .and_then(|collation| collation.to_str().ok())?
-                        .to_string(),
+                        .as_deref()
+                        .map(|collation| collation.to_string_lossy().into_owned())?,
                     unique: !origin.is_empty()
                         && primary_key
-                        && (not_null || declared_type_is_integer(declared_type)),
+                        && (not_null || declared_type_is_integer(declared_type.as_deref())),
                 })
             })
             .collect(),
@@ -1324,10 +1326,10 @@ fn groups_by_result_column(term: &Expr, result_columns: &[ResultColumn], positio
     if let Expr::Literal(Literal::Numeric(number)) = term {
         return number.parse::<usize>() == Ok(position + 1);
     }
-    if let (Expr::Id(name), Some(alias)) = (term, alias) {
-        if name.as_str().eq_ignore_ascii_case(alias.name().as_str()) {
-            return true;
-        }
+    if let (Expr::Id(name), Some(alias)) = (term, alias)
+        && name.as_str().eq_ignore_ascii_case(alias.name().as_str())
+    {
+        return true;
     }
     if term.to_string() == expr.to_string() {
         return true;
@@ -1481,7 +1483,6 @@ fn star_columns(
     Some(
         prepared
             .column_names()
-            .into_iter()
             .map(str::to_ascii_lowercase)
             .collect(),
     )
@@ -1699,10 +1700,10 @@ fn order_by_is_total(select: &Select) -> bool {
     for term in &select.order_by {
         match term.expr.as_ref() {
             Expr::Literal(Literal::Numeric(n)) => {
-                if let Ok(position) = n.parse::<usize>() {
-                    if (1..=covered.len()).contains(&position) {
-                        covered[position - 1] = true;
-                    }
+                if let Ok(position) = n.parse::<usize>()
+                    && (1..=covered.len()).contains(&position)
+                {
+                    covered[position - 1] = true;
                 }
             }
             expr => {

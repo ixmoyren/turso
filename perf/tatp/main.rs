@@ -7,6 +7,7 @@
 //! measured window. It also reports the response time of every
 //! transaction kind, the CPU the process spent and what the disk did.
 
+#![recursion_limit = "256"]
 mod sqlite_engine;
 mod turso_engine;
 mod workload;

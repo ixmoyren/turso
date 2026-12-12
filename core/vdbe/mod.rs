@@ -4022,9 +4022,9 @@ impl Program {
             CommitState::CommittingAttachedMvcc { .. }
         ) {
             let (step_result, db_id) = {
-                let CommitState::CommittingAttachedMvcc {
-                    state_machine,
-                    db_id,
+                let &mut CommitState::CommittingAttachedMvcc {
+                    ref mut state_machine,
+                    ref mut db_id,
                     mv_store: ref attached_mv,
                 } = &mut program_state.commit_state
                 else {

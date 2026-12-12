@@ -103,6 +103,11 @@ impl Default for Opfs {
     }
 }
 
+// The browser build binds these names to the JavaScript imports of the `env`
+// module. A host build with the `browser` feature still type-checks this
+// block, where `read` and `write` are not the signatures of the C runtime
+// symbols of the same name.
+#[allow(invalid_runtime_symbol_definitions)]
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
     fn lookup_file(path: *const u8, path_len: usize) -> i32;

@@ -380,13 +380,13 @@ impl Scanner {
             return;
         }
         let word = word.to_ascii_lowercase();
-        if let Some(slot) = self.identifiers.get_mut(self.identifier_count) {
-            if matches!(
+        if let Some(slot) = self.identifiers.get_mut(self.identifier_count)
+            && matches!(
                 word.as_str(),
                 "create" | "function" | "procedure" | "or" | "replace"
-            ) {
-                *slot = word.as_bytes()[0];
-            }
+            )
+        {
+            *slot = word.as_bytes()[0];
         }
         self.identifier_count += 1;
 

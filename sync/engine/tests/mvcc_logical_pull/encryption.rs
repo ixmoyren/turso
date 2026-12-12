@@ -462,7 +462,7 @@ fn encrypted_bootstrap_failures_around_sync_and_metadata_publication() {
             4096,
         )
         .unwrap();
-        for (index, page) in main.chunks_exact(4096).enumerate() {
+        for (index, page) in main.as_chunks::<4096>().0.iter().enumerate() {
             crypto.decrypt_page(page, index + 1).unwrap();
         }
         let meta_path = directory.path().join("replica.db-info");
@@ -649,12 +649,7 @@ fn encrypted_bootstrap_after_process_exit_preserves_the_main_file() {
     assert!(!directory.path().join("replica.db-bootstrap").exists());
     let before = std::fs::read(&path).unwrap();
     assert!(
-        Replica::open_encrypted(
-            &directory,
-            InProcessServer::new(remote.clone()),
-            Some([22; 32]),
-        )
-        .is_err()
+        Replica::open_encrypted(&directory, InProcessServer::new(remote), Some([22; 32]),).is_err()
     );
     assert_eq!(std::fs::read(path).unwrap(), before);
 }

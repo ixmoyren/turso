@@ -299,7 +299,7 @@ impl BTreeGenerator<'_> {
         }
 
         let mut rowids = rowids.into_iter().collect::<Vec<_>>();
-        rowids.sort();
+        rowids.sort_unstable();
 
         let header_offset = if depth == 0 { 8 } else { 12 };
         let mut it = 0;

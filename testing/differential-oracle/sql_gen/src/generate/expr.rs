@@ -482,15 +482,15 @@ pub(super) fn build_pattern(
         }
         pattern.push(c);
     }
-    if let Some(e) = escape {
-        if ctx.gen_bool_with_prob(0.2) {
-            pattern.push(e);
-            pattern.push(if ctx.gen_bool_with_prob(0.5) {
-                '%'
-            } else {
-                '_'
-            });
-        }
+    if let Some(e) = escape
+        && ctx.gen_bool_with_prob(0.2)
+    {
+        pattern.push(e);
+        pattern.push(if ctx.gen_bool_with_prob(0.5) {
+            '%'
+        } else {
+            '_'
+        });
     }
     if matches!(op, BinOp::Glob) && ctx.gen_bool_with_prob(0.1) {
         pattern.push_str("[a-m]");
@@ -597,12 +597,12 @@ fn generate_function_arg<C: Capabilities>(
 ) -> Result<Expr, GenError> {
     // Check if this function has integer argument constraints (e.g., zeroblob)
     if let Some(max_val) = func.int_arg_max {
-        if let Some(expected_type) = func.arg_type_at(arg_index) {
-            if expected_type == DataType::Integer {
-                // Generate a constrained integer literal
-                let val = ctx.gen_range_inclusive(0, max_val as usize) as i64;
-                return Ok(Expr::literal(ctx, Literal::Integer(val)));
-            }
+        if let Some(expected_type) = func.arg_type_at(arg_index)
+            && expected_type == DataType::Integer
+        {
+            // Generate a constrained integer literal
+            let val = ctx.gen_range_inclusive(0, max_val as usize) as i64;
+            return Ok(Expr::literal(ctx, Literal::Integer(val)));
         }
         // If no specific type, still apply the constraint for safety
         if func.arg_types.is_empty() {
@@ -804,10 +804,10 @@ pub(super) fn generate_condition<C: Capabilities>(
         .policy()
         .expr_config
         .indexed_column_condition_probability;
-    if ctx.gen_bool_with_prob(probability) {
-        if let Some(condition) = generate_indexed_column_condition(generator, ctx) {
-            return Ok(condition);
-        }
+    if ctx.gen_bool_with_prob(probability)
+        && let Some(condition) = generate_indexed_column_condition(generator, ctx)
+    {
+        return Ok(condition);
     }
     if generator.policy().dialect == Dialect::Postgres {
         return generate_typed_expr(generator, ctx, 0, DataType::Boolean);

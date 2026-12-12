@@ -19,10 +19,7 @@ pub fn workload(profile: Profile, disabled: Vec<Feature>) -> impl PrintableGener
 
 #[hegel::composite]
 fn cases(tc: &TestCase, profile: Profile, disabled: Vec<Feature>) -> Workload {
-    let config = Config {
-        profile,
-        disabled: disabled.clone(),
-    };
+    let config = Config { profile, disabled };
     let mut statements = vec![Statement::StandardConformingStrings];
     if config.enabled(Feature::Sequences) {
         let sequences = tc.draw(gs::integers::<usize>().max_value(3));
@@ -46,10 +43,7 @@ fn table_statements(tc: &TestCase, table: Table, config: Config) -> Vec<Statemen
     let mut statements = vec![Statement::CreateTable(table.clone())];
     statements.extend(tc.draw(data::inserts(table.clone())));
     statements.extend(tc.draw(schema::indexes(table.clone(), config.clone())));
-    statements.extend(tc.draw(access_control::access_control(
-        table.clone(),
-        config.clone(),
-    )));
+    statements.extend(tc.draw(access_control::access_control(table, config)));
     statements
 }
 

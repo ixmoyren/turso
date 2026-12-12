@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 use clap::Parser;
 use rand::rngs::SmallRng;
 use rand::{Rng, RngExt, SeedableRng};

@@ -303,7 +303,7 @@ fn test_wal_frame_far_away_write(db: TempDatabase) {
 
     let db1 = builder.clone().build();
     let conn1 = db1.connect_limbo();
-    let db2 = builder.clone().build();
+    let db2 = builder.build();
     let conn2 = db2.connect_limbo();
     conn1
         .execute("CREATE TABLE t(x INTEGER PRIMARY KEY, y)")
@@ -771,7 +771,7 @@ fn test_wal_revert_change_db_size(db: TempDatabase) {
         .execute("insert into t values (2, randomblob(20 * 4096))")
         .unwrap();
     let mut changed = writer.wal_changed_pages_after(watermark).unwrap();
-    changed.sort();
+    changed.sort_unstable();
 
     let mut frame = [0u8; 4096 + 24];
 
@@ -1022,7 +1022,7 @@ fn test_db_share_same_file() {
         io.clone(),
         path.to_str().unwrap(),
         turso_core::OpenOptions::new(Arc::new(SqliteDialect))
-            .storage(db_file.clone())
+            .storage(db_file)
             .wal_path(format!("{}-wal-copy", path.to_str().unwrap())),
     )
     .unwrap();

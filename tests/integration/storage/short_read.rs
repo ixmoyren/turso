@@ -1,6 +1,6 @@
 use crate::common::{TempDatabase, do_flush, limbo_exec_rows_fallible, run_query};
 use asserting::prelude::*;
-use rand::{Rng, rng};
+use rand::{Rng, RngExt, rng};
 use std::fs::OpenOptions;
 use turso_core::{ConnectOpts, SessionRole};
 

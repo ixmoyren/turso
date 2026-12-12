@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 mod app_checkpoint;
 mod concurrent_readers;
 mod ddl_during_sync;

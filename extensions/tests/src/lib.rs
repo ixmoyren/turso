@@ -254,7 +254,7 @@ impl VTable for KVStoreTable {
             .first()
             .and_then(|v| v.to_text())
             .map(|v| v.to_string())
-            .unwrap_or("auto-generated".into());
+            .unwrap_or_else(|| "auto-generated".into());
         let key = values
             .get(1)
             .and_then(|v| v.to_text())

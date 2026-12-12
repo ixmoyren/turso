@@ -7584,11 +7584,11 @@ fn test_alter_add_column_with_index_dml_does_not_corrupt_on_reopen() {
         .map(|r| r[0].to_string())
         .collect();
     assert!(
-        names.contains(&"t".to_string()),
+        names.iter().any(|i| i == "t"),
         "'t' table missing from sqlite_schema after reopen; got {names:?}"
     );
     assert!(
-        names.contains(&"idx".to_string()),
+        names.iter().any(|i| i == "idx"),
         "index missing from sqlite_schema after reopen; got {names:?}"
     );
 }
@@ -7638,11 +7638,11 @@ fn test_delete_then_drop_index_with_index_dml_replays_on_reopen() {
         .map(|r| r[0].to_string())
         .collect();
     assert!(
-        names.contains(&"t".to_string()),
+        names.iter().any(|i| i == "t"),
         "'t' table missing from sqlite_schema after reopen; got {names:?}"
     );
     assert!(
-        !names.contains(&"idx".to_string()),
+        !names.iter().any(|i| i == "idx"),
         "dropped index still present in sqlite_schema after reopen; got {names:?}"
     );
     let rows = get_rows(&conn, "SELECT v FROM t");
@@ -7687,11 +7687,11 @@ fn test_create_then_drop_index_in_one_tx_replays_on_reopen() {
         .map(|r| r[0].to_string())
         .collect();
     assert!(
-        names.contains(&"t".to_string()),
+        names.iter().any(|i| i == "t"),
         "'t' table missing from sqlite_schema after reopen; got {names:?}"
     );
     assert!(
-        !names.contains(&"idx".to_string()),
+        !names.iter().any(|i| i == "idx"),
         "transient index should not remain in sqlite_schema after reopen; got {names:?}"
     );
     let rows = get_rows(&conn, "SELECT v FROM t ORDER BY v");
@@ -7742,11 +7742,11 @@ fn test_schema_frame_recovery_create_index_with_mixed_dml_matrix() {
         .map(|r| r[0].to_string())
         .collect();
         assert!(
-            names.contains(&"idx_a".to_string()),
+            names.iter().any(|i| i == "idx_a"),
             "idx_a missing: {names:?}"
         );
         assert!(
-            names.contains(&"idx_b".to_string()),
+            names.iter().any(|i| i == "idx_b"),
             "idx_b missing: {names:?}"
         );
         let rows = get_rows(
@@ -7808,13 +7808,13 @@ fn test_schema_frame_recovery_drop_recreate_table_indexes_matrix() {
         .iter()
         .map(|r| r[0].to_string())
         .collect();
-        assert!(names.contains(&"t".to_string()), "table missing: {names:?}");
+        assert!(names.iter().any(|i| i == "t"), "table missing: {names:?}");
         assert!(
-            !names.contains(&"idx_a".to_string()),
+            !names.iter().any(|i| i == "idx_a"),
             "old idx_a still present after recreate: {names:?}"
         );
         assert!(
-            names.contains(&"idx_c".to_string()),
+            names.iter().any(|i| i == "idx_c"),
             "new idx_c missing after recreate: {names:?}"
         );
         let rows = get_rows(&conn, "SELECT id, b, c FROM t INDEXED BY idx_c ORDER BY c");
@@ -10278,9 +10278,9 @@ fn test_snapshot_stability_full() {
                     continue;
                 }
                 // All samples within one snapshot must be equal.
-                if let Some((i, &c)) = samples.iter().enumerate().find(|(_, &c)| c != samples[0]) {
+                if let Some((i, c)) = samples.iter().enumerate().find(|(_, c)| *c != &samples[0]) {
                     mismatch_first.store(samples[0], Ordering::Relaxed);
-                    mismatch_second.store(c, Ordering::Relaxed);
+                    mismatch_second.store(*c, Ordering::Relaxed);
                     mismatch_idx_a.store(0, Ordering::Relaxed);
                     mismatch_idx_b.store(i as u64, Ordering::Relaxed);
                     mismatch.store(true, Ordering::Relaxed);

@@ -507,17 +507,11 @@ fn test_vector_sparse_ivf_update(tmp_db: TempDatabase) {
     let q = sparse_vector("[1, 0, 0, 1]");
     let v0 = sparse_vector(v0_str);
     let v1 = sparse_vector(v1_str);
-    let insert0_values = [
-        Register::Value(v0.clone()),
-        Register::Value(Value::from_i64(1)),
-    ];
-    let insert1_values = [
-        Register::Value(v1.clone()),
-        Register::Value(Value::from_i64(1)),
-    ];
+    let insert0_values = [Register::Value(v0), Register::Value(Value::from_i64(1))];
+    let insert1_values = [Register::Value(v1), Register::Value(Value::from_i64(1))];
     let query_values = [
         Register::Value(Value::from_i64(0)),
-        Register::Value(q.clone()),
+        Register::Value(q),
         Register::Value(Value::from_i64(1)),
     ];
     run(&tmp_db, || writer.insert(&insert0_values)).unwrap();
@@ -742,7 +736,7 @@ fn test_vector_sparse_ivf_fuzz(tmp_db: TempDatabase) {
         let vector = |rng: &mut ChaCha8Rng| {
             let mut values = Vec::with_capacity(DIMS);
             for _ in 0..DIMS {
-                if rng.next_u32() % MOD == 0 {
+                if rng.next_u32().is_multiple_of(MOD) {
                     values.push((rng.next_u32() as f32 / (u32::MAX as f32)).to_string());
                 } else {
                     values.push("0".to_string())
@@ -877,7 +871,7 @@ fn test_fts_create_destroy(tmp_db: TempDatabase) {
 
     // After create, should have docs table plus FTS internal tables
     let tables = schema_rows();
-    assert!(tables.contains(&"docs".to_string()));
+    assert!(tables.iter().any(|i: &String| i == "docs"));
     // FTS creates internal directory table for Tantivy storage
     assert!(tables.iter().any(|t| t.contains("fts_dir")));
 
@@ -893,7 +887,7 @@ fn test_fts_create_destroy(tmp_db: TempDatabase) {
 
     // After destroy, internal FTS directory tables should be removed
     let tables_after = schema_rows();
-    assert!(tables_after.contains(&"docs".to_string()));
+    assert!(tables_after.iter().any(|i: &String| i == "docs"));
     assert!(!tables_after.iter().any(|t| t.contains("fts_dir")));
 }
 
@@ -2137,11 +2131,12 @@ fn test_fts_highlight_with_fts_query(tmp_db: TempDatabase) {
     // Check that the highlighted body contains the mark tags
     let mut found_highlight = false;
     for row in &rows {
-        if let rusqlite::types::Value::Text(s) = &row[1] {
-            if s.contains("<mark>") && s.contains("</mark>") {
-                found_highlight = true;
-                break;
-            }
+        if let rusqlite::types::Value::Text(s) = &row[1]
+            && s.contains("<mark>")
+            && s.contains("</mark>")
+        {
+            found_highlight = true;
+            break;
         }
     }
     assert!(

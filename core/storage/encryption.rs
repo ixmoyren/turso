@@ -955,7 +955,7 @@ impl EncryptionContext {
     /// encrypts raw data with associated data using the configured cipher
     fn encrypt_raw_with_ad(&self, plaintext: &[u8], ad: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
         macro_rules! encrypt_cipher {
-            ($cipher:expr_2021) => {{
+            ($cipher:expr) => {{
                 let (ciphertext, nonce) = $cipher.encrypt(plaintext, ad)?;
                 Ok((ciphertext, nonce.to_vec()))
             }};
@@ -981,7 +981,7 @@ impl EncryptionContext {
         nonce_out: &mut [u8],
     ) -> Result<()> {
         macro_rules! encrypt_cipher {
-            ($cipher:expr_2021) => {{ $cipher.encrypt_in_place(plaintext_ciphertext, ad, tag_out, nonce_out) }};
+            ($cipher:expr) => {{ $cipher.encrypt_in_place(plaintext_ciphertext, ad, tag_out, nonce_out) }};
         }
 
         match &self.cipher {
@@ -1015,7 +1015,7 @@ impl EncryptionContext {
         out: &mut Vec<u8>,
     ) -> Result<()> {
         macro_rules! decrypt_with_nonce {
-            ($cipher:expr_2021, $nonce_size:literal, $name:literal) => {{
+            ($cipher:expr, $nonce_size:literal, $name:literal) => {{
                 let nonce_array: [u8; $nonce_size] = nonce.try_into().map_err(|_| {
                     LimboError::InternalError(format!(
                         "Invalid nonce size for {}: expected {}, got {}",
@@ -1103,13 +1103,14 @@ impl From<CipherError> for LimboError {
 #[cfg(feature = "encryption")]
 mod tests {
     use crate::storage::sqlite3_ondisk::DatabaseHeader;
+    use rand::RngExt;
 
     use super::*;
-    use rand::RngExt;
+
     const DEFAULT_ENCRYPTED_PAGE_SIZE: usize = 4096;
 
     macro_rules! test_cipher_wrapper {
-        ($test_name:ident, $cipher_type:ty, $key_gen:expr_2021, $nonce_size:literal, $message:literal) => {
+        ($test_name:ident, $cipher_type:ty, $key_gen:expr, $nonce_size:literal, $message:literal) => {
             #[test]
             fn $test_name() {
                 let key = EncryptionKey::from_hex_string(&$key_gen()).unwrap();
@@ -1129,7 +1130,7 @@ mod tests {
     }
 
     macro_rules! test_aes_cipher_wrapper {
-        ($test_name:ident, $cipher_type:ty, $key_gen:expr_2021, $nonce_size:literal, $message:literal) => {
+        ($test_name:ident, $cipher_type:ty, $key_gen:expr, $nonce_size:literal, $message:literal) => {
             #[test]
             fn $test_name() {
                 let key = EncryptionKey::from_hex_string(&$key_gen()).unwrap();
@@ -1149,7 +1150,7 @@ mod tests {
     }
 
     macro_rules! test_raw_encryption {
-        ($test_name:ident, $cipher_mode:expr_2021, $key_gen:expr_2021, $nonce_size:literal, $message:literal) => {
+        ($test_name:ident, $cipher_mode:expr, $key_gen:expr, $nonce_size:literal, $message:literal) => {
             #[test]
             fn $test_name() {
                 let key = EncryptionKey::from_hex_string(&$key_gen()).unwrap();

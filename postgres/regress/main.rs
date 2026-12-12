@@ -308,12 +308,11 @@ fn run_transcript(params: &ConnParams, name: &str, source: &str) -> Result<Strin
     }
     // psql executes whatever is left in the query buffer at EOF even without
     // a terminating semicolon.
-    if !session.quit {
-        if let Some(stmt) = scanner.take_rest() {
-            if session.active() {
-                session.execute(&stmt, &mut out)?;
-            }
-        }
+    if !session.quit
+        && let Some(stmt) = scanner.take_rest()
+        && session.active()
+    {
+        session.execute(&stmt, &mut out)?;
     }
     Ok(out)
 }
@@ -707,10 +706,10 @@ impl Session {
             }
             "getenv" => {
                 let args = self.meta_args(rest);
-                if let [var, env] = args.as_slice() {
-                    if let Ok(value) = std::env::var(env) {
-                        self.set_var(var.clone(), value);
-                    }
+                if let [var, env] = args.as_slice()
+                    && let Ok(value) = std::env::var(env)
+                {
+                    self.set_var(var.clone(), value);
                 }
             }
             "echo" => {

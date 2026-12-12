@@ -160,12 +160,11 @@ impl Generated {
                         } else {
                             let count = select.values_lists.len() as u64;
                             result.values_rows += count;
-                            if let Some(table) = insert.relation {
-                                if let Some(rows) =
+                            if let Some(table) = insert.relation
+                                && let Some(rows) =
                                     tables.get_mut(&(table.schemaname, table.relname))
-                                {
-                                    *rows += count;
-                                }
+                            {
+                                *rows += count;
                             }
                             for row in select.values_lists {
                                 if let Some(N::List(row)) = row.node {

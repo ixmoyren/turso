@@ -2,7 +2,7 @@ use crate::assertions::{AssertColumn, Cell};
 use crate::common::{TempDatabase, limbo_exec_rows, rng_from_time_or_env};
 use crate::queued_io::QueuedIo;
 use asserting::prelude::*;
-use rand::Rng;
+use rand::RngExt;
 use rusqlite::types::Value as RValue;
 use std::sync::Arc;
 use turso_core::{

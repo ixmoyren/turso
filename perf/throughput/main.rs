@@ -8,6 +8,7 @@
 //! own says nothing about what it cost. Every transaction's service time
 //! is kept too, so the latency under saturation can be looked at.
 
+#![recursion_limit = "256"]
 mod sqlite_engine;
 mod turso_engine;
 

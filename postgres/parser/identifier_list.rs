@@ -69,9 +69,7 @@ pub fn split_identifier_string(rawstring: &str, separator: char) -> Option<Vec<S
 
     // At the top of the loop, we are at start of a new identifier.
     loop {
-        let curname: Vec<u8>;
-
-        if at(next) == Some(b'"') {
+        let curname: Vec<u8> = if at(next) == Some(b'"') {
             // Quoted name --- collapse quote-quote pairs, no downcasing
             let mut name = Vec::new();
             let mut start = next + 1;
@@ -90,7 +88,7 @@ pub fn split_identifier_string(rawstring: &str, separator: char) -> Option<Vec<S
                 name.extend_from_slice(&raw[start..=endp]);
                 start = endp + 2;
             }
-            curname = name;
+            name
         } else {
             // Unquoted name --- extends to separator or whitespace
             let start = next;
@@ -102,29 +100,28 @@ pub fn split_identifier_string(rawstring: &str, separator: char) -> Option<Vec<S
                 return None;
             }
             // Downcase the identifier, using same code as main lexer does.
-            curname = downcase_truncate_identifier(&raw[start..next]);
-        }
+            downcase_truncate_identifier(&raw[start..next])
+        };
 
         // skip trailing whitespace
         while scanner_isspace(at(next)) {
             next += 1;
         }
 
-        let done;
-        if at(next) == Some(separator) {
+        let done = if at(next) == Some(separator) {
             next += 1;
             // skip leading whitespace for next
             while scanner_isspace(at(next)) {
                 next += 1;
             }
             // we expect another name, so done remains false
-            done = false;
+            false
         } else if at(next).is_none() {
-            done = true;
+            true
         } else {
             // invalid syntax
             return None;
-        }
+        };
 
         // Truncate name if it's overlength, and add it to the list.
         let curname = truncate_identifier(curname);

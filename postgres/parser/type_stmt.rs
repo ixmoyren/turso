@@ -3,9 +3,9 @@
 //! Example: `CREATE TYPE mood AS ENUM ('sad', 'ok')`.
 
 use crate::pg_query;
+use pg_query::NodeRef;
 use pg_query::protobuf::node::Node;
 use pg_query::protobuf::{ConstrType, DropBehavior, ObjectType};
-use pg_query::NodeRef;
 use turso_ast as ast;
 
 use crate::errcodes::{
@@ -326,13 +326,13 @@ fn domain_expression(
             _ => {
                 return Err(ParseError::internal_error(
                     "a domain CHECK or DEFAULT is not an expression",
-                ))
+                ));
             }
         },
         _ => {
             return Err(ParseError::internal_error(
                 "a domain CHECK or DEFAULT is not an expression",
-            ))
+            ));
         }
     };
     for target in &mut select.target_list {

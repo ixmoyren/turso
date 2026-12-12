@@ -12,6 +12,7 @@
 //! get timed. That is coordinated omission, and it hides exactly the stalls
 //! this benchmark exists to measure.
 
+#![recursion_limit = "256"]
 mod sqlite_engine;
 mod turso_engine;
 

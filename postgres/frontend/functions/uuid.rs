@@ -420,7 +420,7 @@ fn get_real_time_ns_ascending() -> i64 {
     };
     let order = atomic::Ordering::SeqCst;
     let previous_ns = PREVIOUS_NS
-        .fetch_update(order, order, |previous_ns| Some(advance(previous_ns)))
+        .try_update(order, order, |previous_ns| Some(advance(previous_ns)))
         .expect("the update always gives a value");
     advance(previous_ns)
 }

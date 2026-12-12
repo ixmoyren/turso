@@ -3187,7 +3187,7 @@ fn translate_rows_multiple<'short, 'long: 'short>(
     temp_table_ctx: &Option<TempTableCtx>,
     assigned_columns: &ColumnMask,
 ) -> Result<()> {
-    if let Some(ref temp_table_ctx) = temp_table_ctx {
+    if let Some(temp_table_ctx) = temp_table_ctx {
         // Rewind loop to read from ephemeral table
         program.emit_insn(Insn::Rewind {
             cursor_id: temp_table_ctx.cursor_id,

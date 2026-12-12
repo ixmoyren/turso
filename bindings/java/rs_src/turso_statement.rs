@@ -9,35 +9,35 @@ use jni::{Env, EnvUnowned};
 use std::num::NonZero;
 use turso_core::{LimboError, Statement, Value};
 
-const STEP_RESULT_ID_ROW: i32 = 10;
+pub const STEP_RESULT_ID_ROW: i32 = 10;
 #[allow(dead_code)]
-const STEP_RESULT_ID_IO: i32 = 20;
-const STEP_RESULT_ID_DONE: i32 = 30;
-const STEP_RESULT_ID_INTERRUPT: i32 = 40;
-const STEP_RESULT_ID_BUSY: i32 = 50;
-const STEP_RESULT_ID_ERROR: i32 = 60;
+pub const STEP_RESULT_ID_IO: i32 = 20;
+pub const STEP_RESULT_ID_DONE: i32 = 30;
+pub const STEP_RESULT_ID_INTERRUPT: i32 = 40;
+pub const STEP_RESULT_ID_BUSY: i32 = 50;
+pub const STEP_RESULT_ID_ERROR: i32 = 60;
 
-pub(crate) struct TursoStatement {
-    stmt: Statement,
-    connection: TursoConnection,
+pub struct TursoStatement {
+    pub(crate) stmt: Statement,
+    pub(crate) connection: TursoConnection,
 }
 
 impl TursoStatement {
-    pub(crate) fn new(stmt: Statement, connection: TursoConnection) -> Self {
+    pub fn new(stmt: Statement, connection: TursoConnection) -> Self {
         TursoStatement { stmt, connection }
     }
 
     #[allow(clippy::wrong_self_convention)]
-    pub(crate) fn to_ptr(self) -> jlong {
+    pub fn to_ptr(self) -> jlong {
         Box::into_raw(Box::new(self)) as jlong
     }
 
-    fn drop(ptr: jlong) {
+    pub fn drop(ptr: jlong) {
         let _boxed = unsafe { Box::from_raw(ptr as *mut TursoStatement) };
     }
 }
 
-fn to_turso_statement(ptr: jlong) -> Result<&'static mut TursoStatement> {
+pub fn to_turso_statement(ptr: jlong) -> Result<&'static mut TursoStatement> {
     if ptr == 0 {
         Err(TursoError::InvalidStatementPointer)
     } else {
@@ -162,7 +162,7 @@ pub extern "system" fn Java_tech_turso_core_TursoStatement_columns<'local>(
 
         for i in 0..num_columns {
             let column_name = stmt.stmt.get_column_name(i);
-            let str = env.new_string(column_name.into_owned()).unwrap();
+            let str = env.new_string(&column_name).unwrap();
             obj_arr.set_element(env, i, &str).unwrap();
         }
 

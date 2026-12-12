@@ -196,7 +196,7 @@ fn resolve_check_expr_type(
             type_name,
             expr: _expr,
         } => {
-            if let Some(ref tn) = type_name {
+            if let Some(tn) = type_name {
                 resolve_type_name(&dequote(&tn.name))
             } else {
                 bail_parse_error!(

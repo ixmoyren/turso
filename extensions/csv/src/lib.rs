@@ -332,10 +332,10 @@ impl VTabCursor for CsvCursor {
     }
 
     fn column(&self, idx: u32) -> Result<Value, Self::Error> {
-        if let Some(count) = self.column_count {
-            if idx >= count {
-                return Ok(Value::null());
-            }
+        if let Some(count) = self.column_count
+            && idx >= count
+        {
+            return Ok(Value::null());
         }
         let value = self
             .current_row

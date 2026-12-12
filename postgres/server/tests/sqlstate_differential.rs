@@ -541,13 +541,13 @@ fn sqlstate_differential_sweep() {
         // DDL the engines disagreed on leaves the schemas apart, and every
         // later statement on the table would diverge for that reason
         // alone. Drop it on both engines and stop using it.
-        if let Some(name) = changed_table {
-            if pg_out.code() != turso_out.code() {
-                let drop = Case::of(format!("DROP TABLE IF EXISTS {name}"));
-                let _ = pg.run_case(&drop);
-                let _ = turso.run_case(&drop);
-                tables.retain(|table| table.name != name);
-            }
+        if let Some(name) = changed_table
+            && pg_out.code() != turso_out.code()
+        {
+            let drop = Case::of(format!("DROP TABLE IF EXISTS {name}"));
+            let _ = pg.run_case(&drop);
+            let _ = turso.run_case(&drop);
+            tables.retain(|table| table.name != name);
         }
     }
 

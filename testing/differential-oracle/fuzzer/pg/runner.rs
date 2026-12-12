@@ -6,7 +6,7 @@ use std::panic::AssertUnwindSafe;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use rand::{Rng, RngCore, SeedableRng};
+use rand::{Rng, RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 use super::engine::{Engine, Outcome, PostgresEngine, StepResult, TursoEngine, TxState};
@@ -409,10 +409,10 @@ impl PgSession {
         self.data_unchecked |= stmt.is_ddl || stmt.mutates_data || undid_aborted_transaction;
         // In an aborted transaction every query fails with 25P02, so the
         // checks wait until the transaction is rolled back.
-        if self.tx != TxState::Aborted {
-            if let Err(e) = self.check_state() {
-                verdict = Verdict::Mismatch(format!("{e:#}"));
-            }
+        if self.tx != TxState::Aborted
+            && let Err(e) = self.check_state()
+        {
+            verdict = Verdict::Mismatch(format!("{e:#}"));
         }
         Ok(StepReport {
             postgres,

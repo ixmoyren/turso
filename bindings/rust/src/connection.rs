@@ -269,20 +269,19 @@ impl Connection {
         // would fail; the statements join the open transaction instead
         // (matching the serverless driver).
         let wrap = if self.is_autocommit()? { wrap } else { None };
-        if wrap.is_some() {
-            if let Some((index, _)) = stmts
+        if wrap.is_some()
+            && let Some((index, _)) = stmts
                 .iter()
                 .enumerate()
                 .find(|(_, stmt)| stmt.controls_transaction())
-            {
-                return Err(Error::BatchStatementFailed {
-                    index,
-                    error: Box::new(Error::Misuse(
-                        "transactional batch statements must not control transactions".to_string(),
-                    )),
-                    results: Vec::new(),
-                });
-            }
+        {
+            return Err(Error::BatchStatementFailed {
+                index,
+                error: Box::new(Error::Misuse(
+                    "transactional batch statements must not control transactions".to_string(),
+                )),
+                results: Vec::new(),
+            });
         }
         if let Some(behavior) = wrap {
             self.execute_without_operation_guard(behavior.begin_sql(), ())
@@ -312,10 +311,10 @@ impl Connection {
                 }
             }
         }
-        if wrap.is_some() {
-            if let Err(error) = self.execute_without_operation_guard("COMMIT", ()).await {
-                return self.rollback_batch(error).await;
-            }
+        if wrap.is_some()
+            && let Err(error) = self.execute_without_operation_guard("COMMIT", ()).await
+        {
+            return self.rollback_batch(error).await;
         }
         Ok(results)
     }

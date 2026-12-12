@@ -1513,6 +1513,7 @@ impl BTreeCursor {
         )
     }
 
+    #[cfg(test)]
     pub(crate) fn new_index(
         pager: Arc<Pager>,
         root_page: i64,
@@ -3003,7 +3004,7 @@ impl BTreeCursor {
                     page,
                     cell_idx,
                     new_payload,
-                    ref mut fill_cell_payload_state,
+                    fill_cell_payload_state,
                 } => {
                     return_if_io!(fill_cell_payload(
                         page,
@@ -3051,7 +3052,7 @@ impl BTreeCursor {
                 WriteState::Overwrite {
                     page,
                     cell_idx,
-                    ref mut state,
+                    state,
                 } => {
                     turso_assert!(page.is_loaded(), "page is not loaded", { "page_id": page.get().id() });
                     let page = page.clone();

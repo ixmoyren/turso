@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 use std::fmt::Debug;
 use std::num::NonZero;
 use std::sync::{
@@ -269,10 +270,10 @@ fn time_zones_in_options(options: &str) -> Vec<&str> {
         } else {
             word.strip_prefix("-c").or_else(|| word.strip_prefix("--"))
         };
-        if let Some((name, value)) = setting.and_then(|setting| setting.split_once('=')) {
-            if name.eq_ignore_ascii_case("timezone") {
-                zones.push(value);
-            }
+        if let Some((name, value)) = setting.and_then(|setting| setting.split_once('='))
+            && name.eq_ignore_ascii_case("timezone")
+        {
+            zones.push(value);
         }
     }
     zones
@@ -492,7 +493,7 @@ impl ExtendedQueryHandler for TursoPgHandler {
             Some(Entry::Empty) => {
                 if !message.parameters.is_empty() {
                     return Err(wire_error(
-                        SQLSTATE_PROTOCOL_VIOLATION,
+                        ERRCODE_PROTOCOL_VIOLATION,
                         format!(
                             "bind message supplies {} parameters, but prepared statement {:?} requires 0",
                             message.parameters.len(),
@@ -614,26 +615,32 @@ where
 {
     let name = message.name.as_deref().unwrap_or(DEFAULT_NAME);
     match message.target_type {
-        TARGET_TYPE_BYTE_STATEMENT => {
-            let Some(statement) = client.portal_store().get_statement(name) else {
-                return Err(PgWireError::StatementNotFound(name.to_owned()));
-            };
-            send_description(
-                client,
-                conn,
-                &statement.statement.sql,
-                &Format::UnifiedText,
-                true,
-            )
-            .await
-        }
-        TARGET_TYPE_BYTE_PORTAL => {
-            let Some(portal) = client.portal_store().get_portal(name) else {
-                return Err(PgWireError::PortalNotFound(name.to_owned()));
-            };
-            let sql = &portal.statement.statement.sql;
-            send_description(client, conn, sql, &portal.result_column_format, false).await
-        }
+        TARGET_TYPE_BYTE_STATEMENT => match client.portal_store().get_statement(name) {
+            Some(Entry::Value(statement)) => {
+                send_description(
+                    client,
+                    conn,
+                    &statement.statement.sql,
+                    &Format::UnifiedText,
+                    true,
+                )
+                .await
+            }
+            Some(Entry::Empty) => {
+                send_description(client, conn, "", &Format::UnifiedText, true).await
+            }
+            None => Err(PgWireError::StatementNotFound(name.to_owned())),
+        },
+        TARGET_TYPE_BYTE_PORTAL => match client.portal_store().get_portal(name) {
+            Some(Entry::Value(portal)) => {
+                let sql = &portal.statement.statement.sql;
+                send_description(client, conn, sql, &portal.result_column_format, false).await
+            }
+            Some(Entry::Empty) => {
+                send_description(client, conn, "", &Format::UnifiedText, false).await
+            }
+            None => Err(PgWireError::PortalNotFound(name.to_owned())),
+        },
         other => Err(PgWireError::InvalidTargetType(other)),
     }
 }
@@ -1079,16 +1086,16 @@ fn bind_portal_parameters<S: Clone>(
             .and_then(|declared| declared.as_ref())
             .map(Type::oid)
             .filter(|oid| *oid != 0);
-        if let (Some(declared), Some(ty)) = (declared, ty) {
-            if declared != ty.id.0 {
-                return Err(wire_error(
-                    ERRCODE_FEATURE_NOT_SUPPORTED,
-                    format!(
-                        "parameter ${} is declared with a type that is not the type that the statement gives it; this is not supported",
-                        i + 1
-                    ),
-                ));
-            }
+        if let (Some(declared), Some(ty)) = (declared, ty)
+            && declared != ty.id.0
+        {
+            return Err(wire_error(
+                ERRCODE_FEATURE_NOT_SUPPORTED,
+                format!(
+                    "parameter ${} is declared with a type that is not the type that the statement gives it; this is not supported",
+                    i + 1
+                ),
+            ));
         }
         match bytes {
             None => stmt.bind_at(idx, Value::Null),

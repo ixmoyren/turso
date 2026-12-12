@@ -253,13 +253,13 @@ fn test_schema_frame_recovery_drop_index_with_remaining_index_matrix() {
         .iter()
         .map(|r| r[0].to_string())
         .collect();
-        assert!(names.contains(&"t".to_string()), "table missing: {names:?}");
+        assert!(names.iter().any(|i| i == "t"), "table missing: {names:?}");
         assert!(
-            !names.contains(&"idx_a".to_string()),
+            !names.iter().any(|i| i == "idx_a"),
             "dropped idx_a still present after reopen: {names:?}"
         );
         assert!(
-            names.contains(&"idx_b".to_string()),
+            names.iter().any(|i| i == "idx_b"),
             "remaining idx_b missing after reopen: {names:?}"
         );
         let rows = get_rows(

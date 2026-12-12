@@ -817,10 +817,10 @@ pub(crate) fn expand_with_generated_columns(
 
     // Evaluate generated column expressions (both VIRTUAL and STORED)
     for (col_idx, col) in table.columns.iter().enumerate() {
-        if let Some(expr) = col.generated_expr() {
-            if let Some(value) = expr_to_value(expr, &full_row, table) {
-                full_row[col_idx] = value.apply_affinity(col.column_type);
-            }
+        if let Some(expr) = col.generated_expr()
+            && let Some(value) = expr_to_value(expr, &full_row, table)
+        {
+            full_row[col_idx] = value.apply_affinity(col.column_type);
         }
     }
 
@@ -1235,7 +1235,7 @@ impl Shadow for Select {
                 }
                 CompoundOperator::UnionAll => {
                     // Union all means we just concatenate the results
-                    rows.extend(compound_results.rows.into_iter());
+                    rows.extend(compound_results.rows);
                 }
             }
         }
@@ -1353,10 +1353,10 @@ impl Shadow for Update {
                     }
                     // Recompute generated columns after SET assignments
                     for (col_idx, col) in columns.iter().enumerate() {
-                        if let Some(expr) = col.generated_expr() {
-                            if let Some(value) = expr_to_value(expr, &new_row, &t2) {
-                                new_row[col_idx] = value.apply_affinity(col.column_type);
-                            }
+                        if let Some(expr) = col.generated_expr()
+                            && let Some(value) = expr_to_value(expr, &new_row, &t2)
+                        {
+                            new_row[col_idx] = value.apply_affinity(col.column_type);
                         }
                     }
                     (row_idx, old_row.clone(), new_row)

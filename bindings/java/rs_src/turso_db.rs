@@ -19,7 +19,7 @@ struct TursoDB {
 }
 
 impl TursoDB {
-    fn new(
+    pub fn new(
         db: Arc<Database>,
         io: Arc<dyn turso_core::IO>,
         encryption_info: Option<(String, String)>,
@@ -32,11 +32,11 @@ impl TursoDB {
     }
 
     #[allow(clippy::wrong_self_convention)]
-    fn to_ptr(self) -> jlong {
+    pub fn to_ptr(self) -> jlong {
         Box::into_raw(Box::new(self)) as jlong
     }
 
-    fn drop(ptr: jlong) {
+    pub fn drop(ptr: jlong) {
         let _boxed = unsafe { Box::from_raw(ptr as *mut TursoDB) };
     }
 }

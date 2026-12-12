@@ -154,16 +154,16 @@ async fn generate_debug_databases(
     eprintln!();
 
     // Create output directory if it doesn't exist
-    if !output_dir.exists() {
-        if let Err(e) = std::fs::create_dir_all(&output_dir) {
-            eprintln!(
-                "{}: Failed to create output directory {}: {}",
-                "Error".red().bold(),
-                output_dir.display(),
-                e
-            );
-            return ExitCode::from(1);
-        }
+    if !output_dir.exists()
+        && let Err(e) = std::fs::create_dir_all(&output_dir)
+    {
+        eprintln!(
+            "{}: Failed to create output directory {}: {}",
+            "Error".red().bold(),
+            output_dir.display(),
+            e
+        );
+        return ExitCode::from(1);
     }
 
     // Generate default database (INTEGER PRIMARY KEY - has rowid alias)

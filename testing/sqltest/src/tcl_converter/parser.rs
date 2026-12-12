@@ -59,7 +59,7 @@ impl ConversionWarning {
             .with_labels(labels);
 
         let report: miette::Report = diag.into();
-        report.with_source_code(NamedSource::new(source_name, source_code.clone()))
+        report.with_source_code(NamedSource::new(source_name, source_code))
     }
 }
 

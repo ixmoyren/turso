@@ -122,10 +122,10 @@ impl VisitMut for CriterionBenchmarkIds {
 }
 
 fn nightly_criterion_id(expr: Expr) -> Expr {
-    if let Expr::Call(call) = &expr {
-        if let Some(id) = nightly_benchmark_id_call(call) {
-            return id;
-        }
+    if let Expr::Call(call) = &expr
+        && let Some(id) = nightly_benchmark_id_call(call)
+    {
+        return id;
     }
 
     syn::parse_quote! {

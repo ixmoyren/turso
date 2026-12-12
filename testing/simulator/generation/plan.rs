@@ -119,11 +119,11 @@ impl InteractionPlan {
                 // With 30% probability, redirect CREATE TABLE to an attached database
                 if let InteractionsType::Query(Query::Create(ref mut create)) =
                     interactions.interactions
+                    && !env.attached_dbs.is_empty()
+                    && rng.random_bool(0.3)
                 {
-                    if !env.attached_dbs.is_empty() && rng.random_bool(0.3) {
-                        let db = &env.attached_dbs[rng.random_range(0..env.attached_dbs.len())];
-                        create.table.name = format!("{}.{}", db, create.table.name);
-                    }
+                    let db = &env.attached_dbs[rng.random_range(0..env.attached_dbs.len())];
+                    create.table.name = format!("{}.{}", db, create.table.name);
                 }
 
                 interactions
@@ -147,7 +147,7 @@ impl InteractionPlan {
     }
 }
 
-struct PlanGenerator<'a, R: rand::Rng> {
+struct PlanGenerator<'a, R: rand::RngExt> {
     plan: &'a mut InteractionPlan,
     peek: Option<Interaction>,
     /// Connection of the COMMIT that was last returned ahead of `peek`.
@@ -156,7 +156,7 @@ struct PlanGenerator<'a, R: rand::Rng> {
     rng: &'a mut R,
 }
 
-impl<'a, R: rand::Rng> PlanGenerator<'a, R> {
+impl<'a, R: rand::RngExt> PlanGenerator<'a, R> {
     fn next_interaction(&mut self, env: &mut SimulatorEnv) -> Option<Interaction> {
         self.iter
             .next()
@@ -244,7 +244,7 @@ impl<'a, R: rand::Rng> PlanGenerator<'a, R> {
     }
 }
 
-impl<'a, R: rand::Rng> InteractionPlanIterator for PlanGenerator<'a, R> {
+impl<'a, R: rand::RngExt> InteractionPlanIterator for PlanGenerator<'a, R> {
     /// try to generate the next [Interactions] and store it
     fn next(&mut self, env: &mut SimulatorEnv) -> Option<Interaction> {
         let mvcc = self.plan.mvcc;

@@ -22,7 +22,7 @@ const WAL_FRAME_HEADER_SIZE: usize = 24;
 
 #[macro_export]
 macro_rules! change_state {
-    ($current:expr_2021, $pattern:pat => $selector:expr_2021) => {
+    ($current:expr, $pattern:pat => $selector:expr) => {
         let state = match std::mem::replace($current, unsafe { std::mem::zeroed() }) {
             $pattern => $selector,
             _ => panic!("unexpected state"),
@@ -205,7 +205,7 @@ fn test_regression_multi_row_insert(tmp_db: TempDatabase) -> anyhow::Result<()> 
 
     assert_eq!(current_read_index, 4); // Verify we read all rows
     // sort ids
-    actual_ids.sort();
+    actual_ids.sort_unstable();
     assert_eq!(actual_ids, expected_ids);
     Ok(())
 }
@@ -957,7 +957,7 @@ fn test_wal_bad_frame(tmp_db: TempDatabase) -> anyhow::Result<()> {
         })
         .unwrap();
         // Now let's modify last frame record
-        let path = tmp_db.path.clone();
+        let path = tmp_db.path;
         let path = path.with_extension("db-wal");
         let mut file = std::fs::OpenOptions::new()
             .read(true)
@@ -1023,7 +1023,7 @@ fn test_read_wal_dumb_no_frames(tmp_db: TempDatabase) -> anyhow::Result<()> {
         let tmp_db = tmp_db;
         let conn = tmp_db.connect_limbo();
         conn.close()?;
-        tmp_db.path.clone()
+        tmp_db.path
     };
     // Second connection must recover from the WAL file. Last checksum should be filled correctly.
     {

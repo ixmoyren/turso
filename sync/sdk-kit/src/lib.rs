@@ -1,4 +1,5 @@
 #![deny(clippy::await_holding_lock)]
+#![recursion_limit = "256"]
 pub mod capi;
 pub mod rsapi;
 pub mod sync_engine_io;

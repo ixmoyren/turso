@@ -33,11 +33,11 @@ pub fn dump_ast(dump: &str) -> Result<Vec<Value>> {
             continue;
         }
         pending.push_str(line);
-        if line.contains(';') {
-            if let Ok(parsed) = pg_query::parse(&pending, pg_query::ParserOptions::DEFAULT) {
-                copy_columns = append_statements(parsed, &mut statements, &mut inserts)?;
-                pending.clear();
-            }
+        if line.contains(';')
+            && let Ok(parsed) = pg_query::parse(&pending, pg_query::ParserOptions::DEFAULT)
+        {
+            copy_columns = append_statements(parsed, &mut statements, &mut inserts)?;
+            pending.clear();
         }
     }
     if copy_columns.is_some() {

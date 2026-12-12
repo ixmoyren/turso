@@ -727,12 +727,8 @@ fn bench_insert_rows(criterion: &mut Criterion) {
 
         #[allow(clippy::arc_with_non_send_sync)]
         let io = Arc::new(PlatformIO::new().unwrap());
-        let db = Database::open_file(
-            io.clone(),
-            db_path.to_str().unwrap(),
-            Arc::new(SqliteDialect),
-        )
-        .unwrap();
+        let db =
+            Database::open_file(io, db_path.to_str().unwrap(), Arc::new(SqliteDialect)).unwrap();
         let limbo_conn = db
             .connect(ConnectOpts::new(SessionRole::Superuser))
             .unwrap();
@@ -803,7 +799,7 @@ fn bench_insert_rows(criterion: &mut Criterion) {
         #[allow(clippy::arc_with_non_send_sync)]
         let mvcc_io = Arc::new(PlatformIO::new().unwrap());
         let mvcc_db = Database::open_file(
-            mvcc_io.clone(),
+            mvcc_io,
             mvcc_db_path.to_str().unwrap(),
             Arc::new(SqliteDialect),
         )
@@ -1228,12 +1224,8 @@ fn bench_insert_randomblob(criterion: &mut Criterion) {
 
         #[allow(clippy::arc_with_non_send_sync)]
         let io = Arc::new(PlatformIO::new().unwrap());
-        let db = Database::open_file(
-            io.clone(),
-            db_path.to_str().unwrap(),
-            Arc::new(SqliteDialect),
-        )
-        .unwrap();
+        let db =
+            Database::open_file(io, db_path.to_str().unwrap(), Arc::new(SqliteDialect)).unwrap();
         let limbo_conn = db
             .connect(ConnectOpts::new(SessionRole::Superuser))
             .unwrap();

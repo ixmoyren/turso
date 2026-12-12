@@ -184,14 +184,14 @@ impl Session {
     async fn http_error(response: reqwest::Response) -> Error {
         let status = response.status();
         let mut message = None;
-        if let Ok(body) = response.text().await {
-            if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&body) {
-                message = parsed
-                    .get("error")
-                    .and_then(|v| v.as_str())
-                    .or_else(|| parsed.get("message").and_then(|v| v.as_str()))
-                    .map(|s| s.to_string());
-            }
+        if let Ok(body) = response.text().await
+            && let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&body)
+        {
+            message = parsed
+                .get("error")
+                .and_then(|v| v.as_str())
+                .or_else(|| parsed.get("message").and_then(|v| v.as_str()))
+                .map(|s| s.to_string());
         }
         match message {
             Some(msg) => Error::Http(format!("HTTP status {status}: {msg}")),

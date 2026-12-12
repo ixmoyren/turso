@@ -874,10 +874,10 @@ fn deferred_foreign_keys(create_sql: &str) -> Result<Vec<Vec<String>>> {
     let mut deferred = Vec::new();
     for column in &columns {
         for constraint in &column.constraints {
-            if let ColumnConstraint::ForeignKey { defer_clause, .. } = &constraint.constraint {
-                if is_deferred(defer_clause) {
-                    deferred.push(vec![column.col_name.as_str().to_string()]);
-                }
+            if let ColumnConstraint::ForeignKey { defer_clause, .. } = &constraint.constraint
+                && is_deferred(defer_clause)
+            {
+                deferred.push(vec![column.col_name.as_str().to_string()]);
             }
         }
     }
@@ -887,15 +887,14 @@ fn deferred_foreign_keys(create_sql: &str) -> Result<Vec<Vec<String>>> {
             defer_clause,
             ..
         } = &constraint.constraint
+            && is_deferred(defer_clause)
         {
-            if is_deferred(defer_clause) {
-                deferred.push(
-                    columns
-                        .iter()
-                        .map(|c| c.col_name.as_str().to_string())
-                        .collect(),
-                );
-            }
+            deferred.push(
+                columns
+                    .iter()
+                    .map(|c| c.col_name.as_str().to_string())
+                    .collect(),
+            );
         }
     }
     Ok(deferred)
@@ -1000,7 +999,7 @@ mod tests {
         let schema = SchemaIntrospector::from_sqlite_with_attached(&conn, Keys::Read).unwrap();
 
         assert!(
-            schema.attached_databases.contains(&"temp".to_string()),
+            schema.attached_databases.iter().any(|i| i == "temp"),
             "temp should be available as a fuzz target even before temp objects exist"
         );
     }

@@ -442,12 +442,12 @@ fn expressions_with_both_halves_of_calls(expr: &turso_core::ast::Expr) -> usize 
     let mut size = 0;
     turso_core::walk_expr(expr, &mut |node: &Expr| {
         size += 1;
-        if let Expr::Typed(typed) = node {
-            if let Typed::InlinableCall { call, body } = &**typed {
-                size += expressions_with_both_halves_of_calls(call)
-                    + expressions_with_both_halves_of_calls(body);
-                return Ok(turso_core::WalkControl::SkipChildren);
-            }
+        if let Expr::Typed(typed) = node
+            && let Typed::InlinableCall { call, body } = &**typed
+        {
+            size += expressions_with_both_halves_of_calls(call)
+                + expressions_with_both_halves_of_calls(body);
+            return Ok(turso_core::WalkControl::SkipChildren);
         }
         Ok(turso_core::WalkControl::Continue)
     })

@@ -1773,7 +1773,7 @@ fn emit_update_insns<'a>(
     )?;
 
     match &target_table.table {
-        Table::BTree(ref table) => {
+        Table::BTree(table) => {
             let record_reg = program.alloc_register();
             // The values already have the affinity of their columns.
             program.emit_insn(Insn::MakeRecord {

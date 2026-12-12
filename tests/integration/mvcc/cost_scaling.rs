@@ -83,7 +83,7 @@
 
 use super::test_db::MvccTestDbNoConn;
 use crate::queued_io::QueuedIo;
-use rand::Rng;
+use rand::RngExt;
 use rand::seq::SliceRandom;
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::SeedableRng;

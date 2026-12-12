@@ -314,7 +314,7 @@ impl<'a> ArrayType<'a> {
     /// The elements in the order of storage.
     pub(in crate::functions) fn iter(
         &self,
-    ) -> impl ExactSizeIterator<Item = ArrayElement<'a>> + Clone + 'a {
+    ) -> impl ExactSizeIterator<Item = ArrayElement<'a>> + Clone + 'a + use<'a> {
         let array = *self;
         (0..self.nitems).map(move |i| array.get(i))
     }

@@ -1011,7 +1011,7 @@ impl DatabaseReplayGenerator {
             Err(error) => {
                 return Err(Error::DatabaseTapeError(format!(
                     "failed to prepare DDL `{ddl}`: {error}"
-                )))
+                )));
             }
         };
         match statement.run_ignore_rows() {

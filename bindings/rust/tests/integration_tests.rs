@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 use tokio::fs;
 use turso::{Builder, EncryptionOpts, Error, Value};
 
@@ -860,10 +861,10 @@ async fn test_query_without_reset_does_not_panic() {
         }
 
         for i in (0..stmts.len()).step_by(7) {
-            if let Some(Some(stmt)) = stmts.get_mut(i) {
-                if let Ok(mut rows) = stmt.query(()).await {
-                    let _ = rows.next().await;
-                }
+            if let Some(Some(stmt)) = stmts.get_mut(i)
+                && let Ok(mut rows) = stmt.query(()).await
+            {
+                let _ = rows.next().await;
             }
         }
 
@@ -881,10 +882,10 @@ async fn test_query_without_reset_does_not_panic() {
         }
 
         for i in (0..stmts.len()).step_by(5) {
-            if let Some(Some(stmt)) = stmts.get_mut(i) {
-                if let Ok(mut rows) = stmt.query(()).await {
-                    let _ = rows.next().await;
-                }
+            if let Some(Some(stmt)) = stmts.get_mut(i)
+                && let Ok(mut rows) = stmt.query(()).await
+            {
+                let _ = rows.next().await;
             }
         }
     }
@@ -1558,8 +1559,8 @@ async fn test_prepare_cached_with_parameters() {
         names.push(row.get::<String>(0).unwrap());
     }
     assert_eq!(names.len(), 2);
-    assert!(names.contains(&"Alice".to_string()));
-    assert!(names.contains(&"Charlie".to_string()));
+    assert!(names.iter().any(|i: &String| i == "Alice"));
+    assert!(names.iter().any(|i: &String| i == "Charlie"));
     drop(rows);
 
     // Reuse cached statement with different parameter

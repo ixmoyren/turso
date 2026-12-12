@@ -3995,7 +3995,7 @@ impl Database {
         }
     }
 
-    pub fn get_mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> {
+    pub fn get_mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> + use<> {
         self.mv_store.load()
     }
 

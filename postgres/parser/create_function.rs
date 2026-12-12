@@ -6,6 +6,7 @@
 //! run gets an error that names the first feature that tursopg does not
 //! support, so that each feature can be enabled on its own.
 
+use crate::ParseError;
 use crate::cmdtag::CommandTag;
 use crate::errcodes::{
     ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_FUNCTION_DEFINITION,
@@ -14,12 +15,11 @@ use crate::errcodes::{
 };
 use crate::names::extract_key_columns;
 use crate::pg_query;
-use crate::ParseError;
-use pg_query::protobuf::{
-    node::Node, CreateFunctionStmt, DefElem, FunctionParameter, FunctionParameterMode,
-    VariableSetKind,
-};
 use pg_query::NodeEnum;
+use pg_query::protobuf::{
+    CreateFunctionStmt, DefElem, FunctionParameter, FunctionParameterMode, VariableSetKind,
+    node::Node,
+};
 use std::collections::HashMap;
 
 /// Raises the errors of PostgreSQL in the order PostgreSQL raises them, then
@@ -109,23 +109,23 @@ fn function_options(
         }
     }
     for (name, clause) in [("cost", "COST"), ("rows", "ROWS")] {
-        if let Some(def) = by_name.get(name) {
-            if numeric_value(def)? <= 0.0 {
-                return Err(ParseError::sqlstate(
-                    ERRCODE_INVALID_PARAMETER_VALUE,
-                    format!("{clause} must be positive"),
-                ));
-            }
+        if let Some(def) = by_name.get(name)
+            && numeric_value(def)? <= 0.0
+        {
+            return Err(ParseError::sqlstate(
+                ERRCODE_INVALID_PARAMETER_VALUE,
+                format!("{clause} must be positive"),
+            ));
         }
     }
     // PostgreSQL's interpret_func_parallel compares the word as the grammar
     // gives it, which is in lowercase unless it is in quotes.
-    if let Some(def) = by_name.get("parallel") {
-        if !matches!(string_value(def)?, "safe" | "restricted" | "unsafe") {
-            return Err(ParseError::syntax_error(
-                "parameter \"parallel\" must be SAFE, RESTRICTED, or UNSAFE",
-            ));
-        }
+    if let Some(def) = by_name.get("parallel")
+        && !matches!(string_value(def)?, "safe" | "restricted" | "unsafe")
+    {
+        return Err(ParseError::syntax_error(
+            "parameter \"parallel\" must be SAFE, RESTRICTED, or UNSAFE",
+        ));
     }
     Ok(by_name)
 }

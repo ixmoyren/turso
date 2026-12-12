@@ -2106,7 +2106,7 @@ fn test_wal_savepoint_rollback_on_constraint_violation() {
         .unwrap();
     conn.execute("COMMIT").unwrap();
 
-    let rusqlite_conn = rusqlite::Connection::open(tmp_db.path.clone()).unwrap();
+    let rusqlite_conn = rusqlite::Connection::open(tmp_db.path).unwrap();
     let result: String = rusqlite_conn
         .pragma_query_value(None, "integrity_check", |row| row.get(0))
         .unwrap();
@@ -2191,7 +2191,7 @@ fn test_savepoint_rollback_across_wal_restart() {
     // checksum validation and recovery silently drops them. This check must
     // run before any checkpoint: backfilling would launder the corrupted WAL
     // into the database file and mask the recovery failure.
-    let rusqlite_conn = rusqlite::Connection::open(tmp_db.path.clone()).unwrap();
+    let rusqlite_conn = rusqlite::Connection::open(tmp_db.path).unwrap();
     let result: String = rusqlite_conn
         .pragma_query_value(None, "integrity_check", |row| row.get(0))
         .unwrap();

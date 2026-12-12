@@ -3,11 +3,11 @@
 //! of the schema reads it back.
 
 use crate::pg_query;
-use pg_query::protobuf::{Node, SelectStmt};
 use pg_query::NodeEnum;
+use pg_query::protobuf::{Node, SelectStmt};
 
-use crate::translator::PostgreSQLTranslator;
 use crate::ParseError;
+use crate::translator::PostgreSQLTranslator;
 
 /// The text of `condition`, the `USING` or `WITH CHECK` condition of a
 /// policy, with its columns named without their table, as `pg_get_expr`
@@ -104,7 +104,7 @@ pub(crate) fn for_each_node(
         _ => {
             return Err(ParseError::not_supported(
                 "this expression in a stored definition",
-            ))
+            ));
         }
     }
     for child in children {

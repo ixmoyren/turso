@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 use anyhow::Result;
 use clap::{Parser, ValueEnum};
 use memory_benchmark::measure::{MemoryReport, MemorySnapshot, file_size, take_snapshot};

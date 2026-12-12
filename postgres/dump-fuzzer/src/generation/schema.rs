@@ -170,7 +170,7 @@ fn index_definition(tc: &TestCase, table: Table, index: usize, config: Config) -
     }
     Statement::CreateIndex {
         name: Identifier::numbered("index", table.index * 3 + index),
-        table: table.name.clone(),
+        table: table.name,
         keys,
         unique: includes_primary
             && config.enabled(Feature::UniqueIndexes)

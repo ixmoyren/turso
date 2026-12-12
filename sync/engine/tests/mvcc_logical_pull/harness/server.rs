@@ -243,7 +243,7 @@ impl InProcessServer {
         };
         let mut response = header.encode_length_delimited_to_vec();
         let failure = self.bootstrap_failure.load(Ordering::SeqCst);
-        for (page_id, page) in database.chunks_exact(PAGE_SIZE).enumerate() {
+        for (page_id, page) in database.as_chunks::<PAGE_SIZE>().0.iter().enumerate() {
             let mut page = page.to_vec();
             if failure == 2 && page_id == 0 {
                 page[PAGE_SIZE - 1] = 1;
@@ -284,40 +284,40 @@ impl InProcessServer {
         let log = self.remote.read_logical_log()?;
         let mut normalized = Vec::new();
         let mut wire_seed = None;
-        if let Some(crypto) = &self.remote.crypto {
-            if offset < log.len() {
-                use turso_core::mvcc::persistent_storage::logical_log::frame_codec::*;
-                let header = validate_log_header(&log[..56])?;
-                let mut source_crc = header.initial_crc();
-                let mut wire_crc = header.initial_crc();
-                if offset == 0 {
-                    normalized.extend_from_slice(header.bytes());
-                }
-                let mut pos = 56;
-                while pos < log.len() {
-                    let layout = inspect_frame_prefix(&log[pos..], Some(crypto))?.unwrap();
-                    let mut plaintext = Vec::new();
-                    let frame = validate_frame_into(
-                        &header,
-                        pos as u64,
-                        &log[pos..pos + layout.stored_size()],
-                        source_crc,
-                        Some(crypto),
-                        &mut plaintext,
-                    )?;
-                    let parts = plaintext_wire_parts(&frame, wire_crc);
-                    if pos >= offset {
-                        if wire_seed.is_none() && offset != 0 {
-                            wire_seed = Some(wire_crc);
-                        }
-                        normalized.extend_from_slice(parts.header);
-                        normalized.extend_from_slice(parts.body);
-                        normalized.extend_from_slice(&parts.trailer);
+        if let Some(crypto) = &self.remote.crypto
+            && offset < log.len()
+        {
+            use turso_core::mvcc::persistent_storage::logical_log::frame_codec::*;
+            let header = validate_log_header(&log[..56])?;
+            let mut source_crc = header.initial_crc();
+            let mut wire_crc = header.initial_crc();
+            if offset == 0 {
+                normalized.extend_from_slice(header.bytes());
+            }
+            let mut pos = 56;
+            while pos < log.len() {
+                let layout = inspect_frame_prefix(&log[pos..], Some(crypto))?.unwrap();
+                let mut plaintext = Vec::new();
+                let frame = validate_frame_into(
+                    &header,
+                    pos as u64,
+                    &log[pos..pos + layout.stored_size()],
+                    source_crc,
+                    Some(crypto),
+                    &mut plaintext,
+                )?;
+                let parts = plaintext_wire_parts(&frame, wire_crc);
+                if pos >= offset {
+                    if wire_seed.is_none() && offset != 0 {
+                        wire_seed = Some(wire_crc);
                     }
-                    source_crc = frame.source_crc();
-                    wire_crc = parts.next_crc;
-                    pos = frame.source_end() as usize;
+                    normalized.extend_from_slice(parts.header);
+                    normalized.extend_from_slice(parts.body);
+                    normalized.extend_from_slice(&parts.trailer);
                 }
+                source_crc = frame.source_crc();
+                wire_crc = parts.next_crc;
+                pos = frame.source_end() as usize;
             }
         }
         let raw_frames = log.get(offset..).ok_or_else(|| {

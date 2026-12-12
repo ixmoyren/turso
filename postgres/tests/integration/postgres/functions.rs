@@ -258,7 +258,7 @@ fn test_pg_custom_parameters_belong_to_one_connection(db: TempDatabase) {
         ["42"]
     );
     assert_eq!(
-        query_text(&conn.clone(), "SELECT current_setting('app.user_id')"),
+        query_text(&conn, "SELECT current_setting('app.user_id')"),
         ["42"]
     );
     assert_eq!(
@@ -494,10 +494,7 @@ fn test_pg_current_database_matches_pg_database(db: TempDatabase) {
         [expected.clone()]
     );
     // The bare current_catalog keyword is the same function per PG docs.
-    assert_eq!(
-        query_text(&conn, "SELECT current_catalog"),
-        [expected.clone()]
-    );
+    assert_eq!(query_text(&conn, "SELECT current_catalog"), [expected]);
     // The database is a pg_database row, as in PostgreSQL, with the same oid in each session.
     let row = "SELECT oid::text FROM pg_catalog.pg_database WHERE datname = current_database()";
     let oid = query_text(&conn, row);

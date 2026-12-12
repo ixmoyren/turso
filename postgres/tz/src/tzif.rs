@@ -59,7 +59,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Option<Zone> {
     reader.take(counts.leap_seconds * 12 + counts.standard_indicators + counts.utc_indicators)?;
 
     let types = type_records
-        .chunks_exact(6)
+        .as_chunks::<6>()
+        .0
+        .iter()
         .map(|record| {
             let start = usize::from(record[5]);
             let length = abbreviations.get(start..)?.iter().position(|b| *b == 0)?;
@@ -72,11 +74,13 @@ pub(crate) fn parse(bytes: &[u8]) -> Option<Zone> {
         })
         .collect::<Option<Vec<_>>>()?;
     let transitions = times
-        .chunks_exact(8)
+        .as_chunks::<8>()
+        .0
+        .iter()
         .zip(type_indexes)
         .map(|(time, type_index)| {
             Some(Transition {
-                at: i64::from_be_bytes(time.try_into().ok()?),
+                at: i64::from_be_bytes(*time),
                 type_index: usize::from(*type_index),
             })
         })
@@ -99,7 +103,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Option<Zone> {
     let designations = Designations {
         chars: abbreviations.to_vec(),
         indexes: type_records
-            .chunks_exact(6)
+            .as_chunks::<6>()
+            .0
+            .iter()
             .map(|record| usize::from(record[5]))
             .collect(),
     };
@@ -118,10 +124,10 @@ fn default_type(types: &[ZoneType], transitions: &[Transition]) -> usize {
     if type_zero_unused {
         return 0;
     }
-    if let Some(first) = transitions.first().filter(|t| types[t.type_index].is_dst) {
-        if let Some(standard) = (0..first.type_index).rev().find(|i| !types[*i].is_dst) {
-            return standard;
-        }
+    if let Some(first) = transitions.first().filter(|t| types[t.type_index].is_dst)
+        && let Some(standard) = (0..first.type_index).rev().find(|i| !types[*i].is_dst)
+    {
+        return standard;
     }
     types.iter().position(|t| !t.is_dst).unwrap_or(0)
 }

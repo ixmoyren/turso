@@ -2036,7 +2036,7 @@ fn npoints_datum(points: Points<'_>) -> Value {
 /// The segments of a path in the order of the C loops: the segment that
 /// ends at each point. A closed path has a segment from its last point to
 /// its first point, and that segment is the first one.
-fn path_segments<'a>(path: &Path<'a>) -> impl Iterator<Item = Lseg> + 'a {
+fn path_segments<'a>(path: &Path<'a>) -> impl Iterator<Item = Lseg> + 'a + use<'a> {
     let points = path.p;
     let first = usize::from(!path.closed);
     (first..points.len()).map(move |i| {

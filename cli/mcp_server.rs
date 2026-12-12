@@ -43,6 +43,7 @@ struct JsonRpcError {
     data: Option<Value>,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Serialize, Deserialize)]
 struct InitializeRequest {
     #[serde(rename = "protocolVersion")]
@@ -582,12 +583,11 @@ impl TursoMcpServer {
         // so its parent is not a directory to create.
         if path != ":memory:" && uri.is_none() {
             let db_path = PathBuf::from(&path);
-            if let Some(parent) = db_path.parent() {
-                if !parent.exists() {
-                    if let Err(e) = std::fs::create_dir_all(parent) {
-                        return Err(format!("Failed to create parent directories: {e}"));
-                    }
-                }
+            if let Some(parent) = db_path.parent()
+                && !parent.exists()
+                && let Err(e) = std::fs::create_dir_all(parent)
+            {
+                return Err(format!("Failed to create parent directories: {e}"));
             }
         }
 

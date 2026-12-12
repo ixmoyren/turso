@@ -119,10 +119,10 @@ fn regexp_capture(args: &[Value]) -> Value {
         Err(_) => return Value::null(),
     };
 
-    if let Some(caps) = re.captures(source_text) {
-        if let Some(m) = caps.get(group_index) {
-            return Value::from_text(m.as_str().to_string());
-        }
+    if let Some(caps) = re.captures(source_text)
+        && let Some(m) = caps.get(group_index)
+    {
+        return Value::from_text(m.as_str().to_string());
     }
 
     Value::null()
