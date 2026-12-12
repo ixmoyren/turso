@@ -27,37 +27,36 @@ use std::collections::HashMap;
 use turso_core::{LimboError, Result, Value};
 use turso_pg_catalog::Oid;
 
-use crate::functions::arrayfuncs::{getarg_arraytype, ArrayType};
+use crate::functions::arrayfuncs::{ArrayType, getarg_arraytype};
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_FEATURE_NOT_SUPPORTED,
-    ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_INVALID_TEXT_REPRESENTATION,
-    ERRCODE_NULL_VALUE_NOT_ALLOWED, ERRCODE_UNTRANSLATABLE_CHARACTER,
+    ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_PARAMETER_VALUE,
+    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NULL_VALUE_NOT_ALLOWED,
+    ERRCODE_UNTRANSLATABLE_CHARACTER, Report, ereport,
 };
 use crate::functions::json::jsonapi::{
-    check_stack_depth, json_count_array_elements, json_errdetail,
-    make_json_lex_context_cstring_len, pg_parse_json, JsonLexContext, JsonParseErrorType,
-    JsonSemAction, JsonTokenType,
+    JsonLexContext, JsonParseErrorType, JsonSemAction, JsonTokenType, check_stack_depth,
+    json_count_array_elements, json_errdetail, make_json_lex_context_cstring_len, pg_parse_json,
 };
 use crate::functions::json::{append_string_info, escape_json_with_len};
 use crate::functions::jsonb::jsonb_util::{
+    JsonbContainer, JsonbIterator, JsonbIteratorToken, JsonbValue,
     get_ith_jsonb_value_from_container, get_key_json_value_from_container, jsonb_iterator_init,
-    jsonb_iterator_next, jsonb_str, jsonb_value_to_jsonb, numeric_text, JsonbContainer,
-    JsonbIterator, JsonbIteratorToken, JsonbValue,
+    jsonb_iterator_next, jsonb_str, jsonb_value_to_jsonb, numeric_text,
 };
 use crate::functions::jsonb::{
-    get_jsonb, jsonb_datum, jsonb_to_cstring, jsonb_to_cstring_indent, JsonbInState,
+    JsonbInState, get_jsonb, jsonb_datum, jsonb_to_cstring, jsonb_to_cstring_indent,
 };
 use crate::functions::lsyscache::{
-    get_base_type, get_type_input_info, get_type_io_data, get_typtype, type_is_array,
-    type_is_rowtype, FmgrInfo, IOFuncSelector, ANYARRAYOID, ANYCOMPATIBLEARRAYOID, BOOLOID,
-    FLOAT4OID, FLOAT8OID, INT2OID, INT4OID, INT8OID, JSONOID, NUMERICOID, RECORDARRAYOID,
-    RECORDOID, TIMESTAMPOID, TIMESTAMPTZOID, TYPTYPE_COMPOSITE, TYPTYPE_DOMAIN,
+    ANYARRAYOID, ANYCOMPATIBLEARRAYOID, BOOLOID, FLOAT4OID, FLOAT8OID, FmgrInfo, INT2OID, INT4OID,
+    INT8OID, IOFuncSelector, JSONOID, NUMERICOID, RECORDARRAYOID, RECORDOID, TIMESTAMPOID,
+    TIMESTAMPTZOID, TYPTYPE_COMPOSITE, TYPTYPE_DOMAIN, get_base_type, get_type_input_info,
+    get_type_io_data, get_typtype, type_is_array, type_is_rowtype,
 };
 use crate::functions::session::Session;
 use crate::functions::varlena::NAMEDATALEN;
-use crate::functions::{ports, row_ports, set_ports, Port, ResultColumn, RowPort, Rows, SetPort};
+use crate::functions::{Port, ResultColumn, RowPort, Rows, SetPort, ports, row_ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     json_object_field,
@@ -2793,7 +2792,7 @@ pub(super) mod test_values;
 #[cfg(test)]
 pub(super) mod tests {
     use super::test_values::{
-        Error, Expected, ARRAY_ELEMENTS, CHANGES, EACH, ELEMENTS, FIELDS, KEYS, LENGTHS, PATHS,
+        ARRAY_ELEMENTS, CHANGES, EACH, ELEMENTS, Error, Expected, FIELDS, KEYS, LENGTHS, PATHS,
     };
     use super::*;
     use crate::functions::arrayfuncs::construct_md_array;

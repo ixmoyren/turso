@@ -3,7 +3,7 @@
 use super::{CastSource, Dependent, TypeRef};
 use crate::namespace::NamespaceId;
 use crate::schema::{BTreeTable, ForeignKey, ForeignKeyTargetProblem, Index, Schema, TypeDef};
-use crate::{ast, Connection, Result};
+use crate::{Connection, Result, ast};
 
 /// Decisions of a dialect to accept or refuse a statement that the engine
 /// can execute.

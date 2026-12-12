@@ -7,12 +7,12 @@
 //! [pg_cryptohash_create] does both, so a context always has a valid state.
 //! The C functions also fail for a NULL context, which does not exist here.
 
-use super::md5::{pg_md5_final, pg_md5_init, pg_md5_update, PgMd5Ctx, MD5_DIGEST_LENGTH};
+use super::md5::{MD5_DIGEST_LENGTH, PgMd5Ctx, pg_md5_final, pg_md5_init, pg_md5_update};
 use super::sha2::{
-    pg_sha224_final, pg_sha224_init, pg_sha224_update, pg_sha256_final, pg_sha256_init,
-    pg_sha256_update, pg_sha384_final, pg_sha384_init, pg_sha384_update, pg_sha512_final,
-    pg_sha512_init, pg_sha512_update, PgSha256Ctx, PgSha512Ctx, PG_SHA224_DIGEST_LENGTH,
-    PG_SHA256_DIGEST_LENGTH, PG_SHA384_DIGEST_LENGTH, PG_SHA512_DIGEST_LENGTH,
+    PG_SHA224_DIGEST_LENGTH, PG_SHA256_DIGEST_LENGTH, PG_SHA384_DIGEST_LENGTH,
+    PG_SHA512_DIGEST_LENGTH, PgSha256Ctx, PgSha512Ctx, pg_sha224_final, pg_sha224_init,
+    pg_sha224_update, pg_sha256_final, pg_sha256_init, pg_sha256_update, pg_sha384_final,
+    pg_sha384_init, pg_sha384_update, pg_sha512_final, pg_sha512_init, pg_sha512_update,
 };
 
 /// `pg_cryptohash_type`, without `PG_SHA1`: no function of the server

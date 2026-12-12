@@ -47,10 +47,10 @@ mod unicode_norm_table;
 use std::cmp::Ordering;
 
 use turso_core::{LimboError, Result};
-use turso_pg_catalog::{Oid, PgCollation, PgDatabase, MY_DATABASE_ID};
+use turso_pg_catalog::{MY_DATABASE_ID, Oid, PgCollation, PgDatabase};
 
 use crate::functions::error::{
-    ereport, Report, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION, Report, ereport,
 };
 use unicode_category::pg_u_isalnum;
 

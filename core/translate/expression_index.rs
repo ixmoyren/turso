@@ -1,9 +1,9 @@
 use crate::ast;
 use crate::ast::TableInternalId;
-use crate::translate::expr::{walk_expr, WalkControl};
+use crate::translate::expr::{WalkControl, walk_expr};
 use crate::translate::plan::{ColumnUsedMask, JoinedTable, TableReferences};
 use crate::util::schema_expr_is_equivalent;
-use crate::{schema::Index, sync::Arc, Result};
+use crate::{Result, schema::Index, sync::Arc};
 
 /// Find the selected index key that stores this complete expression.
 ///

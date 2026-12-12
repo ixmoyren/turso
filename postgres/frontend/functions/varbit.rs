@@ -17,19 +17,19 @@ use std::cmp::Ordering;
 
 use turso_core::{LimboError, Result, Value};
 
-use crate::functions::arrayfuncs::{getarg_arraytype, ArrayType};
+use crate::functions::arrayfuncs::{ArrayType, getarg_arraytype};
 use crate::functions::arrayutils::array_get_integer_typmods;
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_INVALID_BINARY_REPRESENTATION,
+    ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_INVALID_BINARY_REPRESENTATION,
     ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_INVALID_TEXT_REPRESENTATION,
     ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ERRCODE_PROGRAM_LIMIT_EXCEEDED,
     ERRCODE_STRING_DATA_LENGTH_MISMATCH, ERRCODE_STRING_DATA_RIGHT_TRUNCATION,
-    ERRCODE_SUBSTRING_ERROR,
+    ERRCODE_SUBSTRING_ERROR, ereport,
 };
 use crate::functions::pqformat::Message;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     bit_in,
@@ -1179,11 +1179,7 @@ mod tests {
 
     /// The text of psql for a boolean.
     fn boolean(value: Value) -> &'static str {
-        if datum::get_bool(&value) {
-            "t"
-        } else {
-            "f"
-        }
+        if datum::get_bool(&value) { "t" } else { "f" }
     }
 
     /// The bytes of the `bytea` whose text is `hex`, as psql shows it.

@@ -241,11 +241,7 @@ fn pg_sjis_mblen(s: &[u8]) -> usize {
 
 /// `pg_big5_mblen`, `pg_gbk_mblen` and `pg_uhc_mblen`.
 fn pg_big5_mblen(s: &[u8]) -> usize {
-    if is_highbit_set(s[0]) {
-        2
-    } else {
-        1
-    }
+    if is_highbit_set(s[0]) { 2 } else { 1 }
 }
 
 /// This is the only length function that reads the second byte. With no

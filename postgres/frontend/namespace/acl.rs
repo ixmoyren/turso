@@ -26,19 +26,19 @@ use turso_core::schema::Schema;
 use turso_core::security::permission::{Action, Object, PermissionDenied};
 use turso_core::security::roles::RoleId;
 use turso_core::{
-    ast, CmdContext, Connection, Insn, LimboError, Numeric, ProgramBuilder, Value, MAIN_DB_ID,
+    CmdContext, Connection, Insn, LimboError, MAIN_DB_ID, Numeric, ProgramBuilder, Value, ast,
 };
 use turso_pg_catalog::{CatalogTable, PgNamespace};
 
-use super::{namespace_oid, NAME_COLUMN, OWNER_COLUMN};
+use super::{NAME_COLUMN, OWNER_COLUMN, namespace_oid};
 use crate::acl::{Acl, Privileges};
-use crate::catalog::{builtin_schemas, PG_DATABASE_OWNER_OID, SUPERUSER_OID};
+use crate::catalog::{PG_DATABASE_OWNER_OID, SUPERUSER_OID, builtin_schemas};
 use crate::catalog::{role_id_from_oid, role_name_by_oid, role_oid_by_name};
 use crate::catalog_table::catalog;
 use crate::catalog_writer::{CatalogWriter, Duplicates};
 use crate::error::sqlstate_error;
 use crate::roles::predefined::privileges_on_all_schemas;
-use crate::roles::{schema_roles, RoleCatalog};
+use crate::roles::{RoleCatalog, schema_roles};
 use crate::schema_state::{change_schema_state, emit_catalog_apply, schema_state};
 use crate::session::undefined_schema;
 
@@ -76,8 +76,11 @@ impl NamespaceAcls {
         };
         let mut stored = HashMap::new();
         for row in rows {
-            let [Value::Numeric(Numeric::Integer(oid)), Value::Numeric(Numeric::Integer(owner)), acl] =
-                row.as_slice()
+            let [
+                Value::Numeric(Numeric::Integer(oid)),
+                Value::Numeric(Numeric::Integer(owner)),
+                acl,
+            ] = row.as_slice()
             else {
                 return Err(corrupt(row));
             };
@@ -212,7 +215,7 @@ impl SchemaPrivilegeQuery {
                         turso_pg_catalog::errcodes::ERRCODE_INVALID_PARAMETER_VALUE,
                         format!("unrecognized privilege type: \"{chunk}\""),
                         None,
-                    ))
+                    ));
                 }
             };
             if grant_option {

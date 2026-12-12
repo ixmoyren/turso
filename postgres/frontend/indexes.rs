@@ -30,7 +30,7 @@ use turso_core::{Insn, LimboError, Numeric, ProgramBuilder, Result, Value};
 use turso_pg_catalog::{CatalogTable, PgIndex};
 
 use crate::catalog_table::catalog;
-use crate::catalog_writer::{emit_oid_reference, CatalogWriter, Duplicates};
+use crate::catalog_writer::{CatalogWriter, Duplicates, emit_oid_reference};
 use crate::pg_type::{int2vector_value, oidvector_value};
 
 const INDEXRELID_COLUMN: usize = 0;
@@ -120,11 +120,10 @@ pub(crate) fn schema_state_query(schema: &Schema) -> Option<String> {
 /// invalid row is corruption.
 pub(crate) fn index_and_table(row: &[Value]) -> Result<(i64, i64)> {
     match row {
-        [Value::Numeric(Numeric::Integer(index)), Value::Numeric(Numeric::Integer(table))]
-            if *index > 0 && *table > 0 =>
-        {
-            Ok((*index, *table))
-        }
+        [
+            Value::Numeric(Numeric::Integer(index)),
+            Value::Numeric(Numeric::Integer(table)),
+        ] if *index > 0 && *table > 0 => Ok((*index, *table)),
         _ => Err(LimboError::Corrupt(format!(
             "{} has an invalid row: {row:?}",
             PgIndex::NAME

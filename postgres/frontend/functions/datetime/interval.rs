@@ -4,7 +4,7 @@
 use std::fmt::Write;
 
 use super::cstring::{at, cstr, strchr, strspn_digits, strtod, strtoint, strtol};
-use super::decode::{decode_time_common, parse_fraction, ParsedDateTime};
+use super::decode::{ParsedDateTime, decode_time_common, parse_fraction};
 use super::encode::append_seconds;
 use super::tokens::{decode_special, decode_units};
 use super::*;

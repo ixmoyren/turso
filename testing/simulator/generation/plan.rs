@@ -147,7 +147,7 @@ impl InteractionPlan {
     }
 }
 
-struct PlanGenerator<'a, R: rand::Rng> {
+struct PlanGenerator<'a, R: rand::RngExt> {
     plan: &'a mut InteractionPlan,
     peek: Option<Interaction>,
     /// Connection of the COMMIT that was last returned ahead of `peek`.
@@ -156,7 +156,7 @@ struct PlanGenerator<'a, R: rand::Rng> {
     rng: &'a mut R,
 }
 
-impl<'a, R: rand::Rng> PlanGenerator<'a, R> {
+impl<'a, R: rand::RngExt> PlanGenerator<'a, R> {
     fn next_interaction(&mut self, env: &mut SimulatorEnv) -> Option<Interaction> {
         self.iter
             .next()
@@ -244,7 +244,7 @@ impl<'a, R: rand::Rng> PlanGenerator<'a, R> {
     }
 }
 
-impl<'a, R: rand::Rng> InteractionPlanIterator for PlanGenerator<'a, R> {
+impl<'a, R: rand::RngExt> InteractionPlanIterator for PlanGenerator<'a, R> {
     /// try to generate the next [Interactions] and store it
     fn next(&mut self, env: &mut SimulatorEnv) -> Option<Interaction> {
         let mvcc = self.plan.mvcc;

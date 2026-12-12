@@ -1,3 +1,4 @@
+use crate::IO;
 use crate::ast::{self, Expr, Literal, TableInternalId, UnaryOperator};
 use crate::dialect::Dialect;
 use crate::namespace::NamespaceId;
@@ -6,15 +7,14 @@ use crate::schema::CheckConstraint;
 use crate::security::policy::RowPolicy;
 use crate::translate::collate::can_have_collation;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{self, walk_expr, walk_expr_mut, WalkControl};
+use crate::translate::expr::{self, WalkControl, walk_expr, walk_expr_mut};
 use crate::translate::plan::BitSet;
 use crate::types::IOResult;
 use crate::types::IOResultOr;
-use crate::IO;
 use crate::{
+    EncryptionOpts, LimboError, OpenFlags, Result,
     schema::{Column, Index, Schema, Table, Trigger, Type},
     types::{Value, ValueType},
-    EncryptionOpts, LimboError, OpenFlags, Result,
 };
 use either::Either;
 use rustc_hash::FxHashMap as HashMap;
@@ -1294,11 +1294,7 @@ pub(crate) fn trim_ascii_whitespace(s: &str) -> &str {
         .rposition(|&b| !is_space(b))
         .map(|i| i + 1)
         .unwrap_or(0);
-    if start <= end {
-        &s[start..end]
-    } else {
-        ""
-    }
+    if start <= end { &s[start..end] } else { "" }
 }
 
 /// NUMERIC Casting a TEXT or BLOB value into NUMERIC yields either an INTEGER or a REAL result.
@@ -1947,8 +1943,8 @@ pub(crate) use visit_mut::{visit_expr_with_subqueries_mut, visit_stmt_mut};
 /// can change it.
 mod visit_mut {
     use super::{
-        ast, rewrite_from_clause_expressions, rewrite_select_expressions, walk_expr_mut, Result,
-        WalkControl,
+        Result, WalkControl, ast, rewrite_from_clause_expressions, rewrite_select_expressions,
+        walk_expr_mut,
     };
 
     /// The mutable form of [visit_stmt](super::visit_stmt): gives each
@@ -3082,12 +3078,14 @@ pub mod tests {
     #[test]
     fn test_expressions_both_parenthesized_equivalent() {
         // Same types: (683 + 799) == 799 + 683 (commutative, integers only)
-        let expr1 = Expr::Parenthesized(vec![Expr::Binary(
-            Box::new(Expr::Literal(Literal::Numeric("683".to_string()))),
-            Add,
-            Box::new(Expr::Literal(Literal::Numeric("799".to_string()))),
-        )
-        .into()]);
+        let expr1 = Expr::Parenthesized(vec![
+            Expr::Binary(
+                Box::new(Expr::Literal(Literal::Numeric("683".to_string()))),
+                Add,
+                Box::new(Expr::Literal(Literal::Numeric("799".to_string()))),
+            )
+            .into(),
+        ]);
         let expr2 = Expr::Binary(
             Box::new(Expr::Literal(Literal::Numeric("799".to_string()))),
             Add,
@@ -3097,12 +3095,14 @@ pub mod tests {
     }
     #[test]
     fn test_expressions_parenthesized_equivalent() {
-        let expr7 = Expr::Parenthesized(vec![Expr::Binary(
-            Box::new(Expr::Literal(Literal::Numeric("6".to_string()))),
-            Add,
-            Box::new(Expr::Literal(Literal::Numeric("7".to_string()))),
-        )
-        .into()]);
+        let expr7 = Expr::Parenthesized(vec![
+            Expr::Binary(
+                Box::new(Expr::Literal(Literal::Numeric("6".to_string()))),
+                Add,
+                Box::new(Expr::Literal(Literal::Numeric("7".to_string()))),
+            )
+            .into(),
+        ]);
         let expr8 = Expr::Binary(
             Box::new(Expr::Literal(Literal::Numeric("6".to_string()))),
             Add,
@@ -4071,10 +4071,12 @@ pub mod tests {
             Value::from_i64(-4660)
         );
         // too big hex: matches SQLite's prepare-time error
-        assert!(parse_numeric_literal("-0x8000000000000000")
-            .unwrap_err()
-            .to_string()
-            .contains("hex literal too big: -0x8000000000000000"));
+        assert!(
+            parse_numeric_literal("-0x8000000000000000")
+                .unwrap_err()
+                .to_string()
+                .contains("hex literal too big: -0x8000000000000000")
+        );
     }
 
     #[test]
@@ -4333,9 +4335,11 @@ pub mod tests {
         assert_eq!(captured.get(&1), Some(&query));
 
         let anonymous = Expr::Parameter(Parameter::indexed(1.try_into().unwrap()));
-        assert!(try_capture_parameters(&anonymous, &query)
-            .unwrap()
-            .contains_key(&1));
+        assert!(
+            try_capture_parameters(&anonymous, &query)
+                .unwrap()
+                .contains_key(&1)
+        );
 
         let named = Expr::Parameter(Parameter::named(":x", 1.try_into().unwrap()));
         assert!(try_capture_parameters(&named, &query).is_none());

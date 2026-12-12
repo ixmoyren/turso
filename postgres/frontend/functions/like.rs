@@ -30,13 +30,13 @@ use turso_pg_catalog::Oid;
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION,
-    ERRCODE_INVALID_ESCAPE_SEQUENCE,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION,
+    ERRCODE_INVALID_ESCAPE_SEQUENCE, Report, ereport,
 };
 use crate::functions::pg_locale::{
-    pg_newlocale_from_collation, pg_strncoll, str_tolower, PgLocale,
+    PgLocale, pg_newlocale_from_collation, pg_strncoll, str_tolower,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     namelike,

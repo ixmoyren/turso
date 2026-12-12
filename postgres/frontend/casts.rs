@@ -10,24 +10,24 @@
 
 use crate::catalog::regclass_text;
 use crate::error::sqlstate_error;
-use crate::functions::{float4_text, float8_text, float_numeric_text, format_type};
+use crate::functions::{float_numeric_text, float4_text, float8_text, format_type};
 use crate::pg_type::{
-    bytea_to_int, char_from_int4, char_text, char_to_int4, check_oid_range, convert_float,
-    int_to_bytea, name_input, type_input, IntegerType, NumericType,
+    IntegerType, NumericType, bytea_to_int, char_from_int4, char_text, char_to_int4,
+    check_oid_range, convert_float, int_to_bytea, name_input, type_input,
 };
 use crate::pg_type::{
-    date_out_of_range, date_text, date_to_timestamp, inet_to_cidr, interval_text, interval_to_time,
-    mac_address_text, network_text, regtype_text, time_out_of_range, time_text, time_to_interval,
-    timestamp_out_of_range, timestamp_text, timestamp_to_date, timestamp_to_time, timestamptz_text,
-    vector_text, Interval,
+    Interval, date_out_of_range, date_text, date_to_timestamp, inet_to_cidr, interval_text,
+    interval_to_time, mac_address_text, network_text, regtype_text, time_out_of_range, time_text,
+    time_to_interval, timestamp_out_of_range, timestamp_text, timestamp_to_date, timestamp_to_time,
+    timestamptz_text, vector_text,
 };
 use crate::text::encode_bytea;
 use std::sync::Arc;
 use turso_core::dialect::CastContext;
 use turso_core::types::Type;
 use turso_core::{
-    numeric_function, stored_numeric_from_text, stored_numeric_text, Connection, LimboError,
-    Numeric, NumericFunction, Result, Value,
+    Connection, LimboError, Numeric, NumericFunction, Result, Value, numeric_function,
+    stored_numeric_from_text, stored_numeric_text,
 };
 use turso_pg_catalog::errcodes::{
     ERRCODE_CANNOT_COERCE, ERRCODE_DATATYPE_MISMATCH, ERRCODE_FEATURE_NOT_SUPPORTED,
@@ -601,7 +601,7 @@ fn from_jsonb(connection: &Arc<Connection>, value: &Value, target: CastType) -> 
     let kind = match json.as_bytes().first() {
         Some(b'n') => return Ok(Value::Null),
         Some(b't' | b'f') if target == Bool => {
-            return Ok(Value::from_i64(i64::from(json.starts_with('t'))))
+            return Ok(Value::from_i64(i64::from(json.starts_with('t'))));
         }
         Some(b't' | b'f') => "boolean",
         Some(b'"') => "string",

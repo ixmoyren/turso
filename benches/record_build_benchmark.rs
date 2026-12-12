@@ -3,11 +3,11 @@
 //! record takes. Each call reuses the buffer of the previous record, as the
 //! VDBE does, so the measurement covers encoding and not allocation.
 
-use divan::{black_box, AllocProfiler};
+use divan::{AllocProfiler, black_box};
 use mimalloc::MiMalloc;
 use turso_benches::Bencher;
-use turso_core::types::{ImmutableRecord, RecordBuf};
 use turso_core::Value;
+use turso_core::types::{ImmutableRecord, RecordBuf};
 
 #[global_allocator]
 static ALLOC: AllocProfiler<MiMalloc> = AllocProfiler::new(MiMalloc);

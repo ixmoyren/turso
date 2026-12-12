@@ -1,4 +1,5 @@
 use super::*;
+use crate::AggregateClause;
 use crate::alloc::TursoIteratorExt;
 use crate::dialect::SqlFunctionLookup;
 use crate::function::Deterministic;
@@ -8,19 +9,18 @@ use crate::schema::{
 };
 use crate::translate::bind::BindContext;
 use crate::translate::catalog::{AggregateClauses, CatalogContext, WrittenCall};
-use crate::translate::expand::{append_table_star, expand_star, CteScope};
+use crate::translate::expand::{CteScope, append_table_star, expand_star};
 use crate::translate::expr::custom_type_operators::argument_types;
 use crate::translate::expr::walk::for_each_child_mut;
 use crate::translate::plan::{
-    alias_or_stored_name, is_schema_table, merge_columns, resolve_unqualified_column_except,
-    unqualified_column_sources, ColumnLookup, ColumnUsedMask, NonFromClauseSubquery,
-    OuterQueryReference, ResolvedColumn, SubqueryOrigin,
+    ColumnLookup, ColumnUsedMask, NonFromClauseSubquery, OuterQueryReference, ResolvedColumn,
+    SubqueryOrigin, alias_or_stored_name, is_schema_table, merge_columns,
+    resolve_unqualified_column_except, unqualified_column_sources,
 };
 use crate::translate::planner::{add_aggregate, link_window_function};
 use crate::translate::select::aggregate_call_name;
 use crate::translate::sequence::is_sequence_function;
 use crate::util::dequote;
-use crate::AggregateClause;
 
 /// What the names of one clause of a SELECT can name besides the tables of the
 /// SELECT: the aliases of its result columns, the CTEs of the WITH clauses
@@ -1500,7 +1500,7 @@ fn bind_node(
         Expr::Subquery(_)
             if matches!(scope.self_reference, Some(SelfReference::RowSecurityPolicy)) =>
         {
-            return Ok(WalkControl::SkipChildren)
+            return Ok(WalkControl::SkipChildren);
         }
         Expr::Subquery(_) | Expr::Exists(_) | Expr::InSelect { .. } | Expr::InTable { .. } => {
             let Some((binder, connection)) = subquery_context.as_mut() else {

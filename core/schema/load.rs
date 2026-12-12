@@ -4,13 +4,13 @@
 use crate::connection::Connection;
 use crate::namespace::NamespaceId;
 use crate::schema::{
-    Schema, Sequence, SequencesByNamespace, UnbuiltViewsAndIndexes, TURSO_TYPES_TABLE_NAME,
+    Schema, Sequence, SequencesByNamespace, TURSO_TYPES_TABLE_NAME, UnbuiltViewsAndIndexes,
 };
 use crate::statement::StatementOrigin;
 use crate::sync::Arc;
 use crate::types::{IOResult, IOResultOr};
 use crate::vdbe::Row;
-use crate::{turso_assert, LimboError, Result, Statement};
+use crate::{LimboError, Result, Statement, turso_assert};
 use std::collections::VecDeque;
 
 /// One part of reading a schema from the database file. A step runs
@@ -593,8 +593,8 @@ mod tests {
     use super::*;
     use crate::dialect::cannot_parse::DialectThatCannotParse;
     use crate::security::roles::SessionRole;
-    use crate::sync::atomic::{AtomicBool, Ordering};
     use crate::sync::Mutex;
+    use crate::sync::atomic::{AtomicBool, Ordering};
     use crate::util::IOExt;
     use crate::{ConnectOpts, Database, DatabaseOpts, MemoryIO, OpenOptions};
 

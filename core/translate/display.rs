@@ -1,4 +1,4 @@
-use crate::ast::{fmt::ToSqlContext, SortOrder, TableInternalId};
+use crate::ast::{SortOrder, TableInternalId, fmt::ToSqlContext};
 use core::fmt;
 use std::fmt::{Display, Formatter};
 
@@ -180,7 +180,8 @@ impl Display for SelectPlan {
                             writeln!(
                                 f,
                                 "{indent}SEARCH {} USING {covering}INDEX {}{constraints}{left_join_suffix}",
-                                reference.identifier, index.name.as_str()
+                                reference.identifier,
+                                index.name.as_str()
                             )?;
                         }
                         Search::InSeek {
@@ -199,7 +200,8 @@ impl Display for SelectPlan {
                             writeln!(
                                 f,
                                 "{indent}SEARCH {} USING {covering}INDEX {}{constraint}{left_join_suffix}",
-                                reference.identifier, index.name.as_str()
+                                reference.identifier,
+                                index.name.as_str()
                             )?;
                         }
                     }

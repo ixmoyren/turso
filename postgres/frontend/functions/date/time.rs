@@ -3,24 +3,23 @@
 use turso_core::{Result, Value};
 
 use super::{
-    anytime_typmodin, anytime_typmodout, date2timestamp, decode_field, overlaps,
-    unit_not_recognized, unit_not_supported, TIME_NAME,
+    TIME_NAME, anytime_typmodin, anytime_typmodout, date2timestamp, decode_field, overlaps,
+    unit_not_recognized, unit_not_supported,
 };
 use crate::functions::call::Call;
 use crate::functions::datetime::*;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_DATETIME_FIELD_OVERFLOW, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE,
-    ERRCODE_INVALID_PRECEDING_OR_FOLLOWING_SIZE,
+    ERRCODE_DATETIME_FIELD_OVERFLOW, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE,
+    ERRCODE_INVALID_PRECEDING_OR_FOLLOWING_SIZE, ereport,
 };
 use crate::functions::hashfn::{
     hash_bytes_uint32, hash_bytes_uint32_extended, hash_datum, hash_extended_datum,
 };
 use crate::functions::numeric::{int64_div_fast_to_numeric, int64_to_numeric};
 use crate::functions::timestamp::{
-    downcase_truncate_identifier, fmt_02g, fold_int8, get_interval, interval_datum,
-    is_valid_timestamp, pq_getmsgint64, timestamp2tm, timestamp2tm_zone, timestamp_not_finite,
-    Interval,
+    Interval, downcase_truncate_identifier, fmt_02g, fold_int8, get_interval, interval_datum,
+    is_valid_timestamp, pq_getmsgint64, timestamp_not_finite, timestamp2tm, timestamp2tm_zone,
 };
 
 /// `time_in`: reads a time from its text.
@@ -425,14 +424,14 @@ pub(super) fn time_field(
         DTK_MILLISEC => {
             return Some(Ok(datum::float8(
                 f64::from(tm.tm_sec) * 1000.0 + f64::from(fsec) / 1000.0,
-            )))
+            )));
         }
         // tm_sec + fsec / 1000000 = (tm_sec * 1000000 + fsec) / 1000000
         DTK_SECOND if retnumeric => return Some(int64_div_fast_to_numeric(usecs, 6)),
         DTK_SECOND => {
             return Some(Ok(datum::float8(
                 f64::from(tm.tm_sec) + f64::from(fsec) / 1000000.0,
-            )))
+            )));
         }
         DTK_MINUTE => i64::from(tm.tm_min),
         DTK_HOUR => i64::from(tm.tm_hour),

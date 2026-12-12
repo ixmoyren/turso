@@ -5,9 +5,9 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use turso_pg_catalog::{
-    PgAggregate, PgAmop, PgCast, PgCollation, PgNamespace, PgOpclass, PgOperator, PgProc, PgRange,
-    PgType, PG_AMOP, PG_AMPROC, PG_CAST, PG_COLLATION, PG_NAMESPACE, PG_OPCLASS, PG_OPERATOR,
-    PG_PROC, PG_RANGE, PG_TYPE,
+    PG_AMOP, PG_AMPROC, PG_CAST, PG_COLLATION, PG_NAMESPACE, PG_OPCLASS, PG_OPERATOR, PG_PROC,
+    PG_RANGE, PG_TYPE, PgAggregate, PgAmop, PgCast, PgCollation, PgNamespace, PgOpclass,
+    PgOperator, PgProc, PgRange, PgType,
 };
 
 use crate::typing::catalog::{

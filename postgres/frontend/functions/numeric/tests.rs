@@ -31,7 +31,7 @@ use std::cell::RefCell;
 use std::fmt::Write as _;
 
 use turso_core::{LimboError, Result, Value};
-use turso_pg_catalog::{Oid, PgAggregate, PgProc, PG_AGGREGATE, PG_PROC};
+use turso_pg_catalog::{Oid, PG_AGGREGATE, PG_PROC, PgAggregate, PgProc};
 
 use super::{
     get_numeric, int64_div_fast_to_numeric, numeric_in_internal, numeric_out_internal,
@@ -40,7 +40,7 @@ use super::{
 use crate::functions::arrayutils::tests::{refused_typmod_arrays, typmod_array};
 use crate::functions::hashfn::hash_bytes;
 use crate::functions::tests::{call, call_set, row_of};
-use crate::functions::{datum, implementation, Call, FixedSession, Internal, Site};
+use crate::functions::{Call, FixedSession, Internal, Site, datum, implementation};
 
 const BOOLOID: Oid = 16;
 const BYTEAOID: Oid = 17;

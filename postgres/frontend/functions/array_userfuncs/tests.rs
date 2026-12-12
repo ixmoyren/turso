@@ -12,10 +12,10 @@ use crate::functions::arrayfuncs::tests::{
     type_with_no_port, vectors,
 };
 use crate::functions::arrayfuncs::{
-    array_get_element, construct_array, construct_md_array, ArrayType,
+    ArrayType, array_get_element, construct_array, construct_md_array,
 };
 use crate::functions::call::{Call, Internal, Site};
-use crate::functions::lsyscache::{lookup_type_cache, INT2OID, INT4OID, OIDOID, OIDVECTOROID};
+use crate::functions::lsyscache::{INT2OID, INT4OID, OIDOID, OIDVECTOROID, lookup_type_cache};
 use crate::functions::session::FixedSession;
 use crate::functions::tests::{call, i, row_of, run};
 use crate::functions::{datum, implementation, oid_function_call};

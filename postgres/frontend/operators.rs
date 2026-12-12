@@ -1,13 +1,13 @@
 //! The operators of PostgreSQL's `pg_operator` that the frontend has, and
 //! the refusal of an operator that has no row for the types of its operands.
 
-use crate::casts::{converts_to_text, resolve, wraps_negative_integers, CastType};
+use crate::casts::{CastType, converts_to_text, resolve, wraps_negative_integers};
 use crate::catalog::{pg_type_category, pg_type_name, pg_type_oid};
 use crate::error::{sqlstate_error, sqlstate_error_with_hint};
 use crate::functions::{built_in_input_error, format_type, undefined_operator_of};
 use crate::pg_type::{
-    built_in_array_element, built_in_type, type_input, DateOperator, FloatOperator, FloatType,
-    IntegerOperator, IntegerType, IntervalOperator,
+    DateOperator, FloatOperator, FloatType, IntegerOperator, IntegerType, IntervalOperator,
+    built_in_array_element, built_in_type, type_input,
 };
 use turso_core::ast;
 use turso_core::dialect::{
@@ -185,7 +185,7 @@ fn read_string_literals(operands: &[OperandType], chosen: &ChosenOperator) -> Re
         if let Some(input) = input {
             match input(None, literal) {
                 Err(error) if crate::error::sqlstate(&error) != ERRCODE_FEATURE_NOT_SUPPORTED => {
-                    return Err(error)
+                    return Err(error);
                 }
                 _ => {}
             }
@@ -450,7 +450,7 @@ pub(crate) fn operand_type_name(operand: &OperandType) -> String {
         OperandType::Enum(ty) => {
             return turso_pg_parser::quote_identifier(
                 &turso_core::schema::type_key::display_name_of_key(&ty.name),
-            )
+            );
         }
         // FIXME(pg-catalog): The engine stores a float4, a float8, a money and a numeric without a type modifier as REAL, so a REAL value can be any of them. Core names this type real in its errors, which is the PostgreSQL name of float4, so this does too. A registered type for each of them gives the PostgreSQL name.
         OperandType::Engine {
@@ -1615,7 +1615,9 @@ fn check_a_double_keeps(literal: &str, ty: &Checked) -> Result<()> {
     }
     Err(sqlstate_error(
         ERRCODE_FEATURE_NOT_SUPPORTED,
-        format!("the number \"{literal}\" has more digits than a double keeps, and the engine stores a numeric and a double precision as a double"),
+        format!(
+            "the number \"{literal}\" has more digits than a double keeps, and the engine stores a numeric and a double precision as a double"
+        ),
         None,
     ))
 }
@@ -1911,7 +1913,7 @@ fn polymorphic_types_agree(row: &Operator, given: [Option<i64>; 2], guesses: Gue
             ANYARRAY if !guesses.types && array_type.is_some_and(|ty| ty != given) => return false,
             ANYARRAY => array_type = Some(given),
             ANYELEMENT if !guesses.types && element_type.is_some_and(|ty| ty != given) => {
-                return false
+                return false;
             }
             ANYELEMENT => element_type = Some(given),
             ANYCOMPATIBLE => compatible.push(Some(given)),
@@ -2759,9 +2761,11 @@ mod tests {
         );
         let error =
             choice("+", &[registered("date"), literal("1 day")]).expect_err("two rows take it");
-        assert!(error
-            .to_string()
-            .contains("operator is not unique: date + unknown"));
+        assert!(
+            error
+                .to_string()
+                .contains("operator is not unique: date + unknown")
+        );
     }
 
     #[test]
@@ -2818,9 +2822,11 @@ mod tests {
             )
         );
         let error = choose_operator("+", &[time(), time()]).expect_err("two rows take it");
-        assert!(error
-            .to_string()
-            .contains("operator is not unique: time without time zone + time without time zone"));
+        assert!(
+            error.to_string().contains(
+                "operator is not unique: time without time zone + time without time zone"
+            )
+        );
         let error = choose_operator("+", &[time(), integer()]).expect_err("no row takes it");
         assert!(error.to_string().contains("operator does not exist"));
     }

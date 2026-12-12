@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use turso_core::schema::{type_key::TypeKey, Schema};
+use turso_core::schema::{Schema, type_key::TypeKey};
 use turso_core::{
     CatalogApply, CmdContext, DomainDefinition, Insn, LimboError, NamespaceId, ProgramBuilder,
     Result, Value,

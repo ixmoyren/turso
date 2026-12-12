@@ -6,7 +6,7 @@
 use super::arithmetic::{is_infinite_timestamp, iso_week, iso_week_to_julian, iso_year, weekday};
 use super::calendar::{date2j, timestamp_to_tm};
 use super::formatting::{
-    has_suffix, has_th, parse_format, with_ordinal, Action, Dch, Node, SUFFIX_FM, SUFFIX_TM,
+    Action, Dch, Node, SUFFIX_FM, SUFFIX_TM, has_suffix, has_th, parse_format, with_ordinal,
 };
 use super::interval::{Fields, Interval};
 use crate::error::{sqlstate_error, sqlstate_error_with_hint};
@@ -159,11 +159,7 @@ fn number(value: i64, width: usize, suffix: u8) -> String {
 
 /// The width of a field that is signed: 2, or 3 for a negative value.
 fn signed_width(value: i64, width: usize) -> usize {
-    if value >= 0 {
-        width
-    } else {
-        width + 1
-    }
+    if value >= 0 { width } else { width + 1 }
 }
 
 fn with_th(text: String, suffix: u8) -> Result<String> {
@@ -462,11 +458,7 @@ fn dch_to_char(nodes: &[Node], is_interval: bool, tm: &TmToChar) -> Result<Strin
                     &ROMAN_MONTHS_LOWER
                 };
                 let position = if tm.mon == 0 {
-                    if tm.year >= 0 {
-                        0
-                    } else {
-                        11
-                    }
+                    if tm.year >= 0 { 0 } else { 11 }
                 } else if tm.mon < 0 {
                     -(tm.mon + 1)
                 } else {

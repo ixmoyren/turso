@@ -7,11 +7,11 @@ use super::locale::RegexLocale;
 use super::regc_cvec::Cvec;
 use super::regc_locale::cclass_column_index;
 use super::regc_nfa::findarc;
-use super::regcomp::{Vars, AHEAD, BEHIND, CANTMATCH, PLAIN};
+use super::regcomp::{AHEAD, BEHIND, CANTMATCH, PLAIN, Vars};
 use super::regguts::{
-    ArcId, Color, ColorDesc, ColorMap, ColorMapRange, NfaId, RegResult, StateId, COLMARK,
-    COLORLESS, FREECOL, HASCANTMATCH, MAX_COLOR, MAX_SIMPLE_CHR, NIL, NOSUB, NUM_CCLASSES, PSEUDO,
-    RAINBOW, WHITE,
+    ArcId, COLMARK, COLORLESS, Color, ColorDesc, ColorMap, ColorMapRange, FREECOL, HASCANTMATCH,
+    MAX_COLOR, MAX_SIMPLE_CHR, NIL, NOSUB, NUM_CCLASSES, NfaId, PSEUDO, RAINBOW, RegResult,
+    StateId, WHITE,
 };
 use super::{Chr, REG_ECOLORS};
 

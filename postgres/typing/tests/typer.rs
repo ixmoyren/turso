@@ -5,7 +5,7 @@ use turso_ast::{
     self as ast, DialectType, FunctionId, TableInternalId, TypeId, TypeMod, TypingContext,
 };
 use turso_pg_typing::resolve::ResolveError;
-use turso_pg_typing::{type_expr, Builtins, Error, Unsupported};
+use turso_pg_typing::{Builtins, Error, Unsupported, type_expr};
 
 const INT2: u32 = 21;
 const INT4: u32 = 23;

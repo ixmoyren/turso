@@ -6,12 +6,12 @@
 
 use crate::ast::{self, CreateTableBody, Privilege, QualifiedName, Stmt};
 use crate::dialect::{
-    call_builtin_scalar, format_table_sql, parse_table_sql_ast, reject_postgres_table_sql,
-    resolve_builtin_function, table_sql_for_replay, undefined_operator_message, CastContext,
-    CastDecision, CastSource, Catalog, ClauseKind, Dependent, Dialect, DialectChecks,
+    CastContext, CastDecision, CastSource, Catalog, ClauseKind, Dependent, Dialect, DialectChecks,
     DialectTyping, DropColumnInTableForeignKey, ExistsQuery, ForeignKeyColumnCountCheck,
     ForeignKeyOrder, FunctionChoice, OperandType, OperatorChoice, ResultAliases, ScalarFuncContext,
-    SqliteCatalog, TypeRef, Visibility,
+    SqliteCatalog, TypeRef, Visibility, call_builtin_scalar, format_table_sql, parse_table_sql_ast,
+    reject_postgres_table_sql, resolve_builtin_function, table_sql_for_replay,
+    undefined_operator_message,
 };
 use crate::function::ScalarFunc;
 use crate::namespace::NamespaceId;

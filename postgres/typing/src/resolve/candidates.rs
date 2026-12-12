@@ -1,7 +1,7 @@
 // Translated from PostgreSQL 18.6, src/backend/catalog/namespace.c. See licenses/postgres-license.md.
 
-use super::catalog::{Catalog, INVALID_OID, PG_CATALOG_NAMESPACE};
 use super::Reason;
+use super::catalog::{Catalog, INVALID_OID, PG_CATALOG_NAMESPACE};
 
 /// The name of the function of a call, and the namespaces that the name is
 /// looked up in, first to last: the namespace of the schema that the call names, or the

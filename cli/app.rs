@@ -1092,7 +1092,7 @@ impl Limbo {
             }
             Ok(None) => {}
 
-            &mut Err(ref err) => {
+            Err(err) => {
                 match err {
                     LimboError::Busy => {}
                     LimboError::Interrupt => {}
@@ -1579,7 +1579,7 @@ impl Limbo {
 
         let mut found = false;
         match self.conn.query(&sql) {
-            Ok(Some(ref mut rows)) => {
+            Ok(Some(mut rows)) => {
                 let res = rows.run_with_row_callback(|row| {
                     found |= self.print_schema_entry(db_display_name, row);
                     Ok(())
@@ -1611,7 +1611,7 @@ impl Limbo {
         );
 
         match self.conn.query(&sql) {
-            Ok(Some(ref mut rows)) => {
+            Ok(Some(mut rows)) => {
                 let res = rows.run_with_row_callback(|row| {
                     self.print_schema_entry(db_display_name, row);
                     Ok(())
@@ -1789,7 +1789,7 @@ impl Limbo {
         F: FnMut(&turso_core::Row) -> turso_core::Result<()>,
     {
         match self.conn.query(sql) {
-            Ok(Some(ref mut rows)) => {
+            Ok(Some(mut rows)) => {
                 let res = rows.run_with_row_callback(handler);
                 match res {
                     Ok(_) => {}
@@ -2174,22 +2174,16 @@ impl Limbo {
     }
 
     fn fetch_db_metadata(&mut self) -> anyhow::Result<DbMetadata> {
-        let page_size: i64 = match self.conn.query("PRAGMA page_size")? {
-            Some(mut rows) => {
-                fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_size")?
-            }
-            _ => {
-                anyhow::bail!("Failed to prepare PRAGMA page_size");
-            }
+        let page_size: i64 = if let Some(mut rows) = self.conn.query("PRAGMA page_size")? {
+            fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_size")?
+        } else {
+            anyhow::bail!("Failed to prepare PRAGMA page_size");
         };
 
-        let page_count: i64 = match self.conn.query("PRAGMA page_count")? {
-            Some(mut rows) => {
-                fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_count")?
-            }
-            _ => {
-                anyhow::bail!("Failed to prepare PRAGMA page_count");
-            }
+        let page_count: i64 = if let Some(mut rows) = self.conn.query("PRAGMA page_count")? {
+            fetch_single_i64(&mut rows).context("Failed to execute PRAGMA page_count")?
+        } else {
+            anyhow::bail!("Failed to prepare PRAGMA page_count");
         };
 
         let filename = PathBuf::from(self.opts.db_file.clone())

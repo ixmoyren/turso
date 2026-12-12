@@ -1,6 +1,6 @@
 use super::*;
 use crate::translate::main_loop::{
-    conditions::{place_terms, LoopConditionEmitter},
+    conditions::{LoopConditionEmitter, place_terms},
     hash::HashProbeSetupEmitter,
 };
 use crate::translate::{

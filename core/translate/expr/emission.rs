@@ -1,7 +1,7 @@
 use super::*;
 use crate::alloc::TursoIteratorExt;
 use crate::schema::BTreeCharacteristics;
-use crate::translate::plan::{result_column_name_from_subquery, NonFromClauseSubquery};
+use crate::translate::plan::{NonFromClauseSubquery, result_column_name_from_subquery};
 use crate::vdbe::builder::CursorType;
 use compact_str::CompactString;
 

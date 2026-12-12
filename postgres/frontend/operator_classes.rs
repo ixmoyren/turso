@@ -2,10 +2,10 @@
 //! columns of an index.
 
 use crate::resolve::{
-    get_element_type, is_preferred_type, type_category, CastMethod, Catalog, PgCatalog,
-    ANYARRAYOID, ANYENUMOID, INVALID_OID,
+    ANYARRAYOID, ANYENUMOID, CastMethod, Catalog, INVALID_OID, PgCatalog, get_element_type,
+    is_preferred_type, type_category,
 };
-use turso_pg_catalog::{PgOpclass, PG_OPCLASS};
+use turso_pg_catalog::{PG_OPCLASS, PgOpclass};
 use turso_pg_typing::Coercion;
 
 /// The default btree operator class of the type with the oid `ty`, or None

@@ -48,31 +48,31 @@ pub(super) mod test_values;
 use turso_core::{LimboError, Result, Value};
 use turso_pg_catalog::Oid;
 
-use crate::functions::arrayfuncs::{getarg_arraytype, ArrayElement, ArrayType};
+use crate::functions::arrayfuncs::{ArrayElement, ArrayType, getarg_arraytype};
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_PARAMETER_VALUE,
-    ERRCODE_NULL_VALUE_NOT_ALLOWED, ERRCODE_PROGRAM_LIMIT_EXCEEDED,
+    ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_NULL_VALUE_NOT_ALLOWED,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, Report, ereport,
 };
 use crate::functions::json::jsonapi::{
-    check_stack_depth, JsonLexContext, JsonSemAction, JsonTokenType,
+    JsonLexContext, JsonSemAction, JsonTokenType, check_stack_depth,
 };
 use crate::functions::json::{
-    check_key_and_value_arrays, check_pairs_array, composite_not_supported, escape_json_with_len,
-    extract_variadic_args, json_encode_date_time, VariadicArg,
+    VariadicArg, check_key_and_value_arrays, check_pairs_array, composite_not_supported,
+    escape_json_with_len, extract_variadic_args, json_encode_date_time,
 };
 use crate::functions::jsonfuncs::{
-    json_categorize_type, make_json_lex_context, pg_parse_json_or_ereport, JsonTypeCategory,
+    JsonTypeCategory, json_categorize_type, make_json_lex_context, pg_parse_json_or_ereport,
 };
 use crate::functions::numeric::numeric_in_internal;
 use crate::functions::pqformat::{pq_getmsgbyte, pq_getmsgtext};
 use crate::functions::varlena::enlarge_string_info;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 use jsonb_util::{
+    JENTRY_OFFLENMASK, JbvType, JsonbContainer, JsonbIteratorToken, JsonbParseState, JsonbValue,
     convert_open_array, convert_open_object, jsonb_iterator_init, jsonb_iterator_next, jsonb_str,
-    jsonb_value_to_jsonb, numeric_text, push_jsonb_value, with_numeric_datum, JbvType,
-    JsonbContainer, JsonbIteratorToken, JsonbParseState, JsonbValue, JENTRY_OFFLENMASK,
+    jsonb_value_to_jsonb, numeric_text, push_jsonb_value, with_numeric_datum,
 };
 
 pub(super) const PORTS: &[Port] = ports![
@@ -1294,8 +1294,8 @@ mod tests {
     use super::test_values::CASES;
     use super::*;
     use crate::functions::json::tests::{
-        aggregate, call_typed, error_typed, jsonb, num, t, BOOL, BPCHAR, BYTEA, CHAR, FLOAT4,
-        FLOAT8, INT2, INT4, INT8, JSON, JSONB, NAME, NUMERIC, OID, RECORD, TEXT, UNKNOWN, VARCHAR,
+        BOOL, BPCHAR, BYTEA, CHAR, FLOAT4, FLOAT8, INT2, INT4, INT8, JSON, JSONB, NAME, NUMERIC,
+        OID, RECORD, TEXT, UNKNOWN, VARCHAR, aggregate, call_typed, error_typed, jsonb, num, t,
     };
     use crate::functions::tests::{error_of, i, run};
 

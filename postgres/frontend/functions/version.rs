@@ -4,8 +4,8 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_FEATURE_NOT_SUPPORTED};
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::error::{ERRCODE_FEATURE_NOT_SUPPORTED, ereport};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![pgsql_version];
 
@@ -33,7 +33,7 @@ fn pgsql_version(call: &Call<'_>) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use crate::functions::call::{oid_function_call, Site};
+    use crate::functions::call::{Site, oid_function_call};
     use crate::functions::datum;
     use crate::functions::session::FixedSession;
     use crate::functions::tests::{error_of, row_of};

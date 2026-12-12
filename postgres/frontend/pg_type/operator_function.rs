@@ -124,7 +124,7 @@ pub(super) fn evaluate<T: Copy, R>(
                 None => {
                     return Err(LimboError::InternalError(format!(
                         "{name} got {value}, which is not {expected}"
-                    )))
+                    )));
                 }
             },
         }

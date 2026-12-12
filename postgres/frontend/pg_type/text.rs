@@ -1,9 +1,9 @@
 //! PostgreSQL's text.
 
-use super::{type_param, FormatName, RegisteredType};
+use super::{FormatName, RegisteredType, type_param};
+use turso_core::Value;
 use turso_core::ast;
 use turso_core::types::{Order, TextInput, Type};
-use turso_core::Value;
 
 /// Text of any length.
 #[derive(Debug, Clone, Copy)]

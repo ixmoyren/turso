@@ -28,12 +28,12 @@ use turso_pg_catalog::errcodes::{
     ERRCODE_READ_ONLY_SQL_TRANSACTION, ERRCODE_UNDEFINED_OBJECT,
 };
 
-use crate::catalog::{pg_role_by_name, PgRole, PG_DATABASE_OWNER_NAME};
+use crate::catalog::{PG_DATABASE_OWNER_NAME, PgRole, pg_role_by_name};
 use crate::catalog_writer::CatalogWriter;
 use crate::error::sqlstate_error;
 use crate::functions::role_name_in;
 use crate::roles::predefined::{gives_privileges, predefined_role_oid};
-use crate::roles::{schema_roles, stored_role_id, RoleCatalog};
+use crate::roles::{RoleCatalog, schema_roles, stored_role_id};
 use crate::schema_init::TableInit;
 use crate::schema_state::{change_schema_state, emit_catalog_apply};
 
@@ -56,8 +56,7 @@ const CREATE_AUTH_MEMBERS_TABLE_SQL: &str = "CREATE TABLE __turso_internal_auth_
 /// `pg_auth_members_role_member_index`. It keeps a membership unique in the stored table, whatever writes it: the
 /// in-memory catalog refuses a table with a duplicate, which would leave the
 /// database unable to open.
-const CREATE_AUTH_MEMBERS_ROLE_MEMBER_INDEX_SQL: &str =
-    "CREATE UNIQUE INDEX __turso_internal_auth_members_role_member \
+const CREATE_AUTH_MEMBERS_ROLE_MEMBER_INDEX_SQL: &str = "CREATE UNIQUE INDEX __turso_internal_auth_members_role_member \
      ON __turso_internal_auth_members (roleid, member, grantor)";
 
 /// The number of columns of [`AUTH_MEMBERS_TABLE_NAME`].
@@ -190,8 +189,15 @@ fn membership_from_row(row: &[Value]) -> turso_core::Result<Membership> {
         _ => None,
     };
     let membership = (|| {
-        let [Value::Numeric(Numeric::Integer(id)), role, member, grantor, admin_option, inherit_option, set_option] =
-            row
+        let [
+            Value::Numeric(Numeric::Integer(id)),
+            role,
+            member,
+            grantor,
+            admin_option,
+            inherit_option,
+            set_option,
+        ] = row
         else {
             return None;
         };
@@ -582,9 +588,11 @@ mod tests {
 
         let ids: Vec<_> = memberships.iter().map(|membership| membership.id).collect();
         assert_eq!(ids, vec![7]);
-        assert!(memberships
-            .get(RoleId::from_stored(4), RoleId::from_stored(3))
-            .is_some());
+        assert!(
+            memberships
+                .get(RoleId::from_stored(4), RoleId::from_stored(3))
+                .is_some()
+        );
     }
 
     /// Memberships of `(id, role, member, inherit_option)`.

@@ -16,7 +16,7 @@
 
 mod common;
 
-use common::{pick, pick_seed, Answer, Lcg, Postgres, Turso};
+use common::{Answer, Lcg, Postgres, Turso, pick, pick_seed};
 use std::collections::BTreeMap;
 use turso_pg_client::ConnParams;
 
@@ -153,28 +153,108 @@ const TEMPLATES: &[(&str, &str, bool)] = &[
         "ARRAY[({a})[1:1], {b}]",
         true,
     ),
-    ("array_agg of arrays", "(SELECT array_agg(x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q)", true),
-    ("array_agg of one array", "(SELECT array_agg(x) FROM (SELECT {a} AS x) q)", true),
-    ("array of a subquery of arrays", "ARRAY(SELECT {a} UNION ALL SELECT {b})", true),
-    ("array_to_string of a subquery of arrays", "array_to_string(ARRAY(SELECT {a}), ',')", false),
-    ("array_agg of unnest", "(SELECT array_agg(x) FROM unnest({a}) x)", true),
-    ("array of unnest", "ARRAY(SELECT x FROM unnest({a}) x)", true),
-    ("max of arrays", "(SELECT max(x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q)", true),
-    ("min of arrays", "(SELECT min(x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q)", true),
-    ("count distinct arrays", "(SELECT count(DISTINCT x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q)", false),
-    ("union of arrays", "(SELECT count(*) FROM (SELECT {a} UNION SELECT {b}) q)", false),
-    ("intersect of arrays", "(SELECT count(*) FROM (SELECT {a} INTERSECT SELECT {b}) q)", false),
-    ("except of arrays", "(SELECT count(*) FROM (SELECT {a} EXCEPT SELECT {b}) q)", false),
-    ("order by arrays", "(SELECT x FROM (SELECT {a} AS x UNION ALL SELECT {b}) q ORDER BY x LIMIT 1)", true),
-    ("order by arrays descending", "(SELECT x FROM (SELECT {a} AS x UNION ALL SELECT {b}) q ORDER BY x DESC LIMIT 1)", true),
-    ("group by arrays", "(SELECT count(*) FROM (SELECT x FROM (SELECT {a} AS x UNION ALL SELECT {b}) q GROUP BY x) g)", false),
-    ("first_value of arrays", "(SELECT first_value(x) OVER (ORDER BY x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q LIMIT 1)", true),
-    ("lag of arrays", "(SELECT lag(x) OVER (ORDER BY x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q ORDER BY x DESC LIMIT 1)", true),
-    ("join on arrays", "(SELECT count(*) FROM (SELECT {a} AS x) p JOIN (SELECT {b} AS y) r ON p.x = r.y)", false),
-    ("array in a common table expression", "(WITH c AS (SELECT {a} AS x) SELECT x FROM c)", true),
+    (
+        "array_agg of arrays",
+        "(SELECT array_agg(x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q)",
+        true,
+    ),
+    (
+        "array_agg of one array",
+        "(SELECT array_agg(x) FROM (SELECT {a} AS x) q)",
+        true,
+    ),
+    (
+        "array of a subquery of arrays",
+        "ARRAY(SELECT {a} UNION ALL SELECT {b})",
+        true,
+    ),
+    (
+        "array_to_string of a subquery of arrays",
+        "array_to_string(ARRAY(SELECT {a}), ',')",
+        false,
+    ),
+    (
+        "array_agg of unnest",
+        "(SELECT array_agg(x) FROM unnest({a}) x)",
+        true,
+    ),
+    (
+        "array of unnest",
+        "ARRAY(SELECT x FROM unnest({a}) x)",
+        true,
+    ),
+    (
+        "max of arrays",
+        "(SELECT max(x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q)",
+        true,
+    ),
+    (
+        "min of arrays",
+        "(SELECT min(x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q)",
+        true,
+    ),
+    (
+        "count distinct arrays",
+        "(SELECT count(DISTINCT x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q)",
+        false,
+    ),
+    (
+        "union of arrays",
+        "(SELECT count(*) FROM (SELECT {a} UNION SELECT {b}) q)",
+        false,
+    ),
+    (
+        "intersect of arrays",
+        "(SELECT count(*) FROM (SELECT {a} INTERSECT SELECT {b}) q)",
+        false,
+    ),
+    (
+        "except of arrays",
+        "(SELECT count(*) FROM (SELECT {a} EXCEPT SELECT {b}) q)",
+        false,
+    ),
+    (
+        "order by arrays",
+        "(SELECT x FROM (SELECT {a} AS x UNION ALL SELECT {b}) q ORDER BY x LIMIT 1)",
+        true,
+    ),
+    (
+        "order by arrays descending",
+        "(SELECT x FROM (SELECT {a} AS x UNION ALL SELECT {b}) q ORDER BY x DESC LIMIT 1)",
+        true,
+    ),
+    (
+        "group by arrays",
+        "(SELECT count(*) FROM (SELECT x FROM (SELECT {a} AS x UNION ALL SELECT {b}) q GROUP BY x) g)",
+        false,
+    ),
+    (
+        "first_value of arrays",
+        "(SELECT first_value(x) OVER (ORDER BY x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q LIMIT 1)",
+        true,
+    ),
+    (
+        "lag of arrays",
+        "(SELECT lag(x) OVER (ORDER BY x) FROM (SELECT {a} AS x UNION ALL SELECT {b}) q ORDER BY x DESC LIMIT 1)",
+        true,
+    ),
+    (
+        "join on arrays",
+        "(SELECT count(*) FROM (SELECT {a} AS x) p JOIN (SELECT {b} AS y) r ON p.x = r.y)",
+        false,
+    ),
+    (
+        "array in a common table expression",
+        "(WITH c AS (SELECT {a} AS x) SELECT x FROM c)",
+        true,
+    ),
     ("array in a list", "{a} IN ({a}, {b})", false),
     ("array not in a list", "{a} NOT IN ({b}, {b})", false),
-    ("array of a distinct subquery", "ARRAY(SELECT DISTINCT x FROM (SELECT {a} AS x UNION ALL SELECT {a}) q)", true),
+    (
+        "array of a distinct subquery",
+        "ARRAY(SELECT DISTINCT x FROM (SELECT {a} AS x UNION ALL SELECT {a}) q)",
+        true,
+    ),
     ("coalesce", "coalesce({a}, {b})", true),
     ("case", "CASE WHEN {a} IS NULL THEN {b} ELSE {a} END", true),
 ];

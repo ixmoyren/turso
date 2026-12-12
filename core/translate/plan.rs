@@ -5,25 +5,26 @@ use crate::namespace::NamespaceRef;
 use crate::schema::ident::{IdentRules, SqliteIdentRules};
 use crate::security::permission::{ColumnUse, RecordedPermissions};
 use crate::{
+    MAIN_DB_ID, Result, TEMP_DB_ID, VirtualTable,
     alloc::{self, TursoIteratorExt, TursoTryWithCapacityExt, TursoVecExt},
     function::{AccumulatorFunc, AggFunc},
     schema::{
         BTreeTable, ColDef, Column, FromClauseSubquery, Index, ParenthesizedJoinColumnVisibility,
-        PseudoCursorType, RecursiveCteInput, RenamedColumn, Table, ROWID_SENTINEL,
-        SCHEMA_TABLE_NAME_ALT, TEMP_SCHEMA_TABLE_NAME_ALT,
+        PseudoCursorType, ROWID_SENTINEL, RecursiveCteInput, RenamedColumn, SCHEMA_TABLE_NAME_ALT,
+        TEMP_SCHEMA_TABLE_NAME_ALT, Table,
     },
     translate::{
-        collate::{expr_text_collation, CollationSeq},
+        collate::{CollationSeq, expr_text_collation},
         emitter::{Resolver, UpdateRowSource},
         expr::{
-            comparison_of, expr_data_type, get_expr_affinity, lookup_unqualified_column,
-            Comparison, HashUse, StorageClassMask,
+            Comparison, HashUse, StorageClassMask, comparison_of, expr_data_type,
+            get_expr_affinity, lookup_unqualified_column,
         },
         expr_context::{ExprContext, TableMetadata},
         expression_index::{index_expression_position, schema_expr_is, single_table_column_usage},
         optimizer::{
-            constraints::{BinaryExprSide, SeekRangeConstraint},
             AvailableIndexes,
+            constraints::{BinaryExprSide, SeekRangeConstraint},
         },
         planner::determine_where_to_eval_term,
     },
@@ -31,12 +32,11 @@ use crate::{
     types::SeekOp,
     util::exprs_are_equivalent,
     vdbe::{
+        BranchOffset, CursorID,
         affinity::{self, Affinity},
         builder::{CursorKey, CursorType, ProgramBuilder, Subroutine},
         insn::{CmpInsFlags, HashDistinctData, Insn},
-        BranchOffset, CursorID,
     },
-    Result, VirtualTable, MAIN_DB_ID, TEMP_DB_ID,
 };
 use compact_str::CompactString;
 use rustc_hash::FxHashMap as HashMap;
@@ -46,7 +46,7 @@ use std::{cmp::Ordering, marker::PhantomData, sync::Arc};
 use crate::ast::TableInternalId;
 
 use super::emitter::OperationMode;
-use super::expr::expr_type::{query_column_type, type_ordering, ExprType};
+use super::expr::expr_type::{ExprType, query_column_type, type_ordering};
 use super::expr::{skip_parens_and_collate, unwrap_parens};
 
 /// Infer the affinity of a subquery result column from its expression.
@@ -5302,8 +5302,8 @@ mod tests {
 
     use super::*;
     use rand_chacha::{
-        rand_core::{Rng, SeedableRng},
         ChaCha8Rng,
+        rand_core::{Rng, SeedableRng},
     };
 
     type TestResult = std::result::Result<(), alloc::TryReserveError>;

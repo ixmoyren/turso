@@ -604,7 +604,7 @@ mod tests {
         add_use_in(&mut facts, "tested by b", "b", true, true);
         add_item(&mut facts, "field", "a::m", Vis::Public, 5);
         add_use_in(&mut facts, "field", "a", false, false);
-        // For example a function with `#[no_mangle]`.
+        // For example a function with `#[unsafe(no_mangle)]`.
         add_item(&mut facts, "exported", "a::m", Vis::Public, 6);
         facts.items.get_mut("exported").unwrap().always_used = true;
         add_item(&mut facts, "pattern", "a::m", Vis::Public, 7);

@@ -4,12 +4,12 @@ use turso_core::{Result, Value};
 
 use super::arith::{timestamp_pl_interval_internal, timestamptz_pl_interval_internal};
 use super::compare::{interval_sign, timestamp_cmp_internal};
-use super::{get_interval, lookup_timezone, Interval};
+use super::{Interval, get_interval, lookup_timezone};
+use crate::functions::Rows;
 use crate::functions::call::Call;
 use crate::functions::datetime::session_timezone;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_INVALID_PARAMETER_VALUE};
-use crate::functions::Rows;
+use crate::functions::error::{ERRCODE_INVALID_PARAMETER_VALUE, ereport};
 
 /// `generate_series_timestamp`: the timestamps from `start` to `finish`,
 /// each one a `step` after the one before.

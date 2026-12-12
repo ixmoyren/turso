@@ -5,13 +5,13 @@
 //! comparison itself.
 
 use super::{as_binary_components, comparison_affinity, get_expr_affinity, truth_test_rhs};
+use crate::Result;
 use crate::ast;
-use crate::translate::collate::{comparison_collation, in_list_collation, CollationSeq};
+use crate::translate::collate::{CollationSeq, comparison_collation, in_list_collation};
 use crate::translate::expr_context::{ExprContext, ExprProperties};
 use crate::translate::optimizer::constraints::{BinaryExprSide, ConstraintOperator};
 use crate::translate::plan::is_non_null_literal;
 use crate::vdbe::affinity::Affinity;
-use crate::Result;
 
 /// A term that compares two values, or a value with each value of a list.
 #[derive(Clone, Copy)]
@@ -273,8 +273,8 @@ fn decide_once(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::translate::plan::TableReferences;
     use crate::translate::Resolver;
+    use crate::translate::plan::TableReferences;
 
     fn number(text: &str) -> Box<ast::Expr> {
         Box::new(ast::Expr::Literal(ast::Literal::Numeric(text.into())))

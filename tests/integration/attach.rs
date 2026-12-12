@@ -1081,7 +1081,7 @@ fn test_savepoint_loads_evicted_attached_header_before_mirroring() {
 #[test]
 fn test_attach_same_alias_while_first_attach_waits_for_io() -> anyhow::Result<()> {
     use crate::queued_io::QueuedIo;
-    use turso_core::{OpenOptions, PlatformIO, StepResult, IO};
+    use turso_core::{IO, OpenOptions, PlatformIO, StepResult};
 
     let dir = TempDir::new()?;
     let mut paths = Vec::new();

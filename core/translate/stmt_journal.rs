@@ -29,7 +29,7 @@ use crate::ast::{ResolveType, TriggerEvent};
 use crate::namespace::NamespaceRef;
 use crate::translate::emitter::Resolver;
 use crate::translate::plan::{ColumnMask, DeletePlan, DmlSafetyReason, UpdatePlan};
-use crate::translate::trigger_exec::{has_triggers_including_temp, UpdatedColumns};
+use crate::translate::trigger_exec::{UpdatedColumns, has_triggers_including_temp};
 use crate::vdbe::builder::ProgramBuilder;
 use crate::{Connection, Result, sync::Arc};
 

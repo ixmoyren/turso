@@ -252,7 +252,9 @@ fn run(label: &str, ddl: &str, cases: impl Iterator<Item = impl AsRef<str>>) -> 
         }
     }
     assert!(count > 0);
-    println!("summary {label} catalog={catalog} mode={mode:?} cases={count} matched={matched} rejected={rejected} unsupported={unsupported} mismatched={mismatched} failed={failed}");
+    println!(
+        "summary {label} catalog={catalog} mode={mode:?} cases={count} matched={matched} rejected={rejected} unsupported={unsupported} mismatched={mismatched} failed={failed}"
+    );
     assert_eq!(failed, 0, "{label}");
     unsupported
 }

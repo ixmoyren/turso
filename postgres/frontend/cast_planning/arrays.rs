@@ -1,16 +1,17 @@
 //! Casts that have an array on either side.
 
 use super::{
-    cannot_cast, cast_rule, check_enum_cast, coerce_to_modifier, conversion_call_by_name,
-    default_type_mismatch, modifier_typmod, needs_conversion, type_in_message, CastRule, NamePlace,
+    CastRule, NamePlace, cannot_cast, cast_rule, check_enum_cast, coerce_to_modifier,
+    conversion_call_by_name, default_type_mismatch, modifier_typmod, needs_conversion,
+    type_in_message,
 };
-use crate::casts::{convert, resolve, CastType, Resolution};
+use crate::casts::{CastType, Resolution, convert, resolve};
 use crate::error::not_supported;
 use crate::pg_type::type_input;
 use std::sync::Arc;
 use turso_core::ast;
 use turso_core::dialect::{CastContext, CastDecision, CastSource, TypeIdentity, TypeRef};
-use turso_core::{read_text_array_of_texts, ArrayValue, Connection, LimboError, Result, Value};
+use turso_core::{ArrayValue, Connection, LimboError, Result, Value, read_text_array_of_texts};
 use turso_pg_catalog::errcodes::ERRCODE_DATATYPE_MISMATCH;
 
 /// The decision about a cast with an array on either side, or None when the
@@ -315,7 +316,7 @@ pub(crate) fn convert_array(
         _ => {
             return Err(LimboError::InternalError(
                 "pg_cast was given a value that is not an array".to_string(),
-            ))
+            ));
         }
     };
     convert_level(connection, array, from_text, source, target, modifier)

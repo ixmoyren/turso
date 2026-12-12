@@ -23,11 +23,11 @@ use turso_pg_catalog::Oid;
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{Report, ERRCODE_NAME_TOO_LONG};
+use crate::functions::error::{ERRCODE_NAME_TOO_LONG, Report};
 use crate::functions::pg_locale::C_COLLATION_OID;
 use crate::functions::pqformat::pq_getmsgtext;
-use crate::functions::varlena::{pg_mbcliplen, varstr_cmp, varstr_eq, NAMEDATALEN};
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::varlena::{NAMEDATALEN, pg_mbcliplen, varstr_cmp, varstr_eq};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     namein,

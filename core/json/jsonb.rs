@@ -259,8 +259,8 @@ fn first_marked_byte_neon<const QUOTE_AND_BACKSLASH: bool, const BOUNDED: bool>(
     quote: u8,
 ) -> usize {
     use std::arch::aarch64::{
-        vandq_u8, vceqq_u8, vdupq_n_u8, vgetq_lane_u64, vld1q_u8, vorrq_u8, vpaddlq_u16,
-        vpaddlq_u32, vpaddlq_u8, vst1q_u8,
+        vandq_u8, vceqq_u8, vdupq_n_u8, vgetq_lane_u64, vld1q_u8, vorrq_u8, vpaddlq_u8,
+        vpaddlq_u16, vpaddlq_u32, vst1q_u8,
     };
     let mut offset = 0;
     // SAFETY: NEON is part of the AArch64 baseline, so the intrinsics are

@@ -4,8 +4,9 @@
 
 use crate::ast::{self, Grantee, Privilege, RoleSpec};
 use crate::{
+    Connection, LimboError, MAIN_DB_ID, Result, Value,
     namespace::{NamespaceId, NamespaceRef},
-    schema::{load::LoadStep, BTreeTable, Index, Schema, UniqueSet},
+    schema::{BTreeTable, Index, Schema, UniqueSet, load::LoadStep},
     translate::{
         emitter::Resolver,
         schema::{
@@ -19,7 +20,6 @@ use crate::{
         builder::ProgramBuilder,
         insn::{Insn, TypeText},
     },
-    Connection, LimboError, Result, Value, MAIN_DB_ID,
 };
 use std::{cell::Cell, sync::Arc};
 
@@ -738,11 +738,7 @@ impl AccessStatement<'_> {
 }
 
 fn grant_or_revoke(revoke: bool) -> &'static str {
-    if revoke {
-        "REVOKE"
-    } else {
-        "GRANT"
-    }
+    if revoke { "REVOKE" } else { "GRANT" }
 }
 
 /// A relation of the main database.

@@ -6,15 +6,15 @@ use crate::session::{current_schema, current_schemas};
 use crate::type_catalog;
 use std::sync::Arc;
 use turso_core::namespace::has_mangled_prefix;
-use turso_core::schema::type_key::TypeKey;
 use turso_core::schema::RelationKind;
+use turso_core::schema::type_key::TypeKey;
 use turso_core::{Connection, MAIN_DB_ID};
 use turso_pg_catalog::errcodes::{
     ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INSUFFICIENT_PRIVILEGE, ERRCODE_INVALID_SCHEMA_NAME,
     ERRCODE_UNDEFINED_OBJECT,
 };
-use turso_pg_parser::translator::{ResolvedTypeName, TypeResolution};
 use turso_pg_parser::ParseError;
+use turso_pg_parser::translator::{ResolvedTypeName, TypeResolution};
 
 /// What a name means.
 pub(crate) enum ResolvedType {
@@ -120,7 +120,7 @@ pub(crate) fn resolve_user_type(
         TypeResolution::Existing => Ok(match resolve_type(conn, schema, name) {
             Some(ResolvedType::User(type_def)) => Some(type_def.to_string()),
             Some(ResolvedType::UserArray(element)) => {
-                return Ok(Some(ResolvedTypeName::Array(element.to_string())))
+                return Ok(Some(ResolvedTypeName::Array(element.to_string())));
             }
             _ => None,
         }),

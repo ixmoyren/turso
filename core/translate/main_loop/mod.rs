@@ -11,7 +11,7 @@ use super::{
         expr_references_subquery_id, translate_condition_expr, translate_expr,
         translate_expr_no_constant_opt, walk_expr, walk_expr_mut,
     },
-    group_by::{group_by_agg_phase, GroupByMetadata, GroupByRowSource},
+    group_by::{GroupByMetadata, GroupByRowSource, group_by_agg_phase},
     optimizer::Optimizable,
     order_by::sorter_insert,
     plan::{
@@ -27,8 +27,8 @@ use crate::{
     schema::{Index, IndexColumn, Table},
     translate::{
         collate::CollationSeq,
-        emitter::{prepare_cdc_if_necessary, HashCtx},
-        planner::{expr_reads_an_outer_query, table_mask_from_expr, TableMask},
+        emitter::{HashCtx, prepare_cdc_if_necessary},
+        planner::{TableMask, expr_reads_an_outer_query, table_mask_from_expr},
         result_row::emit_select_result,
     },
     turso_assert, turso_assert_eq,
@@ -56,15 +56,15 @@ mod seek;
 pub(crate) use body::LoopBodyEmitter;
 use body::emit_unmatched_row_conditions_and_loop;
 pub(crate) use close::CloseLoop;
-use close::{emit_autoindex, AutoIndexResult};
+use close::{AutoIndexResult, emit_autoindex};
 use in_seek::{
     emit_in_seek_end, emit_in_seek_key, emit_in_seek_start, emit_in_values_loop_start,
     open_in_seek_source_cursor,
 };
-pub(crate) use init::{init_distinct, InitLoop};
+pub(crate) use init::{InitLoop, init_distinct};
 use multi_index::emit_multi_index_scan_loop;
 pub(crate) use open::OpenLoop;
-use seek::{encode_seek_keys_for_custom_types, InValuesSkip, SeekEmitter};
+use seek::{InValuesSkip, SeekEmitter, encode_seek_keys_for_custom_types};
 
 #[derive(Debug)]
 pub(super) struct LeftJoinMetadata {

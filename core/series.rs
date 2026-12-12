@@ -14,7 +14,7 @@ pub(crate) fn register_extension(ext_api: &mut ExtensionApi) {
 }
 
 macro_rules! extract_arg_integer {
-    ($args:expr_2021, $idx:expr_2021) => {
+    ($args:expr, $idx:expr) => {
         $args.get($idx).and_then(|v| v.to_integer())
     };
 }

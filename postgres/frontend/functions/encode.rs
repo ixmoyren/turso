@@ -8,10 +8,10 @@ use turso_core::{LimboError, Result, Value};
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_INVALID_TEXT_REPRESENTATION,
-    ERRCODE_PROGRAM_LIMIT_EXCEEDED,
+    ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_INVALID_TEXT_REPRESENTATION,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, Report, ereport,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![binary_encode, binary_decode];
 
@@ -127,7 +127,7 @@ fn get_hex(src: &str, at: usize) -> Result<u8> {
             return Err(ereport(
                 ERRCODE_INVALID_PARAMETER_VALUE,
                 format!("invalid hexadecimal digit: \"{}\"", char_at(src, at)),
-            ))
+            ));
         }
     };
     Ok(value)
@@ -198,7 +198,7 @@ fn pg_base64_decode(src: &str) -> Result<Vec<u8>> {
                         return Err(ereport(
                             ERRCODE_INVALID_PARAMETER_VALUE,
                             "unexpected \"=\" while decoding base64 sequence",
-                        ))
+                        ));
                     }
                 };
             }

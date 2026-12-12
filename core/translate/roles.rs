@@ -17,7 +17,7 @@ use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::sync::Arc;
 
 use crate::schema::type_key::TypeKey;
-use crate::schema::{Column, Schema, ROWID_SENTINEL};
+use crate::schema::{Column, ROWID_SENTINEL, Schema};
 use crate::security::permission::{
     Action, ColumnSet, ColumnUse, Object, PermissionDenied, RecordedPermissions,
     RelationPermissions,
@@ -25,13 +25,13 @@ use crate::security::permission::{
 use crate::security::roles::RoleId;
 use crate::translate::catalog::CatalogContext;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{walk_expr, WalkControl};
+use crate::translate::expr::{WalkControl, walk_expr};
 use crate::translate::plan::{ColumnUsedMask, NonFromClauseSubquery, SubqueryState};
 use crate::translate::row_security::translate_access_statement;
 use crate::vdbe::builder::ProgramBuilder;
 use crate::{
-    bail_parse_error, AccessStatement, GrantedPrivilege, LimboError, RelationName, Result,
-    MAIN_DB_ID,
+    AccessStatement, GrantedPrivilege, LimboError, MAIN_DB_ID, RelationName, Result,
+    bail_parse_error,
 };
 
 const MAIN_SCHEMA_NAME: &str = "main";
@@ -73,17 +73,17 @@ pub(super) fn check_statement_privileges(
             Object::Database(MAIN_SCHEMA_NAME.to_string()),
         ),
         ast::Stmt::CreateTable { tbl_name, .. } => {
-            return check_create_in_schema(resolver, tbl_name)
+            return check_create_in_schema(resolver, tbl_name);
         }
         ast::Stmt::CreateView { view_name, .. }
         | ast::Stmt::CreateMaterializedView { view_name, .. } => {
-            return check_create_in_schema(resolver, view_name)
+            return check_create_in_schema(resolver, view_name);
         }
         ast::Stmt::CreateVirtualTable(create) => {
-            return check_create_in_schema(resolver, &create.tbl_name)
+            return check_create_in_schema(resolver, &create.tbl_name);
         }
         ast::Stmt::CreateSequence { seq_name, .. } => {
-            return check_create_in_schema(resolver, seq_name)
+            return check_create_in_schema(resolver, seq_name);
         }
         ast::Stmt::CreateFunction { name, .. } => return check_create_in_schema(resolver, name),
         // Only the owner may drop a function. The dialect, which keeps the
@@ -102,10 +102,10 @@ pub(super) fn check_statement_privileges(
             )
         }
         ast::Stmt::CreateType { type_name, .. } => {
-            return check_create_type_in_schema(resolver, type_name)
+            return check_create_type_in_schema(resolver, type_name);
         }
         ast::Stmt::CreateDomain { domain_name, .. } => {
-            return check_create_type_in_schema(resolver, domain_name)
+            return check_create_type_in_schema(resolver, domain_name);
         }
         // The dialect decides who may grant or revoke on each relation, from
         // the privileges it stores, and who may grant or revoke role
@@ -158,7 +158,7 @@ pub(super) fn check_statement_privileges(
                                 resolver,
                                 new_owner,
                                 &alter.name,
-                            )
+                            );
                         }
                         None => PermissionDenied::privilege(
                             Action::SetRole,
@@ -170,7 +170,7 @@ pub(super) fn check_statement_privileges(
                 // Renaming also needs CREATE on the schema, as in
                 // PostgreSQL.
                 ast::AlterTableBody::RenameTo(_) if owner => {
-                    return check_create_in_schema(resolver, &alter.name)
+                    return check_create_in_schema(resolver, &alter.name);
                 }
                 // The owner may run every other ALTER on its relation.
                 _ if owner => return Ok(()),

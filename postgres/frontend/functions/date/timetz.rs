@@ -9,16 +9,16 @@ use super::time::{
     time_field, time_out_of_range, wrap_to_day,
 };
 use super::{
-    adjust_time_for_typmod, anytime_typmodin, anytime_typmodout, date_not_finite, decode_field,
-    get_timetz, overlaps, time2tm, timetz_datum, unit_not_recognized, unit_not_supported,
-    TimeTzADT, DATEVAL_NOBEGIN, TIMETZ_NAME,
+    DATEVAL_NOBEGIN, TIMETZ_NAME, TimeTzADT, adjust_time_for_typmod, anytime_typmodin,
+    anytime_typmodout, date_not_finite, decode_field, get_timetz, overlaps, time2tm, timetz_datum,
+    unit_not_recognized, unit_not_supported,
 };
 use crate::functions::call::Call;
 use crate::functions::datetime::*;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE, ERRCODE_INVALID_PARAMETER_VALUE,
-    ERRCODE_INVALID_TIME_ZONE_DISPLACEMENT_VALUE,
+    ERRCODE_DATETIME_VALUE_OUT_OF_RANGE, ERRCODE_INVALID_PARAMETER_VALUE,
+    ERRCODE_INVALID_TIME_ZONE_DISPLACEMENT_VALUE, ereport,
 };
 use crate::functions::hashfn::{
     hash_bytes_uint32, hash_bytes_uint32_extended, hash_datum, hash_extended_datum,
@@ -26,9 +26,9 @@ use crate::functions::hashfn::{
 use crate::functions::numeric::int64_div_fast_to_numeric;
 use crate::functions::session::Session;
 use crate::functions::timestamp::{
-    downcase_truncate_identifier, fold_int8, get_interval, interval_text, is_valid_timestamp,
-    pq_getmsgint32, pq_getmsgint64, text_to_cstring_buffer, timestamp2tm_zone,
-    timestamp_not_finite, DT_NOBEGIN, DT_NOEND, TZ_STRLEN_MAX,
+    DT_NOBEGIN, DT_NOEND, TZ_STRLEN_MAX, downcase_truncate_identifier, fold_int8, get_interval,
+    interval_text, is_valid_timestamp, pq_getmsgint32, pq_getmsgint64, text_to_cstring_buffer,
+    timestamp_not_finite, timestamp2tm_zone,
 };
 
 /// `tm2timetz`: the `timetz` of the hour, the minute, the second, the
@@ -355,7 +355,7 @@ fn timetz_part_common(call: &Call<'_>, retnumeric: bool) -> Result<Value> {
                 return match time_field(&tm, fsec, val, retnumeric) {
                     Some(result) => result,
                     None => Err(unit_not_supported(&lowunits, TIMETZ_NAME)),
-                }
+                };
             }
         };
         Ok(int_field(i64::from(intresult), retnumeric))

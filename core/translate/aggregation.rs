@@ -1,9 +1,10 @@
 use crate::alloc::TursoVecExt;
 use crate::ast;
-use crate::translate::expr::expr_type::{type_of, TypeEnv};
+use crate::translate::expr::expr_type::{TypeEnv, type_of};
 use crate::translate::expr_context::ExprContext;
 
 use crate::{
+    LimboError, Result,
     function::{AccumulatorFunc, AggFunc},
     schema::Table,
     sync::Arc,
@@ -13,14 +14,13 @@ use crate::{
         builder::ProgramBuilder,
         insn::{AggStepData, Insn},
     },
-    LimboError, Result,
 };
 
 use super::{
     emitter::{OperationMode, Resolver, TranslateCtx},
     expr::{
-        resolve_expr, translate_condition_expr, translate_expr, translate_expr_no_constant_opt,
-        walk_expr, ConditionMetadata, NoConstantOptReason, WalkControl,
+        ConditionMetadata, NoConstantOptReason, WalkControl, resolve_expr,
+        translate_condition_expr, translate_expr, translate_expr_no_constant_opt, walk_expr,
     },
     expression_index::selected_expression_index,
     plan::{

@@ -12,7 +12,6 @@
 
 #[cfg(not(feature = "codspeed"))]
 use criterion::{BatchSize, BenchmarkId, Criterion, criterion_group, criterion_main};
-use turso_core::NamespaceId;
 use turso_sqlite::SqliteDialect;
 
 #[cfg(feature = "codspeed")]

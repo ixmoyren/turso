@@ -70,7 +70,7 @@ pub(crate) struct Item {
     /// True if a build without `cfg(test)` compiles the item.
     pub(crate) in_normal_build: bool,
     /// True if `rustc` counts the item as used even if no code uses it: for
-    /// example with `allow(dead_code)` or `#[no_mangle]`.
+    /// example with `allow(dead_code)` or `#[unsafe(no_mangle)]`.
     pub(crate) always_used: bool,
     /// True for a variant, a field of a variant, and a method of a trait. Such
     /// an item has the visibility of its container, so the tool does not

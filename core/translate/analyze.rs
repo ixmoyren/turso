@@ -5,22 +5,21 @@ use crate::translate::emitter::emit_jump_if_other_spelling;
 
 use crate::ast;
 use crate::{
-    bail_parse_error,
+    Result, bail_parse_error,
     function::{Func, FuncCtx, ScalarFunc},
     schema::{BTreeTable, Index, RESERVED_TABLE_PREFIXES},
     storage::pager::CreateBTreeFlags,
     translate::{
         catalog::CatalogContext,
         emitter::Resolver,
-        schema::{emit_schema_entry, open_sqlite_schema_for_write, SchemaEntryType},
+        schema::{SchemaEntryType, emit_schema_entry, open_sqlite_schema_for_write},
     },
     util::normalize_ident,
     vdbe::{
         affinity::Affinity,
         builder::{CursorType, ProgramBuilder},
-        insn::{to_u32, CmpInsFlags, Cookie, Insn, RegisterOrLiteral},
+        insn::{CmpInsFlags, Cookie, Insn, RegisterOrLiteral, to_u32},
     },
-    Result,
 };
 
 /// A table paired with an optional specific index to analyze.

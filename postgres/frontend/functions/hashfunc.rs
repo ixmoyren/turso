@@ -21,13 +21,13 @@ use turso_pg_catalog::{Oid, PgCollation};
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION, Report, ereport,
 };
 use crate::functions::hashfn::{
     hash_bytes, hash_bytes_extended, hash_bytes_uint32, hash_bytes_uint32_extended, hash_datum,
     hash_extended_datum,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     hashchar,
@@ -299,7 +299,7 @@ fn check_deterministic_collation(collid: Oid) -> Result<()> {
 mod tests {
     use crate::functions::datum;
     use crate::functions::tests::{error_of, i, int32, row_of, run};
-    use crate::functions::{oid_function_call, FixedSession, Site};
+    use crate::functions::{FixedSession, Site, oid_function_call};
     use turso_core::{LimboError, Value};
 
     fn text(value: &str) -> Value {

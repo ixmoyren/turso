@@ -1,10 +1,10 @@
 //! The time zone that a function takes as an argument, as `AT TIME ZONE` does: `DecodeTimezoneName` and `timestamp_zone` of PostgreSQL.
 
-use super::arithmetic::{is_infinite_timestamp, truncate_fields, OffsetAfterTruncation};
+use super::arithmetic::{OffsetAfterTruncation, is_infinite_timestamp, truncate_fields};
 use super::calendar::{
-    is_valid_timestamp, local_to_tm, tm_to_local, UNIX_TO_POSTGRES_SECONDS, USECS_PER_SEC,
+    UNIX_TO_POSTGRES_SECONDS, USECS_PER_SEC, is_valid_timestamp, local_to_tm, tm_to_local,
 };
-use super::zones::{abbreviation, Abbreviation, AbbreviationZone};
+use super::zones::{Abbreviation, AbbreviationZone, abbreviation};
 use crate::error::sqlstate_error;
 use turso_core::Result;
 use turso_pg_catalog::errcodes::ERRCODE_INVALID_PARAMETER_VALUE;
@@ -27,7 +27,7 @@ fn zone_argument(name: &str) -> Result<ZoneArgument> {
         Some(Abbreviation::Zone(zone_name)) => {
             return Ok(ZoneArgument::Abbreviation(AbbreviationZone::new(
                 zone_name, name,
-            )))
+            )));
         }
         None => {}
     }

@@ -1,4 +1,4 @@
-use crate::{vector::vector_types::Vector, LimboError, Result};
+use crate::{LimboError, Result, vector::vector_types::Vector};
 
 pub mod concat;
 pub(super) mod convert;

@@ -43,24 +43,24 @@ pub use bpchar::BpChar;
 pub(crate) use byte_char::{char_from_int4, char_input, char_text, char_to_int4};
 pub(crate) use bytea_functions::{bytea_to_int, int_to_bytea, register_bytea_functions};
 pub(crate) use datetime::interval::{
-    interval_text, interval_to_time, register_interval_aggregates,
-    register_interval_operator_functions, time_to_interval, timestamp_age, Interval,
-    IntervalOperator, StoredInterval, INTERVAL_AVG, INTERVAL_SUM,
+    INTERVAL_AVG, INTERVAL_SUM, Interval, IntervalOperator, StoredInterval, interval_text,
+    interval_to_time, register_interval_aggregates, register_interval_operator_functions,
+    time_to_interval, timestamp_age,
 };
 pub(crate) use datetime::{
-    date_finite, date_out_of_range, date_text, date_to_timestamp, foreign_key_conversion,
-    interval_finite, register_date_operator_functions, register_datetime_functions,
-    time_out_of_range, time_text, timestamp_at_zone, timestamp_finite, timestamp_from_unix,
-    timestamp_json_text, timestamp_out_of_range, timestamp_text, timestamp_to_date,
-    timestamp_to_time, timestamptz_at_zone, timestamptz_json_text, timestamptz_text,
-    truncate_timestamp, DateOperator,
+    DateOperator, date_finite, date_out_of_range, date_text, date_to_timestamp,
+    foreign_key_conversion, interval_finite, register_date_operator_functions,
+    register_datetime_functions, time_out_of_range, time_text, timestamp_at_zone, timestamp_finite,
+    timestamp_from_unix, timestamp_json_text, timestamp_out_of_range, timestamp_text,
+    timestamp_to_date, timestamp_to_time, timestamptz_at_zone, timestamptz_json_text,
+    timestamptz_text, truncate_timestamp,
 };
 pub(crate) use float::convert_float;
-pub(crate) use float_operators::{register_float_operator_functions, FloatOperator, FloatType};
+pub(crate) use float_operators::{FloatOperator, FloatType, register_float_operator_functions};
 pub use integer::IntegerType;
 pub(crate) use integer_casts::register_integer_cast_functions;
 pub(crate) use integer_comparisons::register_integer_comparison_functions;
-pub(crate) use integer_operators::{register_integer_operator_functions, IntegerOperator};
+pub(crate) use integer_operators::{IntegerOperator, register_integer_operator_functions};
 pub(crate) use json::json_array_length;
 pub(crate) use length::{
     bpchar_length_coercion, length_coercion_function, varchar_length_coercion,
@@ -70,18 +70,18 @@ pub(crate) use name::name_input;
 pub(crate) use network::{inet_to_cidr, network_text};
 pub(crate) use network_functions::register_network_functions;
 pub(crate) use number_format::register_number_format_functions;
-pub(crate) use numeric::numeric_modifier_coercion;
 pub use numeric::NumericType;
+pub(crate) use numeric::numeric_modifier_coercion;
 pub(crate) use numeric_operators::{
-    numeric_function_name, numeric_function_takes, register_numeric_operator_functions,
-    NUMERIC_AVG, NUMERIC_SUM,
+    NUMERIC_AVG, NUMERIC_SUM, numeric_function_name, numeric_function_takes,
+    register_numeric_operator_functions,
 };
 pub(crate) use oid::{check_oid_range, oid_input};
-pub(crate) use regclass::{parse_regclass, RegClassInput};
+pub(crate) use regclass::{RegClassInput, parse_regclass};
 pub(crate) use regtype::{regtype_oid_of_text, regtype_text};
 pub(crate) use resolve::{
-    is_array_of_array, missing_type, resolve_type, resolve_user_type, type_exists, type_has_array,
-    ResolvedType,
+    ResolvedType, is_array_of_array, missing_type, resolve_type, resolve_user_type, type_exists,
+    type_has_array,
 };
 pub use text::Text;
 pub(crate) use uuid::{random_uuid, uuid_output};
@@ -357,7 +357,7 @@ pub(crate) fn type_format_name(
     oid: i64,
     typmod: Option<i64>,
 ) -> Option<String> {
-    use turso_pg_catalog::{PgNamespace, PgType, PG_CATALOG_NAMESPACE};
+    use turso_pg_catalog::{PG_CATALOG_NAMESPACE, PgNamespace, PgType};
     use turso_pg_parser::quote_identifier;
 
     let schema = conn.map(Connection::current_schema);

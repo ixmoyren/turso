@@ -6,12 +6,12 @@ use crate::dialect::{
     RewrittenTrigger, RewrittenView, TempTriggerOfRenamedTable,
 };
 use crate::namespace::{NamespaceId, NamespaceRef};
-use crate::schema::ident::IdentRules;
 use crate::schema::RelationKind;
+use crate::schema::ident::IdentRules;
 use crate::sync::Arc;
 use crate::translate::row_security;
 use crate::types::StrictType;
-use crate::{turso_assert, turso_assert_eq, turso_assert_ne, SymbolTable};
+use crate::{SymbolTable, turso_assert, turso_assert_eq, turso_assert_ne};
 use compact_str::CompactString;
 
 use super::{
@@ -20,23 +20,24 @@ use super::{
     schema::{self, check_column_type, validate_default_expr},
 };
 use crate::{
+    LimboError, Numeric, Result, Value, ValueRef,
     schema::alter_table::{
         rename_identifiers, rewrite_check_expr_table_refs, rewrite_trigger_cmd_table_refs,
         rewrite_view_sql_for_column_rename,
     },
     schema::{
-        collect_column_dependencies_of_expr, BTreeTable, CheckConstraint, Column, ColumnLayout,
-        ConstraintPlacement, ForeignKey, FromDefinitionFlags, Index, Schema, Table, UniqueSet,
-        EXPR_INDEX_SENTINEL,
+        BTreeTable, CheckConstraint, Column, ColumnLayout, ConstraintPlacement,
+        EXPR_INDEX_SENTINEL, ForeignKey, FromDefinitionFlags, Index, Schema, Table, UniqueSet,
+        collect_column_dependencies_of_expr,
     },
     storage::pager::CreateBTreeFlags,
     translate::{
         collate::key_collation,
-        emitter::{emit_check_constraints, gencol::compute_virtual_columns, Resolver},
+        emitter::{Resolver, emit_check_constraints, gencol::compute_virtual_columns},
         expr::{
-            bind_self_reference, emit_stored_column, expr_type::column_type,
-            translate_expr_no_constant_opt, walk_expr, walk_expr_mut, NoConstantOptReason,
-            SelfReference, WalkControl,
+            NoConstantOptReason, SelfReference, WalkControl, bind_self_reference,
+            emit_stored_column, expr_type::column_type, translate_expr_no_constant_opt, walk_expr,
+            walk_expr_mut,
         },
         expression_index::single_table_column_usage,
         fkeys::{emit_fk_restrict_halt, fk_constraint_info},
@@ -46,16 +47,15 @@ use crate::{
         trigger::create_trigger_to_sql,
     },
     util::{
-        normalize_ident, parse_negated_numeric_literal, parse_numeric_literal,
-        PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX,
+        PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, normalize_ident, parse_negated_numeric_literal,
+        parse_numeric_literal,
     },
     vdbe::{
         affinity::Affinity,
         builder::{CursorType, DmlColumnContext, DmlRowForm, ProgramBuilder},
-        insn::{to_u32, AddColumnData, AddConstraintData, Cookie, Insn, RegisterOrLiteral},
+        insn::{AddColumnData, AddConstraintData, Cookie, Insn, RegisterOrLiteral, to_u32},
     },
     vtab::VirtualTable,
-    LimboError, Numeric, Result, Value, ValueRef,
 };
 use either::Either;
 use rustc_hash::FxHashSet as HashSet;
@@ -714,7 +714,8 @@ pub(super) fn translate_alter_table(
                 if let Some((pos_in_index, indexed_col)) = maybe_indexed_col {
                     return Err(LimboError::ParseError(format!(
                         "cannot drop column \"{column_name}\": it is referenced in the index {}; position in index is {pos_in_index}, position in table is {}",
-                        index.name.as_str(), indexed_col.pos_in_table
+                        index.name.as_str(),
+                        indexed_col.pos_in_table
                     )));
                 }
                 // Referenced in expression index
@@ -3403,7 +3404,7 @@ fn rewrite_trigger_sql_for_column_rename(
         let _ = walk_expr_mut(
             &mut when_expr.clone(),
             &mut |ex: &mut ast::Expr| -> Result<WalkControl> {
-                if let ast::Expr::Id(ref name) | ast::Expr::Name(ref name) = ex {
+                if let &mut ast::Expr::Id(ref name) | &mut ast::Expr::Name(ref name) = ex {
                     if crate::schema::ident::same(
                         resolver.schema().ident_rules(),
                         name.as_str(),
@@ -4036,11 +4037,11 @@ impl TriggerColumnRename<'_> {
                     }
                 }
 
-                if let Some(ref mut from_clause) = from {
+                if let Some(from_clause) = from {
                     self.joined_tables(from_clause, outer_target_qualifiers)?;
                 }
 
-                if let Some(ref mut where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     self.expr(
                         where_expr,
                         ColumnRenameExprTraversal::Normal,
@@ -4061,7 +4062,7 @@ impl TriggerColumnRename<'_> {
                     )?;
                 }
 
-                if let Some(ref mut group_by) = group_by {
+                if let Some(group_by) = group_by {
                     for expr in &mut group_by.exprs {
                         self.expr(
                             expr,
@@ -4517,7 +4518,7 @@ fn validate_trigger_columns_after_drop(
                         return Ok(Some(bad));
                     }
                 }
-                if let Some(ref where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     if let Some(bad) = check.expr(where_expr, &visible_columns)? {
                         return Ok(Some(bad));
                     }
@@ -4537,7 +4538,7 @@ fn validate_trigger_columns_after_drop(
                 ..
             } => {
                 let cmd_table_cols = check.table_columns(tbl_name.as_str(), None);
-                if let Some(ref where_expr) = where_clause {
+                if let Some(where_expr) = where_clause {
                     if let Some(bad) =
                         check.expr(where_expr, cmd_table_cols.as_deref().unwrap_or(&[]))?
                     {
@@ -5023,7 +5024,7 @@ impl DropColumnCheck<'_> {
                     )
                 {
                     // NEW.col / OLD.col — validate against owning table columns
-                    if let Some(ref cols) = owning_table_columns {
+                    if let Some(cols) = owning_table_columns {
                         if !cols.contains(&col_norm) {
                             return Some(format!("{ns}.{col}"));
                         }

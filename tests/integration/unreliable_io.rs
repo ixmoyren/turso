@@ -36,9 +36,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use turso_core::{
-    io::FileSyncType, Buffer, Clock, Completion, CompletionError, ConnectOpts, Connection,
-    Database, DatabaseOpts, EncryptionKey, EncryptionOpts, File, LimboError, OpenFlags,
-    OpenOptions, PlatformIO, SessionRole, IO,
+    Buffer, Clock, Completion, CompletionError, ConnectOpts, Connection, Database, DatabaseOpts,
+    EncryptionKey, EncryptionOpts, File, IO, LimboError, OpenFlags, OpenOptions, PlatformIO,
+    SessionRole, io::FileSyncType,
 };
 use turso_sqlite::SqliteDialect;
 

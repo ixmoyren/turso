@@ -5,16 +5,16 @@
 
 use super::arithmetic::{date_to_timestamp, iso_week, iso_year, weekday};
 use super::calendar::{
-    date2j, days_to_tm, timestamp_to_tm, POSTGRES_EPOCH_JDATE, UNIX_EPOCH_JDATE, USECS_PER_DAY,
-    USECS_PER_SEC,
+    POSTGRES_EPOCH_JDATE, UNIX_EPOCH_JDATE, USECS_PER_DAY, USECS_PER_SEC, date2j, days_to_tm,
+    timestamp_to_tm,
 };
 use super::interval::{Fields, Interval};
 use super::stored_integer;
 use super::unit::{lower_identifier, not_recognized, not_supported};
 use crate::error::sqlstate_error;
 use turso_core::{
-    fit_stored_numeric, numeric_arithmetic, stored_numeric_from_text, NumericOperator, Result,
-    Value,
+    NumericOperator, Result, Value, fit_stored_numeric, numeric_arithmetic,
+    stored_numeric_from_text,
 };
 use turso_pg_catalog::errcodes::ERRCODE_DATETIME_FIELD_OVERFLOW;
 use turso_pg_parser::datetime_unit::DatetimeUnit;
@@ -450,11 +450,7 @@ impl Context<'_> {
 }
 
 fn year_ad_bc(year: i32) -> i32 {
-    if year > 0 {
-        year
-    } else {
-        year - 1
-    }
+    if year > 0 { year } else { year - 1 }
 }
 
 fn decade(year: i32) -> i32 {
@@ -483,11 +479,7 @@ fn millennium(year: i32) -> i32 {
 
 fn iso_year_ad_bc(year: i32, mon: i32, mday: i32) -> i32 {
     let result = iso_year(year, mon, mday);
-    if result <= 0 {
-        result - 1
-    } else {
-        result
-    }
+    if result <= 0 { result - 1 } else { result }
 }
 
 fn iso_weekday(julian: i32) -> i32 {

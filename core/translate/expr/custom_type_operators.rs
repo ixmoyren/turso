@@ -11,11 +11,11 @@ use crate::dialect::{
     ChosenOperator, Dialect, EngineType, FunctionChoice, OperandType, OperatorChoice,
 };
 use crate::function::Deterministic;
-use crate::schema::{OperatorArg, OperatorSignature, BINARY_OPERATORS, PREFIX_OPERATORS};
+use crate::schema::{BINARY_OPERATORS, OperatorArg, OperatorSignature, PREFIX_OPERATORS};
 use crate::translate::expr::binding::is_window_function_call;
 use crate::translate::expr::expr_type::{
-    dialect_operand_type, same_type_def, sqlite_operand_type, type_of, without_wrappers,
-    BuiltinType, ColumnCustomType, ExprType, TypeEnv,
+    BuiltinType, ColumnCustomType, ExprType, TypeEnv, dialect_operand_type, same_type_def,
+    sqlite_operand_type, type_of, without_wrappers,
 };
 use crate::translate::select::aggregate_call_name;
 

@@ -7,13 +7,13 @@ use turso_pg_catalog::Oid;
 
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INTERNAL_ERROR};
+use crate::functions::error::{ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INTERNAL_ERROR, ereport};
 use crate::functions::lsyscache::{
-    existing_type_row, format_type_be, get_type_io_param, BOOLOID, INT4OID, INT8OID, NUMERICOID,
+    BOOLOID, INT4OID, INT8OID, NUMERICOID, existing_type_row, format_type_be, get_type_io_param,
 };
 use crate::functions::quote::{quote_all_identifiers, quote_identifier};
 use crate::functions::session::ProcDescription;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     pg_get_function_arguments,
@@ -139,7 +139,7 @@ fn print_function_arguments(
                 return Err(ereport(
                     ERRCODE_INTERNAL_ERROR,
                     format!("invalid parameter mode '{argmode}'"),
-                ))
+                ));
             }
         };
         if isinput {

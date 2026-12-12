@@ -9,9 +9,9 @@ use turso_core::{Result, Value};
 
 use super::trunc::{date2isoweek, date2isoyear};
 use super::{
-    downcase_truncate_identifier, get_interval, interval2itm, set_epoch_timestamp, timestamp2tm,
-    timestamp2tm_zone, timestamp_not_finite, unit_not_recognized, unit_not_supported, DT_NOBEGIN,
-    INTERVAL_NAME, TIMESTAMPTZ_NAME, TIMESTAMP_NAME,
+    DT_NOBEGIN, INTERVAL_NAME, TIMESTAMP_NAME, TIMESTAMPTZ_NAME, downcase_truncate_identifier,
+    get_interval, interval2itm, set_epoch_timestamp, timestamp_not_finite, timestamp2tm,
+    timestamp2tm_zone, unit_not_recognized, unit_not_supported,
 };
 use crate::functions::call::Call;
 use crate::functions::datetime::*;
@@ -435,11 +435,7 @@ fn tm_part(val: i32, tm: &PgTm, fsec: Fsec, tz: Option<i32>, retnumeric: bool) -
         DTK_ISOYEAR => {
             let isoyear = date2isoyear(year, tm.tm_mon, tm.tm_mday);
             // A year BC, as for `DTK_YEAR`.
-            if isoyear <= 0 {
-                isoyear - 1
-            } else {
-                isoyear
-            }
+            if isoyear <= 0 { isoyear - 1 } else { isoyear }
         }
         DTK_DOW => j2day(julian()),
         DTK_ISODOW => match j2day(julian()) {

@@ -3,11 +3,11 @@
 //! the same name in src/backend/utils/adt/network.c of PostgreSQL 18.
 
 use super::network::{
-    bitncmp, cidr_set_masklen_internal, network_out, pg_inet_cidr_ntop, pg_inet_net_ntop,
-    InetStruct, PGSQL_AF_INET, PGSQL_AF_INET6,
+    InetStruct, PGSQL_AF_INET, PGSQL_AF_INET6, bitncmp, cidr_set_masklen_internal, network_out,
+    pg_inet_cidr_ntop, pg_inet_net_ntop,
 };
 use crate::error::sqlstate_error;
-use crate::functions::{pg_stored_value_function, Boolean};
+use crate::functions::{Boolean, pg_stored_value_function};
 use std::cmp::Ordering;
 use turso_core::alloc::TursoTryWithCapacityExt;
 use turso_core::native_ext::{FunctionArity, ReturnType, ScalarReturn};

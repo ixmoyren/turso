@@ -1878,9 +1878,10 @@ pub fn turso_assert_sometimes_less_than_or_equal(input: TokenStream) -> TokenStr
 
 fn get_caller_file(input: &TokenStream) -> String {
     let mut iter = input.clone().into_iter();
-    match iter.next() {
-        Some(first_token) => first_token.span().start().file(),
-        _ => "unknown".to_string(),
+    if let Some(first_token) = iter.next() {
+        first_token.span().start().file()
+    } else {
+        "unknown".to_string()
     }
 }
 

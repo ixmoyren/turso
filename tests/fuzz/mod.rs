@@ -20,8 +20,8 @@ mod test_join_optimizer;
 
 #[cfg(test)]
 mod fuzz_tests {
+    use rand::RngExt;
     use rand::seq::{IndexedRandom, IteratorRandom, SliceRandom};
-    use rand::{Rng, RngExt};
     use rand_chacha::ChaCha8Rng;
     use rusqlite::{params, types::Value};
     use std::{collections::HashSet, io::Write};
@@ -5903,7 +5903,7 @@ mod fuzz_tests {
     const COLLATIONS: [&str; 3] = ["BINARY", "NOCASE", "RTRIM"];
     const TYPES: [&str; 5] = ["INT", "TEXT", "REAL", "BLOB", "NUMERIC"];
 
-    fn random_on_conflict_clause<R: Rng>(rng: &mut R) -> &'static str {
+    fn random_on_conflict_clause<R: RngExt>(rng: &mut R) -> &'static str {
         if rng.random_bool(0.4) {
             match rng.random_range(0..5) {
                 0 => " ON CONFLICT ROLLBACK",
@@ -5918,7 +5918,7 @@ mod fuzz_tests {
         }
     }
 
-    fn random_collation<R: Rng>(rng: &mut R) -> Option<&'static str> {
+    fn random_collation<R: RngExt>(rng: &mut R) -> Option<&'static str> {
         if rng.random_bool(0.65) {
             Some(COLLATIONS[rng.random_range(0..COLLATIONS.len())])
         } else {
@@ -5926,7 +5926,7 @@ mod fuzz_tests {
         }
     }
 
-    fn random_type<R: Rng>(rng: &mut R) -> &'static str {
+    fn random_type<R: RngExt>(rng: &mut R) -> &'static str {
         TYPES[rng.random_range(0..TYPES.len())]
     }
 
@@ -5935,7 +5935,7 @@ mod fuzz_tests {
         format!("\"{}\"", s.replace('"', "\"\""))
     }
 
-    fn sql_value_string<R: Rng>(rng: &mut R) -> String {
+    fn sql_value_string<R: RngExt>(rng: &mut R) -> String {
         match rng.random_range(0..9) {
             0 => "NULL".to_string(),
             1 => rng.random_range(-1000..=1000).to_string(),
@@ -5966,7 +5966,7 @@ mod fuzz_tests {
         }
     }
 
-    fn build_create_table_sql<R: Rng>(rng: &mut R, tname: &str) -> FuzzTestTable {
+    fn build_create_table_sql<R: RngExt>(rng: &mut R, tname: &str) -> FuzzTestTable {
         // number of columns
         let mut num_cols = rng.random_range(1..=6);
         let mut columns = Vec::<FuzzTestColumn>::new();
@@ -6079,7 +6079,7 @@ mod fuzz_tests {
         )
     }
 
-    fn random_index_for_table<R: Rng>(
+    fn random_index_for_table<R: RngExt>(
         rng: &mut R,
         state: &mut FuzzTestDbState,
         tbl: &FuzzTestTable,
@@ -6143,7 +6143,7 @@ mod fuzz_tests {
         .replace("  ", " ")
     }
 
-    fn insert_random_rows_stmt<R: Rng>(
+    fn insert_random_rows_stmt<R: RngExt>(
         rng: &mut R,
         tbl: &FuzzTestTable,
         rows: usize,
@@ -6170,7 +6170,7 @@ mod fuzz_tests {
         stmts
     }
 
-    fn random_select_stmt<R: Rng>(rng: &mut R, tbl: &FuzzTestTable) -> String {
+    fn random_select_stmt<R: RngExt>(rng: &mut R, tbl: &FuzzTestTable) -> String {
         // select random subset of columns
         let mut col_indices: Vec<usize> = (0..tbl.columns.len()).collect();
         let select_count = rng.random_range(1..=tbl.columns.len());
@@ -6256,7 +6256,7 @@ mod fuzz_tests {
         Select,
     }
 
-    fn pick_action<R: Rng>(rng: &mut R, db_state: &FuzzTestDbState) -> Action {
+    fn pick_action<R: RngExt>(rng: &mut R, db_state: &FuzzTestDbState) -> Action {
         if db_state.tables.is_empty() {
             return Action::CreateTable;
         }

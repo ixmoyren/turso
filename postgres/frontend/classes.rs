@@ -28,7 +28,7 @@ use std::sync::Arc;
 use turso_core::alloc::TryClone;
 use turso_core::ast;
 use turso_core::namespace::NamespaceId;
-use turso_core::schema::{is_user_relation_name, BTreeTable, RelationKind, Schema, UniqueSet};
+use turso_core::schema::{BTreeTable, RelationKind, Schema, UniqueSet, is_user_relation_name};
 use turso_core::security::permission::{Action, Object, PermissionDenied};
 use turso_core::security::roles::RoleId;
 use turso_core::{
@@ -49,14 +49,14 @@ use turso_pg_catalog::{CatalogTable, PgRewrite};
 
 use turso_pg_parser::translator::PG_CLASS_OID;
 
-use crate::acl::{Acl, ColumnAcls, Privileges, PUBLIC_OID};
+use crate::acl::{Acl, ColumnAcls, PUBLIC_OID, Privileges};
 use crate::auth_members::role_does_not_exist;
 use crate::catalog::{engine_role_by_name, role_oid, role_oid_by_name};
 use crate::catalog_writer::{CatalogWriter, Duplicates, RowRegs};
 use crate::depends::{
-    self, column_dependencies, Dependency, DependencyKind, ObjectAddress, Oid, SequenceOwner,
+    self, Dependency, DependencyKind, ObjectAddress, Oid, SequenceOwner, column_dependencies,
 };
-use crate::descriptions::{emit_delete_comments, Dropped};
+use crate::descriptions::{Dropped, emit_delete_comments};
 use crate::error::{not_supported, sqlstate_error, sqlstate_error_with_hint};
 use crate::function_catalog;
 use crate::indexes::{NewIndex, NewIndexColumn};
@@ -65,7 +65,7 @@ pub(crate) use crate::oids::FIRST_NORMAL_OBJECT_ID;
 use crate::policies::{self, PolicyDetails, TablePolicies};
 use crate::roles::predefined::privileges_on_all_relations;
 use crate::roles::{schema_roles, stored_role_id};
-use crate::schema_init::{is_stored_catalog_table, TableInit};
+use crate::schema_init::{TableInit, is_stored_catalog_table};
 use crate::schema_state::{change_schema_state, emit_catalog_apply, schema_state};
 use turso_core::security::policy::RowPolicy;
 
@@ -595,11 +595,12 @@ impl ClassCatalog {
             );
         }
         if class.relkind == RelationKind::Index {
-            assert!(self
-                .index_oids_by_table
-                .entry(class.relindrelid)
-                .or_default()
-                .insert(class.oid));
+            assert!(
+                self.index_oids_by_table
+                    .entry(class.relindrelid)
+                    .or_default()
+                    .insert(class.oid)
+            );
         }
         self.by_oid.insert(class.oid, class);
     }
@@ -842,7 +843,9 @@ pub(crate) fn schema_state_query(schema: &Schema) -> turso_core::Result<Option<S
             .zip(CLASS_COLUMNS)
             .any(|(column, name)| column.name != name)
     {
-        return Err(not_supported("the database has a relation catalog from an earlier version of tursopg; this version does not open it"));
+        return Err(not_supported(
+            "the database has a relation catalog from an earlier version of tursopg; this version does not open it",
+        ));
     }
     Ok(Some(format!(
         "SELECT {} FROM {CLASSES_TABLE_NAME}",
@@ -1029,7 +1032,7 @@ impl Catalog for PostgresCatalog {
         // part in it would replace this early return.
         match cmd {
             CatalogCmd::CreateSchema(schema) => {
-                return crate::namespace::emit_create_schema(program, ctx, schema)
+                return crate::namespace::emit_create_schema(program, ctx, schema);
             }
             CatalogCmd::DropSchema(schema) => {
                 // The frontend dropped the schema's other objects with
@@ -1038,10 +1041,10 @@ impl Catalog for PostgresCatalog {
                 return crate::namespace::emit_drop_schema(program, ctx, schema);
             }
             CatalogCmd::CreateFunction(create) => {
-                return function_catalog::emit_create_function(program, ctx, create)
+                return function_catalog::emit_create_function(program, ctx, create);
             }
             CatalogCmd::DropFunction(drop) => {
-                return function_catalog::emit_drop_function(program, ctx, drop)
+                return function_catalog::emit_drop_function(program, ctx, drop);
             }
             _ => {}
         }

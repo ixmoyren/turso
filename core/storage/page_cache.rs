@@ -1,5 +1,5 @@
 use crate::sync::Arc;
-use intrusive_collections::{intrusive_adapter, LinkedList, LinkedListLink};
+use intrusive_collections::{LinkedList, LinkedListLink, intrusive_adapter};
 use roaring::RoaringBitmap;
 use rustc_hash::FxHashMap as HashMap;
 use tracing::trace;
@@ -1299,8 +1299,8 @@ mod tests {
     use crate::storage::pager::{Page, PageRef};
     use crate::sync::Arc;
     use rand_chacha::{
-        rand_core::{Rng, SeedableRng},
         ChaCha8Rng,
+        rand_core::{Rng, SeedableRng},
     };
 
     fn create_key(id: usize) -> PageCacheKey {

@@ -1,5 +1,5 @@
 use std::{fs, path::PathBuf, process::Command};
-use turso_pg_dump_fuzzer::runner::{psql_command, TursopgServer};
+use turso_pg_dump_fuzzer::runner::{TursopgServer, psql_command};
 
 struct Server {
     server: TursopgServer,

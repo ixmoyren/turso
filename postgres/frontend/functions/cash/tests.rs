@@ -5,7 +5,7 @@
 //! a `money` where the SQL statement had the `money` of that integer.
 
 use super::*;
-use crate::functions::call::{oid_function_call, Site};
+use crate::functions::call::{Site, oid_function_call};
 use crate::functions::session::FixedSession;
 use crate::functions::tests::{error_of, i, int32, run};
 use turso_pg_catalog::PgProc;
@@ -414,20 +414,47 @@ const CASH_WORDS: &[(i64, &str)] = &[
     (12000, "One hundred twenty dollars and zero cents"),
     (12100, "One hundred twenty one dollars and zero cents"),
     (12300, "One hundred twenty three dollars and zero cents"),
-    (12423, "One hundred twenty four dollars and twenty three cents"),
+    (
+        12423,
+        "One hundred twenty four dollars and twenty three cents",
+    ),
     (100000, "One thousand  dollars and zero cents"),
     (100001, "One thousand  dollars and one cent"),
     (101000, "One thousand ten dollars and zero cents"),
-    (123456, "One thousand two hundred thirty four dollars and fifty six cents"),
-    (1234567, "Twelve thousand three hundred forty five dollars and sixty seven cents"),
-    (99999999, "Nine hundred ninety nine thousand nine hundred ninety nine dollars and ninety nine cents"),
+    (
+        123456,
+        "One thousand two hundred thirty four dollars and fifty six cents",
+    ),
+    (
+        1234567,
+        "Twelve thousand three hundred forty five dollars and sixty seven cents",
+    ),
+    (
+        99999999,
+        "Nine hundred ninety nine thousand nine hundred ninety nine dollars and ninety nine cents",
+    ),
     (100000000, "One million  dollars and zero cents"),
     (100000100, "One million one dollars and zero cents"),
-    (123456789012, "One billion two hundred thirty four million five hundred sixty seven thousand eight hundred ninety dollars and twelve cents"),
-    (12345678901234567, "One hundred twenty three trillion four hundred fifty six billion seven hundred eighty nine million twelve thousand three hundred forty five dollars and sixty seven cents"),
-    (100000000000000000, "One quadrillion  dollars and zero cents"),
-    (9223372036854775807, "Ninety two quadrillion two hundred thirty three trillion seven hundred twenty billion three hundred sixty eight million five hundred forty seven thousand seven hundred fifty eight dollars and seven cents"),
-    (-9223372036854775807, "Minus ninety two quadrillion two hundred thirty three trillion seven hundred twenty billion three hundred sixty eight million five hundred forty seven thousand seven hundred fifty eight dollars and seven cents"),
+    (
+        123456789012,
+        "One billion two hundred thirty four million five hundred sixty seven thousand eight hundred ninety dollars and twelve cents",
+    ),
+    (
+        12345678901234567,
+        "One hundred twenty three trillion four hundred fifty six billion seven hundred eighty nine million twelve thousand three hundred forty five dollars and sixty seven cents",
+    ),
+    (
+        100000000000000000,
+        "One quadrillion  dollars and zero cents",
+    ),
+    (
+        9223372036854775807,
+        "Ninety two quadrillion two hundred thirty three trillion seven hundred twenty billion three hundred sixty eight million five hundred forty seven thousand seven hundred fifty eight dollars and seven cents",
+    ),
+    (
+        -9223372036854775807,
+        "Minus ninety two quadrillion two hundred thirty three trillion seven hundred twenty billion three hundred sixty eight million five hundred forty seven thousand seven hundred fifty eight dollars and seven cents",
+    ),
     (30000, "Three hundred dollars and zero cents"),
     (31500, "Three hundred and fifteen dollars and zero cents"),
     (40000, "Four hundred dollars and zero cents"),
@@ -439,7 +466,10 @@ const CASH_WORDS: &[(i64, &str)] = &[
     (91100, "Nine hundred and eleven dollars and zero cents"),
     (20000, "Two hundred dollars and zero cents"),
     (21200, "Two hundred and twelve dollars and zero cents"),
-    (MIN, "Minus ninety two quadrillion two hundred thirty three trillion seven hundred twenty billion three hundred sixty eight million five hundred forty seven thousand seven hundred fifty eight dollars and eight cents"),
+    (
+        MIN,
+        "Minus ninety two quadrillion two hundred thirty three trillion seven hundred twenty billion three hundred sixty eight million five hundred forty seven thousand seven hundred fifty eight dollars and eight cents",
+    ),
 ];
 
 #[test]

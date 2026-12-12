@@ -18,8 +18,8 @@
 //! as it would any other writer.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -27,7 +27,7 @@ use turso_core::{Connection, LimboError, Value};
 use turso_sync_engine::Result;
 
 use crate::harness::{
-    database_opts, is_busy, retry_on_busy, step_error, InProcessServer, Remote, Replica,
+    InProcessServer, Remote, Replica, database_opts, is_busy, retry_on_busy, step_error,
 };
 
 const ROUNDS: usize = 50;

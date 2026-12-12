@@ -30,29 +30,29 @@ use turso_core::{LimboError, Result, Value};
 use turso_pg_catalog::Oid;
 
 use crate::functions::arrayfuncs::{
-    accum_array_result, construct_empty_array, getarg_arraytype, make_array_result,
-    scanner_isspace, ArrayBuildState, ArrayElement, ArrayType,
+    ArrayBuildState, ArrayElement, ArrayType, accum_array_result, construct_empty_array,
+    getarg_arraytype, make_array_result, scanner_isspace,
 };
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_CHARACTER_NOT_IN_REPERTOIRE, ERRCODE_FEATURE_NOT_SUPPORTED,
+    ERRCODE_CHARACTER_NOT_IN_REPERTOIRE, ERRCODE_FEATURE_NOT_SUPPORTED,
     ERRCODE_INDETERMINATE_COLLATION, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_PARAMETER_VALUE,
     ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ERRCODE_PROGRAM_LIMIT_EXCEEDED, ERRCODE_SUBSTRING_ERROR,
-    ERRCODE_SYNTAX_ERROR,
+    ERRCODE_SYNTAX_ERROR, Report, ereport,
 };
-use crate::functions::lsyscache::{get_type_io_data, FmgrInfo, IOFuncSelector, TEXTOID};
-use crate::functions::pg_locale::unicode_category::{unicode_category, PG_U_UNASSIGNED};
+use crate::functions::lsyscache::{FmgrInfo, IOFuncSelector, TEXTOID, get_type_io_data};
+use crate::functions::pg_locale::unicode_category::{PG_U_UNASSIGNED, unicode_category};
 use crate::functions::pg_locale::unicode_norm::{
-    unicode_is_normalized_quickcheck, unicode_normalize, UnicodeNormalizationForm,
-    UnicodeNormalizationQC,
+    UnicodeNormalizationForm, UnicodeNormalizationQC, unicode_is_normalized_quickcheck,
+    unicode_normalize,
 };
 use crate::functions::pg_locale::{
-    pg_newlocale_from_collation, pg_strncoll, PgLocale, PG_UNICODE_VERSION,
+    PG_UNICODE_VERSION, PgLocale, pg_newlocale_from_collation, pg_strncoll,
 };
 use crate::functions::pqformat::pq_getmsgtext;
 use crate::functions::timestamp::downcase_truncate_identifier;
-use crate::functions::{ports, set_ports, Port, Rows, SetPort};
+use crate::functions::{Port, Rows, SetPort, ports, set_ports};
 
 use bytea::*;
 use format::*;
@@ -1469,9 +1469,9 @@ pub(super) fn split_identifier_string(rawstring: &str, separator: u8) -> Option<
 #[cfg(test)]
 pub(super) mod testing {
     use turso_core::{LimboError, Result, Value};
-    use turso_pg_catalog::{Oid, PgProc, PG_PROC};
+    use turso_pg_catalog::{Oid, PG_PROC, PgProc};
 
-    use crate::functions::{oid_function_call, FixedSession, Site};
+    use crate::functions::{FixedSession, Site, oid_function_call};
 
     pub(crate) use crate::functions::pg_locale::tests::{
         EN_US, PG_C_UTF8, PG_UNICODE_FAST, POSIX, UCS_BASIC, UND_X_ICU,

@@ -12,7 +12,7 @@ use crate::catalog::{pg_type_category, pg_type_oid};
 use crate::error::{sqlstate_error, sqlstate_error_with_hint};
 use crate::functions::undefined_function;
 use crate::operators::operand_type_name;
-use crate::pg_type::{numeric_function_name, INTERVAL_AVG, INTERVAL_SUM, NUMERIC_AVG, NUMERIC_SUM};
+use crate::pg_type::{INTERVAL_AVG, INTERVAL_SUM, NUMERIC_AVG, NUMERIC_SUM, numeric_function_name};
 use crate::procs::procs_named;
 use turso_core::ast;
 use turso_core::dialect::{ChosenFunction, EngineType, FunctionChoice, OperandType};
@@ -270,7 +270,11 @@ pub(crate) fn choose_function(
 /// literal is the array of the type of the value, as PostgreSQL reads an
 /// operand of unknown type next to the element type of an `ANY`.
 fn untyped_array_of_the_value(name: &str, args: &[OperandType]) -> Option<FunctionChoice> {
-    let [OperandType::StringLiteral(_), OperandType::Registered(element)] = args else {
+    let [
+        OperandType::StringLiteral(_),
+        OperandType::Registered(element),
+    ] = args
+    else {
         return None;
     };
     if name != "array_contains"
@@ -583,10 +587,12 @@ fn choose_age(args: &[OperandType]) -> Result<FunctionChoice> {
         && args
             .iter()
             .any(|arg| registered_time_type(arg) == Some("timestamp"));
-    if let [OperandType::StringLiteral(_)
-    | OperandType::Untyped
-    | OperandType::Unnamed
-    | OperandType::Null] = args
+    if let [
+        OperandType::StringLiteral(_)
+        | OperandType::Untyped
+        | OperandType::Unnamed
+        | OperandType::Null,
+    ] = args
     {
         return Err(sqlstate_error_with_hint(
             ERRCODE_AMBIGUOUS_FUNCTION,

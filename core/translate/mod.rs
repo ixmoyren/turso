@@ -65,10 +65,10 @@ use crate::schema::Schema;
 use crate::security::permission::{Action, Object, PermissionDenied};
 use crate::storage::pager::Pager;
 use crate::sync::Arc;
-use crate::translate::emitter::emit_program;
 use crate::translate::emitter::Resolver;
+use crate::translate::emitter::emit_program;
 use crate::translate::expr::{BindScope, WalkControl};
-use crate::translate::stored_names::{bind_names_in_stored_expressions, StoredNames};
+use crate::translate::stored_names::{StoredNames, bind_names_in_stored_expressions};
 use crate::util::walk_stmt_expressions;
 use crate::vdbe::Program;
 use crate::vdbe::builder::{ProgramBuilder, ProgramBuilderOpts, QueryMode};
@@ -78,7 +78,7 @@ use analyze::translate_analyze;
 use index::{translate_create_index, translate_drop_index, translate_optimize, translate_reindex};
 use rollback::{translate_release, translate_rollback, translate_savepoint};
 use schema::{translate_create_table, translate_create_virtual_table, translate_drop_table};
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 use transaction::{translate_tx_begin, translate_tx_commit};
 
 #[instrument(skip_all, level = Level::DEBUG)]
@@ -833,7 +833,9 @@ fn bind_statement(
         )?)),
         ast::Stmt::Update(update) => {
             if update.where_clause.is_none() && connection.get_dml_require_where() {
-                bail_parse_error!("UPDATE without a WHERE clause is not allowed when require_where (or i_am_a_dummy) is enabled");
+                bail_parse_error!(
+                    "UPDATE without a WHERE clause is not allowed when require_where (or i_am_a_dummy) is enabled"
+                );
             }
             BoundStatement::Update(Box::new(update::bind_update(
                 binder, resolver, update, connection, false, root,
@@ -848,7 +850,9 @@ fn bind_statement(
             truncate,
         } => {
             if where_clause.is_none() && connection.get_dml_require_where() {
-                bail_parse_error!("DELETE without a WHERE clause is not allowed when require_where (or i_am_a_dummy) is enabled");
+                bail_parse_error!(
+                    "DELETE without a WHERE clause is not allowed when require_where (or i_am_a_dummy) is enabled"
+                );
             }
             BoundStatement::Delete(Box::new(delete::bind_delete(
                 &tbl_name,
@@ -1412,11 +1416,13 @@ mod tests {
             unreachable!()
         };
         columns[0] = name("missing");
-        assert!(bind(insert)
-            .err()
-            .unwrap()
-            .to_string()
-            .contains("no column named missing"));
+        assert!(
+            bind(insert)
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("no column named missing")
+        );
         let update = |target| {
             ast::Stmt::Update(ast::Update {
                 with: None,

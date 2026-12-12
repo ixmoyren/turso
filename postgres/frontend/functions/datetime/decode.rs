@@ -8,13 +8,13 @@ use super::cstring::{
 };
 use super::tokens::{decode_special, decode_timezone_abbrev, is_date_keyword};
 use super::zone::{
-    determine_time_zone_abbrev_offset, determine_time_zone_offset, pg_get_timezone_offset,
-    pg_tzset, PgTz,
+    PgTz, determine_time_zone_abbrev_offset, determine_time_zone_offset, pg_get_timezone_offset,
+    pg_tzset,
 };
 use super::*;
 use crate::functions::date::time_overflows;
 use crate::functions::session::Session;
-use crate::functions::timestamp::{dt2time, interval_mask, timestamp2tm_zone, INTERVAL_FULL_RANGE};
+use crate::functions::timestamp::{INTERVAL_FULL_RANGE, dt2time, interval_mask, timestamp2tm_zone};
 
 /// The size of the work buffer of [ParsedDateTime]. No caller of
 /// PostgreSQL gives `ParseDateTime` a larger one.

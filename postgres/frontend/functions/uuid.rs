@@ -20,12 +20,12 @@ use turso_pg_catalog::Oid;
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_TEXT_REPRESENTATION,
+    ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_TEXT_REPRESENTATION, ereport,
 };
 use crate::functions::hashfn::{hash_any, hash_any_extended};
 use crate::functions::pg_strong_random::pg_strong_random;
 use crate::functions::pqformat::Message;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     uuid_in,
@@ -422,7 +422,7 @@ fn get_real_time_ns_ascending() -> i64 {
     };
     let order = atomic::Ordering::SeqCst;
     let previous_ns = PREVIOUS_NS
-        .fetch_update(order, order, |previous_ns| Some(advance(previous_ns)))
+        .try_update(order, order, |previous_ns| Some(advance(previous_ns)))
         .expect("the update always gives a value");
     advance(previous_ns)
 }

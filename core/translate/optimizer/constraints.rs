@@ -1,37 +1,37 @@
 use super::{
-    access_method::AccessMethodSearch, cost_params::CostModelParams, join::JoinPlanningContext,
-    AvailableIndexes,
+    AvailableIndexes, access_method::AccessMethodSearch, cost_params::CostModelParams,
+    join::JoinPlanningContext,
 };
 use crate::alloc::TursoIteratorExt;
 use crate::ast::{self, SortOrder, TableInternalId};
 use crate::translate::expr_context::{ExprContext, TableMetadata};
 use crate::{
+    Result,
     function::{Func, ScalarFunc},
     numeric::Numeric,
     schema::{Column, Index, IndexColumn, Schema, Table},
     translate::{
+        Resolver,
         collate::CollationSeq,
         expr::{
-            as_binary_components, bound_to_table, comparison_of, do_comparison_affinity,
-            expr_is_volatile, get_expr_affinity, truth_test_rhs, unwrap_parens, walk_expr_mut,
-            Comparison, KeyUse, Rhs, WalkControl,
+            Comparison, KeyUse, Rhs, WalkControl, as_binary_components, bound_to_table,
+            comparison_of, do_comparison_affinity, expr_is_volatile, get_expr_affinity,
+            truth_test_rhs, unwrap_parens, walk_expr_mut,
         },
         expression_index::index_expression_position,
         plan::{
-            is_non_null_literal, InSeekSource, JoinInfo, JoinOrderMember, JoinOrigin, JoinedTable,
+            InSeekSource, JoinInfo, JoinOrderMember, JoinOrigin, JoinedTable,
             NonFromClauseSubquery, Plan, QueryDestination, SubqueryState, TableReferences,
-            WhereTerm, WhereTermOrigin,
+            WhereTerm, WhereTermOrigin, is_non_null_literal,
         },
         planner::{
-            break_predicate_at_and_boundaries, rewrite_between_exprs, table_mask_from_expr,
-            TableMask,
+            TableMask, break_predicate_at_and_boundaries, rewrite_between_exprs,
+            table_mask_from_expr,
         },
-        Resolver,
     },
     types::Value,
     util::{exprs_are_equivalent, parse_numeric_literal},
     vdbe::affinity::Affinity,
-    Result,
 };
 use crate::{turso_assert, turso_debug_assert};
 use smallvec::SmallVec;

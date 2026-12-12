@@ -8,8 +8,8 @@ use turso_core::Result;
 use crate::functions::arrayfuncs::getarg_arraytype;
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_NULL_VALUE_NOT_ALLOWED};
-use crate::functions::{ports, set_ports, Port, Rows, SetPort};
+use crate::functions::error::{ERRCODE_NULL_VALUE_NOT_ALLOWED, ereport};
+use crate::functions::{Port, Rows, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![];
 

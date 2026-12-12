@@ -1,7 +1,7 @@
 //! PostgreSQL's `"char"` type: one byte, stored as a number from 0 to 255 so
 //! that a stored value sorts as the bytes do.
 
-use super::{type_param, FormatName, RegisteredType};
+use super::{FormatName, RegisteredType, type_param};
 use crate::error::sqlstate_error;
 use turso_core::ast;
 use turso_core::types::{Conversion, Order, TextInput, TextOutput, Type};

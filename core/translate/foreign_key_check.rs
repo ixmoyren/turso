@@ -1,9 +1,9 @@
-use crate::alloc::{vec, Arc, TursoIteratorExt, TursoTryWithCapacityExt, TursoVecExt, Vec};
+use crate::alloc::{Arc, TursoIteratorExt, TursoTryWithCapacityExt, TursoVecExt, Vec, vec};
 use crate::namespace::NamespaceId;
 use crate::schema::{
     BTreeTable, FkCheckItem, FkCheckParent, ForeignKeyColumn, Index, Schema, Table,
 };
-use crate::translate::emitter::{emit_columns_and_dependencies, Resolver};
+use crate::translate::emitter::{Resolver, emit_columns_and_dependencies};
 use crate::translate::fkeys::{
     build_index_affinity_string, emit_child_key_in_parent_form, emit_child_value_in_parent_form,
     open_read_index, open_read_table,

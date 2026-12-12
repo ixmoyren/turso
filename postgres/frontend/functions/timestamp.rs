@@ -37,12 +37,12 @@ use crate::functions::call::Call;
 use crate::functions::datetime::*;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_DATETIME_FIELD_OVERFLOW, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE,
+    ERRCODE_DATETIME_FIELD_OVERFLOW, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE,
     ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_PARAMETER_VALUE,
-    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ERRCODE_PROTOCOL_VIOLATION,
+    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ERRCODE_PROTOCOL_VIOLATION, Report, ereport,
 };
 use crate::functions::session::Session;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 mod arith;
 mod at_zone;
@@ -466,11 +466,7 @@ fn float8_timestamptz(call: &Call<'_>) -> Result<Value> {
     }
 
     let result = if seconds.is_infinite() {
-        if seconds < 0.0 {
-            DT_NOBEGIN
-        } else {
-            DT_NOEND
-        }
+        if seconds < 0.0 { DT_NOBEGIN } else { DT_NOEND }
     } else {
         let out_of_range = || {
             ereport(
@@ -672,7 +668,7 @@ fn intervaltypmodin(call: &Call<'_>) -> Result<Value> {
             return Err(ereport(
                 ERRCODE_INVALID_PARAMETER_VALUE,
                 format!("INTERVAL({precision}) precision must not be negative"),
-            ))
+            ));
         }
         [range, precision] => interval_typmod(precision.min(MAX_INTERVAL_PRECISION), range),
         _ => return Err(invalid()),
@@ -713,7 +709,7 @@ fn intervaltypmodout(call: &Call<'_>) -> Result<Value> {
             return Err(ereport(
                 ERRCODE_INTERNAL_ERROR,
                 format!("invalid INTERVAL typmod: 0x{typmod:x}"),
-            ))
+            ));
         }
     };
 
@@ -1095,7 +1091,7 @@ fn adjust_interval_for_typmod(interval: &mut Interval, typmod: i32) -> Result<()
             return Err(ereport(
                 ERRCODE_INTERNAL_ERROR,
                 format!("unrecognized interval typmod: {typmod}"),
-            ))
+            ));
         }
     }
 

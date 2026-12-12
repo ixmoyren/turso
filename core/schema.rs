@@ -1,18 +1,18 @@
-use crate::alloc::vec;
 use crate::alloc::TursoFromIterator;
+use crate::alloc::vec;
 use crate::alloc::*;
 use crate::incremental::view::IncrementalView;
 use crate::incremental::view::{
-    create_dbsp_state_index, dbsp_version_marker_table_name, DBSP_CIRCUIT_VERSION,
+    DBSP_CIRCUIT_VERSION, create_dbsp_state_index, dbsp_version_marker_table_name,
 };
 use crate::index_method::{IndexMethodAttachment, IndexMethodConfiguration};
-use crate::namespace::{demangle_name, mangle_name, NamespaceId};
+use crate::namespace::{NamespaceId, demangle_name, mangle_name};
 use crate::return_if_io;
 use crate::schema::ident::{Ident, IdentRules, SqliteIdentRules};
 use crate::stats::AnalyzeStats;
 use crate::sync::RwLock;
 use crate::translate::expr::{
-    bind_stored_self_reference, walk_expr, walk_expr_mut, SelfReference, WalkControl,
+    SelfReference, WalkControl, bind_stored_self_reference, walk_expr, walk_expr_mut,
 };
 use crate::translate::index::{resolve_index_method_parameters, resolve_sorted_columns};
 use crate::translate::planner::ROWID_STRS;
@@ -23,8 +23,8 @@ use crate::types::StrictType;
 use crate::types::{Conversion, UserType};
 use crate::types::{IOResult, ImmutableRecord, ImmutableRecordRef};
 use crate::util::{is_builtin_strict_type, normalize_ident};
-use crate::vdbe::affinity::Affinity;
 use crate::vdbe::CursorID;
+use crate::vdbe::affinity::Affinity;
 use crate::{turso_assert, turso_debug_assert};
 use smallvec::SmallVec;
 
@@ -129,26 +129,26 @@ impl Trigger {
     }
 }
 
+use crate::Result;
 use crate::ast::{
     self, ColumnDefinition, Expr, InitDeferredPred, Literal, Name, NullsOrder, RefAct, ResolveType,
     SortOrder, TypeOperator,
 };
 use crate::ast::{Cmd, CreateTableBody, Stmt};
 use crate::dialect::{
-    identity_table_sql_marker, ForeignKeyColumnCountCheck, ForeignKeyComparison,
-    ForeignKeyComparisonLookup, ForeignKeyOrder,
+    ForeignKeyColumnCountCheck, ForeignKeyComparison, ForeignKeyComparisonLookup, ForeignKeyOrder,
+    identity_table_sql_marker,
 };
 use crate::storage::btree::{BTreeCursor, CursorTrait};
 use crate::sync::Arc;
 use crate::sync::Mutex;
-use crate::translate::collate::{key_collation, CollationSeq, TextCollation};
+use crate::translate::collate::{CollationSeq, TextCollation, key_collation};
 use crate::translate::expr::expr_type::{
-    column_type, primitive_value_type, stored_value_type, BuiltinType, ExprType,
+    BuiltinType, ExprType, column_type, primitive_value_type, stored_value_type,
 };
 use crate::translate::plan::{BitSet, ColumnMask, Plan};
-use crate::util::{column_declared_type, type_from_name, UnparsedFromSqlIndex};
-use crate::Result;
-use crate::{bail_parse_error, LimboError, Pager, SymbolTable, ValueRef, VirtualTable};
+use crate::util::{UnparsedFromSqlIndex, column_declared_type, type_from_name};
+use crate::{LimboError, Pager, SymbolTable, ValueRef, VirtualTable, bail_parse_error};
 use bitflags::bitflags;
 use column_info::{ColumnInfo, NewColumnInfoParams};
 use core::fmt;
@@ -3967,7 +3967,7 @@ impl Schema {
                 _ => {
                     return Err(LimboError::Corrupt(format!(
                         "view {view_key} has a non-view schema definition"
-                    )))
+                    )));
                 }
             };
             for (table_namespace, table_name) in
@@ -6392,7 +6392,7 @@ impl GeneratedColGraph {
 
         // walk each generated column's expression once to extract edges
         for (j, col) in columns.iter().enumerate() {
-            let (GeneratedType::Virtual { ref expr, .. } | GeneratedType::Stored { ref expr, .. }) =
+            let (GeneratedType::Virtual { expr, .. } | GeneratedType::Stored { expr, .. }) =
                 col.generated_type()
             else {
                 continue;
@@ -8145,11 +8145,11 @@ pub fn create_table(
 
                 let ty_params: std::vec::Vec<Box<Expr>> = match col_type {
                     Some(ast::Type {
-                        size: Some(ast::TypeSize::MaxSize(ref expr)),
+                        size: Some(ast::TypeSize::MaxSize(expr)),
                         ..
                     }) => std::vec![expr.clone()],
                     Some(ast::Type {
-                        size: Some(ast::TypeSize::TypeSize(ref e1, ref e2)),
+                        size: Some(ast::TypeSize::TypeSize(e1, e2)),
                         ..
                     }) => std::vec![e1.clone(), e2.clone()],
                     _ => std::vec::Vec::new(),
@@ -8234,7 +8234,7 @@ pub fn create_table(
                             explicit_notnull = !nullable;
                             notnull_conflict_clause = *conflict_clause;
                         }
-                        ast::ColumnConstraint::Default(ref expr) => {
+                        ast::ColumnConstraint::Default(expr) => {
                             default = Some(
                                 translate_ident_to_string_literal(expr)
                                     .unwrap_or_else(|| expr.clone()),
@@ -8255,7 +8255,7 @@ pub fn create_table(
                                 constraint_name: c_def.name.as_ref().map(|n| n.as_str().to_owned()),
                             })?;
                         }
-                        ast::ColumnConstraint::Collate { ref collation_name } => {
+                        ast::ColumnConstraint::Collate { collation_name } => {
                             let collation_seq = TextCollation::new(collation_name.as_str())?;
                             if collation_seq.is_custom() {
                                 crate::bail_parse_error!(
@@ -9216,11 +9216,11 @@ impl Column {
 
         let ty_params: std::vec::Vec<Box<crate::ast::Expr>> = match &value.col_type {
             Some(ast::Type {
-                size: Some(ast::TypeSize::MaxSize(ref expr)),
+                size: Some(ast::TypeSize::MaxSize(expr)),
                 ..
             }) => std::vec![expr.clone()],
             Some(ast::Type {
-                size: Some(ast::TypeSize::TypeSize(ref e1, ref e2)),
+                size: Some(ast::TypeSize::TypeSize(e1, e2)),
                 ..
             }) => std::vec![e1.clone(), e2.clone()],
             _ => std::vec::Vec::new(),
@@ -10363,9 +10363,11 @@ mod tests {
         schema.remove_view(NamespaceId::ROOT, "old_view").unwrap();
         assert!(!schema.materialized_view_exists(NamespaceId::ROOT, "old_view"));
         assert!(!schema.is_incompatible_view(NamespaceId::ROOT, "old_view"));
-        assert!(schema
-            .get_dependent_materialized_views(NamespaceId::ROOT, "base")
-            .is_empty());
+        assert!(
+            schema
+                .get_dependent_materialized_views(NamespaceId::ROOT, "base")
+                .is_empty()
+        );
     }
 
     #[test]
@@ -11103,11 +11105,7 @@ mod column_info {
 
         #[inline]
         fn set_flag(&mut self, mask: u32, val: bool) {
-            if val {
-                self.0 |= mask
-            } else {
-                self.0 &= !mask
-            }
+            if val { self.0 |= mask } else { self.0 &= !mask }
         }
 
         #[inline]

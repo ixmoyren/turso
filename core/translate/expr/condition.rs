@@ -497,17 +497,9 @@ fn simplified_and_or(expr: &ast::Expr) -> &ast::Expr {
     let rhs = simplified_and_or(rhs);
     let is_and = *op == ast::Operator::And;
     if known_truth_value(lhs) == Some(true) || known_truth_value(rhs) == Some(false) {
-        if is_and {
-            rhs
-        } else {
-            lhs
-        }
+        if is_and { rhs } else { lhs }
     } else if known_truth_value(rhs) == Some(true) || known_truth_value(lhs) == Some(false) {
-        if is_and {
-            lhs
-        } else {
-            rhs
-        }
+        if is_and { lhs } else { rhs }
     } else {
         expr
     }

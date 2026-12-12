@@ -2,11 +2,11 @@
 
 use super::input_output::FRACTION_DIGITS;
 use super::{Cash, SCALE};
-use crate::casts::{numeric_text_to_i64, CastType};
+use crate::casts::{CastType, numeric_text_to_i64};
 use crate::pg_type::IntegerType;
 use turso_core::{
-    numeric_arithmetic, numeric_function, stored_numeric_from_text, stored_numeric_text,
-    NumericFunction, NumericOperator, Result, Value,
+    NumericFunction, NumericOperator, Result, Value, numeric_arithmetic, numeric_function,
+    stored_numeric_from_text, stored_numeric_text,
 };
 
 fn int64_to_numeric(number: i64) -> Result<Value> {

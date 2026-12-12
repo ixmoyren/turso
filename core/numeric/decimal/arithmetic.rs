@@ -3,7 +3,7 @@
 
 use std::cmp::Ordering;
 
-use super::value::{Decimal, Sign, DEC_DIGITS, DSCALE_MAX, NBASE};
+use super::value::{DEC_DIGITS, DSCALE_MAX, Decimal, NBASE, Sign};
 use crate::LimboError;
 
 const HALF_NBASE: i32 = NBASE / 2;

@@ -1,8 +1,8 @@
+use super::TranslateCtx;
 use super::gencol::{compute_generated_columns, emit_row_from_cursor, sets_custom_type_column};
 use super::new_values::{
-    emit_generated_column_type_check, emit_input_conversion, emit_stored_values, StatementValues,
+    StatementValues, emit_generated_column_type_check, emit_input_conversion, emit_stored_values,
 };
-use super::TranslateCtx;
 use crate::alloc::{TryClone, TursoIteratorExt};
 use crate::ast::{ResolveType, TriggerEvent, TriggerTime};
 use crate::namespace::{NamespaceId, NamespaceRef};
@@ -12,27 +12,29 @@ use crate::translate::emitter::RegisterColumn;
 use crate::translate::plan::ColumnMask;
 use crate::translate::stmt_journal::any_effective_replace;
 use crate::{
-    ast, emit_explain,
+    CaptureDataChangesExt, Connection, HashSet, MAIN_DB_ID, Result, ast, emit_explain,
     error::{SQLITE_CONSTRAINT_NOTNULL, SQLITE_CONSTRAINT_PRIMARYKEY},
     schema::{
-        collect_column_dependencies_of_expr, BTreeTable, CheckConstraint, Index,
-        EXPR_INDEX_SENTINEL, ROWID_SENTINEL,
+        BTreeTable, CheckConstraint, EXPR_INDEX_SENTINEL, Index, ROWID_SENTINEL,
+        collect_column_dependencies_of_expr,
     },
     sync::Arc,
     translate::{
+        ProgramBuilder,
         emitter::{
-            delete::emit_replace_delete, emit_cdc_autocommit_commit, emit_cdc_full_record,
-            emit_cdc_insns, emit_cdc_patch_record, emit_check_constraints,
-            emit_index_column_value_new_image, emit_index_column_value_old_image, emit_make_record,
-            emit_partial_index_where_old_image, emit_program_for_select, OperationMode, Resolver,
-            UpdateRowSource,
+            OperationMode, Resolver, UpdateRowSource, delete::emit_replace_delete,
+            emit_cdc_autocommit_commit, emit_cdc_full_record, emit_cdc_insns,
+            emit_cdc_patch_record, emit_check_constraints, emit_index_column_value_new_image,
+            emit_index_column_value_old_image, emit_make_record,
+            emit_partial_index_where_old_image, emit_program_for_select,
         },
         eqp::eqp_detail_for_table_op,
         expr::{
-            emit_constraint_values_output, emit_dml_partial_index_where, emit_returning_results,
-            emit_returning_scan_back, emit_table_column, restore_returning_row_image_in_cache,
+            NoConstantOptReason, ReturningBufferCtx, WalkControl, emit_constraint_values_output,
+            emit_dml_partial_index_where, emit_returning_results, emit_returning_scan_back,
+            emit_table_column, restore_returning_row_image_in_cache,
             seed_returning_row_image_in_cache, translate_expr, translate_expr_no_constant_opt,
-            walk_expr, NoConstantOptReason, ReturningBufferCtx, WalkControl,
+            walk_expr,
         },
         fkeys::{
             affected_parent_fks_for_update, emit_fk_update_checks, fire_fk_update_actions,
@@ -47,26 +49,24 @@ use crate::{
         },
         subquery::{emit_non_from_clause_subqueries_for_eval_at, emit_non_from_clause_subquery},
         trigger_exec::{
-            fire_triggers, has_triggers_including_temp, FiringEvent, FiringRow, FiringStatement,
-            FiringTriggers, UpdatedColumns,
+            FiringEvent, FiringRow, FiringStatement, FiringTriggers, UpdatedColumns, fire_triggers,
+            has_triggers_including_temp,
         },
-        ProgramBuilder,
     },
     util::normalize_ident,
     vdbe::{
+        BranchOffset,
         affinity::Affinity,
         builder::{CursorKey, DmlColumnContext, DmlRowForm},
         insn::{
-            to_u32, CmpInsFlags, ConstraintInfo, HaltAction, IdxInsertFlags, InsertFlags, Insn,
-            RegisterOrLiteral,
+            CmpInsFlags, ConstraintInfo, HaltAction, IdxInsertFlags, InsertFlags, Insn,
+            RegisterOrLiteral, to_u32,
         },
-        BranchOffset,
     },
-    CaptureDataChangesExt, Connection, HashSet, Result, MAIN_DB_ID,
 };
 use compact_str::CompactString;
 use std::num::NonZeroUsize;
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 use turso_macros::{turso_assert, turso_assert_eq};
 
 /// Info about position of rowid alias in the table if present + whether the current UPDATE statement will update the rowid.
@@ -1950,7 +1950,7 @@ fn emit_update_insns<'a>(
     )?;
 
     match &target_table.table {
-        Table::BTree(ref table) => {
+        Table::BTree(table) => {
             let record_reg = program.alloc_register();
             emit_make_record(
                 program,

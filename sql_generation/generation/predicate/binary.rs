@@ -367,7 +367,11 @@ impl CompoundPredicate {
     /// Decide if you want to create an AND or an OR
     ///
     /// Creates a Compound Predicate that is TRUE or FALSE for at least a single row
-    pub(super) fn from_table_binary<R: rand::RngExt + ?Sized, C: GenerationContext, T: TableContext>(
+    pub(super) fn from_table_binary<
+        R: rand::RngExt + ?Sized,
+        C: GenerationContext,
+        T: TableContext,
+    >(
         rng: &mut R,
         context: &C,
         table: &T,
@@ -467,7 +471,7 @@ impl CompoundPredicate {
 
 #[cfg(test)]
 mod tests {
-    use rand::{RngExt, SeedableRng as _};
+    use rand::{RngExt as _, SeedableRng as _};
     use rand_chacha::ChaCha8Rng;
 
     use crate::{

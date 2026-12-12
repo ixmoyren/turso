@@ -1,6 +1,6 @@
 //! Ports of `src/backend/utils/adt/multirangetypes.c`.
 
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![];
 

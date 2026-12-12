@@ -589,9 +589,10 @@ mod tests {
         acls.grant("s", READER, Privileges::SELECT, OWNER);
 
         acls.revoke("id", READER, Privileges::UPDATE, OWNER);
-        assert!(acls
-            .get("id")
-            .is_some_and(|acl| acl.grants(&[READER], Privileges::SELECT)));
+        assert!(
+            acls.get("id")
+                .is_some_and(|acl| acl.grants(&[READER], Privileges::SELECT))
+        );
 
         acls.revoke_on_all_columns(READER, Privileges::SELECT, OWNER);
         assert!(acls.is_empty());

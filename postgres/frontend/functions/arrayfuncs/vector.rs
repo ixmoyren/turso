@@ -11,12 +11,12 @@ use turso_core::{LimboError, Result, Value};
 use turso_pg_catalog::Oid;
 
 use super::form::encode;
-use super::{array_recv_internal, array_send, getarg_arraytype, strtol, ArrayElement, ArrayType};
+use super::{ArrayElement, ArrayType, array_recv_internal, array_send, getarg_arraytype, strtol};
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_DATATYPE_MISMATCH, ERRCODE_INVALID_BINARY_REPRESENTATION,
-    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_DATATYPE_MISMATCH, ERRCODE_INVALID_BINARY_REPRESENTATION,
+    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ereport,
 };
 use crate::functions::hashfn::{hash_bytes, hash_bytes_extended};
 use crate::functions::lsyscache::{INT2OID, OIDOID};

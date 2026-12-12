@@ -7,6 +7,7 @@ use turso_core::ConstraintKind;
 use turso_core::Database;
 use turso_core::DatabaseOpts;
 use turso_core::ErrorAction;
+use turso_core::IO;
 use turso_core::LimboError;
 use turso_core::MemoryIO;
 use turso_core::OpenFlags;

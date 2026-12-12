@@ -13,15 +13,15 @@ use crate::translate::plan::BitSet;
 use crate::translate::plan::{Window, WindowFunction};
 use crate::translate::{
     emitter::Resolver,
-    expr::{expr_is_nondeterministic, expr_is_volatile, expr_vector_size, BindScope, WalkControl},
+    expr::{BindScope, WalkControl, expr_is_nondeterministic, expr_is_volatile, expr_vector_size},
     plan::{NonFromClauseSubquery, SubqueryOrigin, SubqueryState},
     select::{bare_name, clause_visibility},
 };
 use crate::{
+    Result,
     ast::Limit,
     function::Func,
     util::{exprs_are_equivalent, normalize_ident},
-    Result,
 };
 use crate::{
     function::{AccumulatorFunc, AggFunc, WindowFunc},

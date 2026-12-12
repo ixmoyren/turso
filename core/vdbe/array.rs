@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 
 use super::array_value::{
-    encode_array, encode_array_of, ArrayValue, ArrayView, DEFAULT_LOWER_BOUND, MAX_DIMENSIONS,
+    ArrayValue, ArrayView, DEFAULT_LOWER_BOUND, MAX_DIMENSIONS, encode_array, encode_array_of,
 };
 use crate::numeric::Numeric;
-use crate::types::array_text::{parse_text_array, parse_text_array_value};
 use crate::types::Value;
+use crate::types::array_text::{parse_text_array, parse_text_array_value};
 use crate::{LimboError, Result};
 
 /// Extract elements from any Value that represents an array.

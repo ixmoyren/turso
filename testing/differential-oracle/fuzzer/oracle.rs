@@ -1053,15 +1053,15 @@ fn origin_columns(
                 Some(OriginColumn {
                     table: table.to_str().ok()?.to_ascii_lowercase(),
                     declared_type: declared_type
-                        .and_then(|declared_type| declared_type.to_str().ok())
-                        .unwrap_or("")
-                        .to_ascii_uppercase(),
+                        .as_deref()
+                        .map(|declared_type| declared_type.to_string_lossy().to_ascii_uppercase())
+                        .unwrap_or_default(),
                     collation: collation
-                        .and_then(|collation| collation.to_str().ok())?
-                        .to_string(),
+                        .as_deref()
+                        .map(|collation| collation.to_string_lossy().into_owned())?,
                     unique: !origin.is_empty()
                         && primary_key
-                        && (not_null || declared_type_is_integer(declared_type)),
+                        && (not_null || declared_type_is_integer(declared_type.as_deref())),
                 })
             })
             .collect(),

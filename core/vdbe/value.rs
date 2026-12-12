@@ -4768,28 +4768,38 @@ mod tests {
             assert!(nan().exec_math_unary(&function).is_nan(), "{function:?}");
         }
         assert!(nan().exec_math_log(None).is_nan());
-        assert!(nan()
-            .exec_math_binary(&Value::from_f64(2.0), &MathFunc::Pow, false)
-            .unwrap()
-            .is_nan());
-        assert!(Value::from_f64(2.0)
-            .exec_math_binary(&nan(), &MathFunc::Pow, false)
-            .unwrap()
-            .is_nan());
+        assert!(
+            nan()
+                .exec_math_binary(&Value::from_f64(2.0), &MathFunc::Pow, false)
+                .unwrap()
+                .is_nan()
+        );
+        assert!(
+            Value::from_f64(2.0)
+                .exec_math_binary(&nan(), &MathFunc::Pow, false)
+                .unwrap()
+                .is_nan()
+        );
     }
 
     #[test]
     fn a_function_that_makes_a_nan_leaves_dialect_rules_to_the_caller() {
         use crate::function::MathFunc;
-        assert!(Value::from_f64(-1.0)
-            .exec_math_unary(&MathFunc::Sqrt)
-            .is_nan());
-        assert!(Value::from_f64(2.0)
-            .exec_math_unary(&MathFunc::Acos)
-            .is_nan());
-        assert!(Value::from_f64(-1.0)
-            .exec_math_binary(&Value::from_f64(0.5), &MathFunc::Pow, false)
-            .unwrap()
-            .is_nan());
+        assert!(
+            Value::from_f64(-1.0)
+                .exec_math_unary(&MathFunc::Sqrt)
+                .is_nan()
+        );
+        assert!(
+            Value::from_f64(2.0)
+                .exec_math_unary(&MathFunc::Acos)
+                .is_nan()
+        );
+        assert!(
+            Value::from_f64(-1.0)
+                .exec_math_binary(&Value::from_f64(0.5), &MathFunc::Pow, false)
+                .unwrap()
+                .is_nan()
+        );
     }
 }

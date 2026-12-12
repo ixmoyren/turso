@@ -1,5 +1,5 @@
 use crate::error::sqlstate_error;
-use turso_core::{array_values_from_any, LimboError, Result, Value};
+use turso_core::{LimboError, Result, Value, array_values_from_any};
 use turso_pg_catalog::errcodes::ERRCODE_NULL_VALUE_NOT_ALLOWED;
 
 pub(crate) fn append_options(input: &Value, rows: &mut Vec<Vec<Value>>) -> Result<()> {

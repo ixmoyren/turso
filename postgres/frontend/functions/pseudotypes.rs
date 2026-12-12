@@ -19,9 +19,9 @@ use turso_pg_catalog::{Oid, PgProc};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_FEATURE_NOT_SUPPORTED};
+use crate::functions::error::{ERRCODE_FEATURE_NOT_SUPPORTED, ereport};
 use crate::functions::pqformat::pq_getmsgtext;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     cstring_in,

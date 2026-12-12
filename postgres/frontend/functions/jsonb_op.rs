@@ -13,11 +13,12 @@ use crate::functions::datum;
 use crate::functions::hashfn::{hash_datum, hash_extended_datum};
 use crate::functions::jsonb::get_jsonb;
 use crate::functions::jsonb::jsonb_util::{
+    JB_FARRAY, JB_FOBJECT, JsonbContainer, JsonbIteratorToken, JsonbValue,
     compare_jsonb_containers, find_jsonb_value_from_container, jsonb_deep_contains,
     jsonb_hash_scalar_value, jsonb_hash_scalar_value_extended, jsonb_iterator_init,
-    jsonb_iterator_next, JsonbContainer, JsonbIteratorToken, JsonbValue, JB_FARRAY, JB_FOBJECT,
+    jsonb_iterator_next,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     jsonb_exists,

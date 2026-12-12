@@ -1543,7 +1543,9 @@ fn call_of_an_sql_function_is_inlined() {
     // computed twice. That is refused for an argument that can give a
     // different value each time.
     assert_eq!(
-        query("SELECT test_square(a), test_square(abs(-3)), test_square(test_twice(1)) FROM t WHERE a = 3"),
+        query(
+            "SELECT test_square(a), test_square(abs(-3)), test_square(test_twice(1)) FROM t WHERE a = 3"
+        ),
         vec![vec![
             Value::from_i64(9),
             Value::from_i64(9),
@@ -2813,9 +2815,10 @@ fn a_dialect_that_keeps_nan_stores_it_and_reads_it_back() {
         );
         assert!(first_column(&conn, "SELECT id FROM t WHERE x IS NULL").is_empty());
         assert!(first_column(&conn, "SELECT x FROM t WHERE id = 1")[0].is_nan());
-        assert!(conn
-            .execute(format!("INSERT INTO t VALUES (4, -{NAN})"))
-            .is_err());
+        assert!(
+            conn.execute(format!("INSERT INTO t VALUES (4, -{NAN})"))
+                .is_err()
+        );
         assert_eq!(
             first_column(&conn, "PRAGMA integrity_check"),
             [Value::build_text("ok")]
@@ -2857,10 +2860,14 @@ fn a_dialect_that_keeps_nan_sorts_and_groups_all_nans_alike() {
             .unwrap();
         }
         let rows = stmt.run_collect_rows().unwrap();
-        let all_rows = sql.contains("UNION ALL") && !sql.contains("DISTINCT") && !sql.contains("GROUP BY");
+        let all_rows =
+            sql.contains("UNION ALL") && !sql.contains("DISTINCT") && !sql.contains("GROUP BY");
         assert_eq!(rows.len(), if all_rows { 4 } else { 2 }, "{sql}: {rows:?}");
         assert_eq!(rows[0][0], Value::from_f64(f64::INFINITY), "{sql}");
-        assert!(rows[1..].iter().all(|row| row[0].is_nan()), "{sql}: {rows:?}");
+        assert!(
+            rows[1..].iter().all(|row| row[0].is_nan()),
+            "{sql}: {rows:?}"
+        );
     }
 }
 
@@ -2987,11 +2994,12 @@ fn a_ranked_order_sorts_and_compares_by_position_and_survives_a_new_label() {
     conn.execute("INSERT INTO t VALUES (6, 'b'), (7, 'b')")
         .unwrap();
     conn.execute("INSERT INTO u VALUES ('b')").unwrap();
-    assert!(conn
-        .execute("INSERT INTO u VALUES ('b')")
-        .unwrap_err()
-        .to_string()
-        .contains("UNIQUE"));
+    assert!(
+        conn.execute("INSERT INTO u VALUES ('b')")
+            .unwrap_err()
+            .to_string()
+            .contains("UNIQUE")
+    );
 
     assert_eq!(
         labels(&conn, "SELECT v FROM t ORDER BY v, id"),

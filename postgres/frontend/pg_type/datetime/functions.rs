@@ -3,19 +3,19 @@
 
 use super::arithmetic::{is_infinite_timestamp, truncate_timestamp};
 use super::calendar::{
-    date2j, float_time_overflows, is_valid_julian, is_valid_timestamp, Tm, DATE_NOBEGIN,
-    DATE_NOEND, POSTGRES_EPOCH_JDATE, TIMESTAMP_END_JULIAN, UNIX_EPOCH_JDATE, USECS_PER_DAY,
-    USECS_PER_SEC,
+    DATE_NOBEGIN, DATE_NOEND, POSTGRES_EPOCH_JDATE, TIMESTAMP_END_JULIAN, Tm, UNIX_EPOCH_JDATE,
+    USECS_PER_DAY, USECS_PER_SEC, date2j, float_time_overflows, is_valid_julian,
+    is_valid_timestamp,
 };
-use super::input::{validate_date, DATE_MASK};
-use super::interval::{interval_truncate, Interval, StoredInterval};
-use super::part::{part_of, Part, Source};
+use super::input::{DATE_MASK, validate_date};
+use super::interval::{Interval, StoredInterval, interval_truncate};
+use super::part::{Part, Source, part_of};
 use super::to_char::{interval_to_char, timestamp_to_char};
 use super::unit::{not_supported, truncation_unit};
 use super::zone_argument::{truncate_timestamptz_in_zone, truncation_zone_argument};
 use crate::error::sqlstate_error;
 use crate::functions::{
-    pg_scalar_function, resolved_function, to_char_arguments, StoredNumeric, Timestamp, Timestamptz,
+    StoredNumeric, Timestamp, Timestamptz, pg_scalar_function, resolved_function, to_char_arguments,
 };
 use turso_core::native_ext::FunctionArity;
 use turso_core::{LimboError, Numeric, OpenOptions, Register, Result, Value};
@@ -220,7 +220,7 @@ fn make_timestamp(args: &[Register]) -> Result<Option<i64>> {
         other => {
             return Err(LimboError::InternalError(format!(
                 "make_timestamp got {other}, which is not a float"
-            )))
+            )));
         }
     };
     let (year, month, day) = (integer(0)?, integer(1)?, integer(2)?);
@@ -355,7 +355,7 @@ fn float8_timestamptz(args: &[Register]) -> Result<Option<i64>> {
         other => {
             return Err(LimboError::InternalError(format!(
                 "float8_timestamptz got {other}, which is not a float"
-            )))
+            )));
         }
     };
     let out_of_range = || {

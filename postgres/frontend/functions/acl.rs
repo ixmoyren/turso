@@ -17,19 +17,19 @@
 use turso_core::{Result, Value};
 use turso_pg_catalog::Oid;
 
-use crate::functions::arrayfuncs::{encode, getarg_arraytype, ArrayElement, ArrayType};
+use crate::functions::arrayfuncs::{ArrayElement, ArrayType, encode, getarg_arraytype};
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INTERNAL_ERROR,
-    ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NAME_TOO_LONG,
-    ERRCODE_NULL_VALUE_NOT_ALLOWED, ERRCODE_UNDEFINED_OBJECT,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_PARAMETER_VALUE,
+    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NAME_TOO_LONG, ERRCODE_NULL_VALUE_NOT_ALLOWED,
+    ERRCODE_UNDEFINED_OBJECT, Report, ereport,
 };
 use crate::functions::hashfn::hash_bytes_uint32_extended;
 use crate::functions::numutils::isspace;
 use crate::functions::session::Session;
 use crate::functions::varlena::NAMEDATALEN;
-use crate::functions::{ports, set_ports, Port, Rows, SetPort};
+use crate::functions::{Port, Rows, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     aclitemin,
@@ -614,7 +614,7 @@ mod tests {
     use super::*;
     use crate::functions::session::{FixedCatalog, FixedCatalogSession};
     use crate::functions::tests::row_of;
-    use crate::functions::{oid_function_call, set_implementation, FixedSession, Site};
+    use crate::functions::{FixedSession, Site, oid_function_call, set_implementation};
     use turso_core::LimboError;
 
     /// The roles of the reference server: `create role "Mixed Case"` got

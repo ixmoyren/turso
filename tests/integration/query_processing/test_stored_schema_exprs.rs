@@ -7,7 +7,7 @@
 //! unknown function opens, and a database whose schema has another such
 //! error does not.
 
-use crate::common::{limbo_exec_rows, sqlite_exec_rows, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, limbo_exec_rows, sqlite_exec_rows};
 use tempfile::TempDir;
 
 /// Makes a database with SQLite: runs `create`, then replaces `from` with `to`

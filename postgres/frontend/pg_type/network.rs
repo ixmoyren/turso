@@ -112,11 +112,7 @@ impl InetStruct {
 
     /// `ip_addrsize`.
     pub(super) fn ip_addrsize(&self) -> usize {
-        if self.family == PGSQL_AF_INET {
-            4
-        } else {
-            16
-        }
+        if self.family == PGSQL_AF_INET { 4 } else { 16 }
     }
 
     /// `ip_maxbits`.

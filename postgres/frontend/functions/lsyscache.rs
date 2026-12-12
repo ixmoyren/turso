@@ -30,17 +30,17 @@ use std::sync::{OnceLock, RwLock};
 use crate::typing::{Builtins, Catalog, TypeRow};
 use turso_core::{LimboError, Result, Value};
 use turso_pg_catalog::{
-    Oid, PgNamespace, PgOpclass, PgOperator, PgProc, PgRange, FIRST_NORMAL_OBJECT_ID, PG_AMOP,
-    PG_AMPROC, PG_ATTRIBUTE, PG_CAST, PG_OPCLASS, PG_RANGE,
+    FIRST_NORMAL_OBJECT_ID, Oid, PG_AMOP, PG_AMPROC, PG_ATTRIBUTE, PG_CAST, PG_OPCLASS, PG_RANGE,
+    PgNamespace, PgOpclass, PgOperator, PgProc, PgRange,
 };
 
-use crate::functions::call::{Call, Site, INVALID_OID};
+use crate::functions::PgFunction;
+use crate::functions::call::{Call, INVALID_OID, Site};
 use crate::functions::error::{
-    ereport, ERRCODE_DUPLICATE_OBJECT, ERRCODE_INTERNAL_ERROR, ERRCODE_UNDEFINED_OBJECT,
+    ERRCODE_DUPLICATE_OBJECT, ERRCODE_INTERNAL_ERROR, ERRCODE_UNDEFINED_OBJECT, ereport,
 };
 use crate::functions::quote::quote_identifier;
 use crate::functions::session::Session;
-use crate::functions::PgFunction;
 
 // The oids of pg_type rows that ports name (`catalog/pg_type_d.h`).
 pub(super) const BOOLOID: Oid = 16;
@@ -1145,7 +1145,7 @@ fn type_row(session: &dyn Session, typid: Oid) -> Result<Option<TypeRow>> {
 mod tests {
     use super::*;
     use crate::functions::FixedSession;
-    use turso_pg_catalog::{PgAm, PG_TYPE};
+    use turso_pg_catalog::{PG_TYPE, PgAm};
 
     fn code<T: std::fmt::Debug>(result: Result<T>) -> (&'static str, String) {
         match result.unwrap_err() {

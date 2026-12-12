@@ -131,24 +131,24 @@ use smallvec::SmallVec;
 use crate::translate::expr_context::TableMetadata;
 use crate::translate::plan::Plan;
 
+use crate::Result;
 use crate::function::AggFunc;
 use crate::schema::Table;
 use crate::sync::Arc;
 use crate::translate::{
     emitter::Resolver,
     expr::{
-        as_binary_components, as_comparison, expr_is_nondeterministic,
+        WalkControl, as_binary_components, as_comparison, expr_is_nondeterministic,
         expr_references_any_subquery, expr_references_subquery_id, expr_type::TypeEnv,
-        expression_can_fail_on_input, get_expr_affinity, walk_expr, walk_expr_mut, WalkControl,
+        expression_can_fail_on_input, get_expr_affinity, walk_expr, walk_expr_mut,
     },
     plan::{
-        plan_is_correlated, Distinctness, GroupBy, JoinInfo, JoinOrigin, JoinType, JoinedTable,
-        NameSource, Operation, QueryDestination, ResultSetColumn, Search, SelectPlan,
-        SubqueryState, TableReferences, WhereTerm, WhereTermOrigin,
+        Distinctness, GroupBy, JoinInfo, JoinOrigin, JoinType, JoinedTable, NameSource, Operation,
+        QueryDestination, ResultSetColumn, Search, SelectPlan, SubqueryState, TableReferences,
+        WhereTerm, WhereTermOrigin, plan_is_correlated,
     },
 };
 use crate::util::exprs_are_equivalent;
-use crate::Result;
 
 /// Which rewrites [rewrite_correlated_subqueries] may apply.
 #[derive(Clone, Copy)]

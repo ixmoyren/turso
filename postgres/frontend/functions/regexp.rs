@@ -25,19 +25,19 @@ use crate::functions::arrayutils::MAX_ALLOC_SIZE;
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_INVALID_ESCAPE_SEQUENCE, ERRCODE_INVALID_PARAMETER_VALUE,
+    ERRCODE_INVALID_ESCAPE_SEQUENCE, ERRCODE_INVALID_PARAMETER_VALUE,
     ERRCODE_INVALID_REGULAR_EXPRESSION, ERRCODE_INVALID_USE_OF_ESCAPE_CHARACTER,
-    ERRCODE_PROGRAM_LIMIT_EXCEEDED,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, Report, ereport,
 };
 use crate::functions::lsyscache::TEXTOID;
 use crate::functions::regex::locale::pg_set_regex_collation;
 use crate::functions::regex::{
-    pg_regcomp, pg_regerror, pg_regexec, Chr, RegMatch, RegexT, REG_ADVANCED, REG_EXPANDED,
-    REG_EXTENDED, REG_ICASE, REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOMATCH, REG_NOSUB, REG_OKAY,
-    REG_QUOTE,
+    Chr, REG_ADVANCED, REG_EXPANDED, REG_EXTENDED, REG_ICASE, REG_NEWLINE, REG_NLANCH, REG_NLSTOP,
+    REG_NOMATCH, REG_NOSUB, REG_OKAY, REG_QUOTE, RegMatch, RegexT, pg_regcomp, pg_regerror,
+    pg_regexec,
 };
 use crate::functions::varlena::{pg_mbcharcliplen, pg_mblen};
-use crate::functions::{ports, set_ports, Port, Rows, SetPort};
+use crate::functions::{Port, Rows, SetPort, ports, set_ports};
 
 #[cfg(test)]
 mod tests;

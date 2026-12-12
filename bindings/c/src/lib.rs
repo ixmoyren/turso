@@ -965,7 +965,9 @@ pub unsafe extern "C" fn sqlite3_progress_handler(
                 let cb = c_callback;
                 inner.conn.set_progress_handler(
                     n as u64,
-                    Some(Box::new(move || cb(ctx as *mut ffi::c_void) != 0)),
+                    Some(Box::new(move || unsafe {
+                        cb(ctx as *mut ffi::c_void) != 0
+                    })),
                 );
             }
             _ => inner.conn.set_progress_handler(0, None),
@@ -1026,7 +1028,7 @@ pub unsafe extern "C" fn sqlite3_busy_handler(
                     .conn
                     .set_busy_handler(Some(Box::new(move |count: i32| {
                         // SAFETY: Caller guarantees context validity for the handler's lifetime
-                        cb(ctx as *mut ffi::c_void, count as ffi::c_int)
+                        unsafe { cb(ctx as *mut ffi::c_void, count as ffi::c_int) }
                     })));
             }
         }
@@ -1303,48 +1305,50 @@ pub unsafe extern "C" fn sqlite3_finalize(stmt: *mut sqlite3_stmt) -> ffi::c_int
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sqlite3_step(stmt: *mut sqlite3_stmt) -> ffi::c_int {
-    let stmt = &mut *stmt;
-    // Do not hold the handle lock across the step. A user-defined function
-    // invoked mid-step may re-enter the C API on the same handle (SQLite
-    // allows e.g. a nested prepare/step from inside a scalar callback), and
-    // re-locking the non-reentrant mutex on the same thread deadlocks.
-    // Nothing here needs the lock while stepping: core's Connection is
-    // internally synchronized, and the statement itself was never protected
-    // by the handle lock to begin with.
-    let reprepare_count = stmt.stmt.reprepare_count();
-    // Keep only whether there is a row, so that the borrow of the statement ends.
-    let res = stmt
-        .stmt
-        .run_one_step_blocking(|| Ok(()), || Ok(()))
-        .map(|row| row.is_some());
-    // A step that fails can also have prepared the statement again.
-    if stmt.stmt.reprepare_count() != reprepare_count {
-        stmt.result_columns_changed();
+    unsafe {
+        let stmt = &mut *stmt;
+        // Do not hold the handle lock across the step. A user-defined function
+        // invoked mid-step may re-enter the C API on the same handle (SQLite
+        // allows e.g. a nested prepare/step from inside a scalar callback), and
+        // re-locking the non-reentrant mutex on the same thread deadlocks.
+        // Nothing here needs the lock while stepping: core's Connection is
+        // internally synchronized, and the statement itself was never protected
+        // by the handle lock to begin with.
+        let reprepare_count = stmt.stmt.reprepare_count();
+        // Keep only whether there is a row, so that the borrow of the statement ends.
+        let res = stmt
+            .stmt
+            .run_one_step_blocking(|| Ok(()), || Ok(()))
+            .map(|row| row.is_some());
+        // A step that fails can also have prepared the statement again.
+        if stmt.stmt.reprepare_count() != reprepare_count {
+            stmt.result_columns_changed();
+        }
+        let db = &stmt.db;
+        let rc = match res {
+            Ok(true) => {
+                stmt.clear_text_cache();
+                SQLITE_ROW
+            }
+            Ok(false) => {
+                stmt.clear_text_cache();
+                SQLITE_DONE
+            }
+            Err(LimboError::Busy) => set_db_err_code(&mut db.inner.lock().unwrap(), SQLITE_BUSY),
+            Err(LimboError::Interrupt) => {
+                set_db_err_code(&mut db.inner.lock().unwrap(), SQLITE_INTERRUPT)
+            }
+            Err(err) => {
+                let mut db_inner = db.inner.lock().unwrap();
+                set_db_err(&mut db_inner, err)
+            }
+        };
+        let current = stmt.stmt.metrics().search_count;
+        let delta = current - stmt.prev_search_count;
+        stmt.prev_search_count = current;
+        sqlite3_search_count = sqlite3_search_count.saturating_add(delta as ffi::c_int);
+        rc
     }
-    let db = &stmt.db;
-    let rc = match res {
-        Ok(true) => {
-            stmt.clear_text_cache();
-            SQLITE_ROW
-        }
-        Ok(false) => {
-            stmt.clear_text_cache();
-            SQLITE_DONE
-        }
-        Err(LimboError::Busy) => set_db_err_code(&mut db.inner.lock().unwrap(), SQLITE_BUSY),
-        Err(LimboError::Interrupt) => {
-            set_db_err_code(&mut db.inner.lock().unwrap(), SQLITE_INTERRUPT)
-        }
-        Err(err) => {
-            let mut db_inner = db.inner.lock().unwrap();
-            set_db_err(&mut db_inner, err)
-        }
-    };
-    let current = stmt.stmt.metrics().search_count;
-    let delta = current - stmt.prev_search_count;
-    stmt.prev_search_count = current;
-    sqlite3_search_count = sqlite3_search_count.saturating_add(delta as ffi::c_int);
-    rc
 }
 
 type exec_callback = Option<
@@ -2346,7 +2350,8 @@ pub unsafe extern "C" fn sqlite3_column_decltype(
             return std::ptr::null();
         };
 
-    c_str_ptr(&stmt.column_strings[idx].decltype)
+        c_str_ptr(&stmt.column_strings[idx].decltype)
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -2354,11 +2359,13 @@ pub unsafe extern "C" fn sqlite3_column_name(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *const ffi::c_char {
-    let stmt = &mut *stmt;
-    let Some(idx) = result_column_index(stmt, idx) else {
-        return std::ptr::null();
-    };
-    c_str_ptr(&stmt.column_strings[idx].name)
+    unsafe {
+        let stmt = &mut *stmt;
+        let Some(idx) = result_column_index(stmt, idx) else {
+            return std::ptr::null();
+        };
+        c_str_ptr(&stmt.column_strings[idx].name)
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -2366,11 +2373,13 @@ pub unsafe extern "C" fn sqlite3_column_table_name(
     stmt: *mut sqlite3_stmt,
     idx: ffi::c_int,
 ) -> *const ffi::c_char {
-    let stmt = &mut *stmt;
-    let Some(idx) = result_column_index(stmt, idx) else {
-        return std::ptr::null();
-    };
-    c_str_ptr(&stmt.column_strings[idx].table_name)
+    unsafe {
+        let stmt = &mut *stmt;
+        let Some(idx) = result_column_index(stmt, idx) else {
+            return std::ptr::null();
+        };
+        c_str_ptr(&stmt.column_strings[idx].table_name)
+    }
 }
 
 /// Returns the pointer to a string that the statement owns, or NULL.

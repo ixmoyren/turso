@@ -13,12 +13,12 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_UNDEFINED_OBJECT};
+use crate::functions::error::{ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_UNDEFINED_OBJECT, ereport};
 use crate::functions::mbutils::{
-    get_database_encoding, pg_char_to_encoding, pg_encoding_to_char, pg_valid_encoding, PG_LATIN1,
-    PG_LATIN2, PG_LATIN9, PG_WIN1250,
+    PG_LATIN1, PG_LATIN2, PG_LATIN9, PG_WIN1250, get_database_encoding, pg_char_to_encoding,
+    pg_encoding_to_char, pg_valid_encoding,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![to_ascii_encname, to_ascii_enc, to_ascii_default];
 
@@ -278,10 +278,22 @@ mod tests {
             "c280c281c282c283c284c285c286c287c288c289c28ac28bc28cc28dc28ec28fc290c291c292c293c294c295c296c297c298c299c29ac29bc29cc29dc29ec29fc2a0c2a1c2a2c2a3c2a4c2a5c2a6c2a7c2a8c2a9c2aac2abc2acc2adc2aec2afc2b0c2b1c2b2c2b3c2b4c2b5c2b6c2b7c2b8c2b9c2bac2bbc2bcc2bdc2bec2bfc280c380c480c580c680c780c880c980ca80cb80cc80cd80ce80cf80d080d180d280d380d480d580d680d780d880d980da80db80dc80dd80de80df80e0a080e18080e28080e38080e48080e58080e68080e78080e88080e98080ea8080eb8080ec8080ed8080ee8080ef8080f0908080f1808080f2808080f3808080f4808080",
         );
         for (encname, expected) in [
-            ("LATIN1", "A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A AcALA AYA A A\"ACAaA A A-ARA A A A A A'AuA A.A,A A A A A A A?A A A A A C E E E E I I I I   N O O O O O x O U U U U Y T B a  a  a  a  a  a  a  c  e  e  e  e  i  i  i  i      n   o   o   o   "),
-            ("LATIN2", "A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A AAA ALA ALASA A\"ASASATAZA-AZAZA AaA,AlA'AlAsA A,AsAsAtAzA\"AzAzA A A L C C C E E E E I I D D N N O O O O x R U U U U Y T B r  a  a  a  a  l  c  c  c  e  e  e  e  i  i  d  d   n   n   o   o   "),
-            ("LATIN9", "A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A AcALA AYASA AsACAaA A A-ARA A A A A AZAuA A.AzA A A AEAeAYA?A A A A A C E E E E I I I I   N O O O O O x O U U U U Y T B a  a  a  a  a  a  a  c  e  e  e  e  i  i  i  i      n   o   o   o   "),
-            ("WIN1250", "A A A'A A\"A A A A A%ASA<ASATAZAZA A`A'A\"A\"A.A-A-A A AsA>AsAtAzAzA A A ALA AAA A A\"ACASA A A-ARAZA A A,AlA'AuA A.A,AaAsA ALA\"AlAzA A A L C C C E E E E I I D D N N O O O O x R U U U U Y T B r  a  a  a  a  l  c  c  c  e  e  e  e  i  i  d  d   n   n   o   o   "),
+            (
+                "LATIN1",
+                "A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A AcALA AYA A A\"ACAaA A A-ARA A A A A A'AuA A.A,A A A A A A A?A A A A A C E E E E I I I I   N O O O O O x O U U U U Y T B a  a  a  a  a  a  a  c  e  e  e  e  i  i  i  i      n   o   o   o   ",
+            ),
+            (
+                "LATIN2",
+                "A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A AAA ALA ALASA A\"ASASATAZA-AZAZA AaA,AlA'AlAsA A,AsAsAtAzA\"AzAzA A A L C C C E E E E I I D D N N O O O O x R U U U U Y T B r  a  a  a  a  l  c  c  c  e  e  e  e  i  i  d  d   n   n   o   o   ",
+            ),
+            (
+                "LATIN9",
+                "A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A A AcALA AYASA AsACAaA A A-ARA A A A A AZAuA A.AzA A A AEAeAYA?A A A A A C E E E E I I I I   N O O O O O x O U U U U Y T B a  a  a  a  a  a  a  c  e  e  e  e  i  i  i  i      n   o   o   o   ",
+            ),
+            (
+                "WIN1250",
+                "A A A'A A\"A A A A A%ASA<ASATAZAZA A`A'A\"A\"A.A-A-A A AsA>AsAtAzAzA A A ALA AAA A A\"ACASA A A-ARAZA A A,AlA'AuA A.A,AaAsA ALA\"AlAzA A A L C C C E E E E I I D D N N O O O O x R U U U U Y T B r  a  a  a  a  l  c  c  c  e  e  e  e  i  i  d  d   n   n   o   o   ",
+            ),
         ] {
             let args = [text.clone(), datum::text(encname)];
             assert_eq!(

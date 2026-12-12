@@ -10,10 +10,10 @@ use crate::functions::arrayfuncs::{deconstruct_array, getarg_arraytype};
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_NULL_VALUE_NOT_ALLOWED,
-    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_NULL_VALUE_NOT_ALLOWED,
+    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, Report, ereport,
 };
-use crate::functions::lsyscache::{get_type_io_data, IOFuncSelector, INT2OID, INT4OID};
+use crate::functions::lsyscache::{INT2OID, INT4OID, IOFuncSelector, get_type_io_data};
 use crate::functions::numutils::pg_strtoint32;
 use crate::functions::quote::{quote_all_identifiers, quote_identifier, quote_literal_cstr};
 
@@ -367,7 +367,7 @@ mod tests {
 
     use crate::functions::arrayfuncs::tests::array;
     use crate::functions::varlena::testing::*;
-    use crate::functions::{oid_function_call, FixedSession, Site};
+    use crate::functions::{FixedSession, Site, oid_function_call};
 
     #[test]
     #[rustfmt::skip]

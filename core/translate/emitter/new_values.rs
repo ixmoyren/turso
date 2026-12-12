@@ -4,7 +4,7 @@ use crate::ast;
 use crate::dialect::{CastContext, CastDecision, CastSource, Untyped};
 use crate::schema::{BTreeTable, Column, ColumnLayout};
 use crate::translate::expr::{
-    emit_custom_type_encode_columns, translate_expr_no_constant_opt, NoConstantOptReason,
+    NoConstantOptReason, emit_custom_type_encode_columns, translate_expr_no_constant_opt,
 };
 use crate::translate::plan::ColumnMask;
 use crate::vdbe::affinity::Affinity;

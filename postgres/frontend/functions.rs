@@ -1,23 +1,23 @@
-use crate::acl::{acl_role_name, Privileges as AclPrivileges};
+use crate::acl::{Privileges as AclPrivileges, acl_role_name};
 use crate::catalog::{
-    regclass_text, role_name_by_oid, role_oid, role_oid_by_name, IndexDefinitionPart,
+    IndexDefinitionPart, regclass_text, role_name_by_oid, role_oid, role_oid_by_name,
 };
 use crate::error::{sqlstate_error, sqlstate_error_with_hint};
 use crate::namespace::acl::{
-    role_has_schema_privileges, schema_named, schema_of_oid, SchemaPrivilegeQuery,
+    SchemaPrivilegeQuery, role_has_schema_privileges, schema_named, schema_of_oid,
 };
 use crate::pg_type::StoredInterval;
 use crate::pg_type::{
-    built_in_type_named, char_text, lookup_type_name, regtype_text, type_input, NamedTypeKind,
+    NamedTypeKind, built_in_type_named, char_text, lookup_type_name, regtype_text, type_input,
 };
-use crate::settings::{find_parameter, Parameter, SettingScope};
+use crate::settings::{Parameter, SettingScope, find_parameter};
 use std::collections::HashSet;
 use std::fmt;
 use std::sync::Arc;
 use turso_core::native_ext::{FunctionArity, ReturnType, ScalarCall, ScalarFunction, ScalarReturn};
 use turso_core::security::roles::RoleId;
 
-use crate::roles::{connection_roles, RoleCatalog};
+use crate::roles::{RoleCatalog, connection_roles};
 use turso_core::dialect::ScalarFuncContext;
 use turso_core::types::{IOResultOr, TextOutput};
 use turso_core::{
@@ -32,7 +32,7 @@ use turso_pg_catalog::errcodes::{
     ERRCODE_STATEMENT_TOO_COMPLEX, ERRCODE_UNDEFINED_FUNCTION, ERRCODE_UNDEFINED_OBJECT,
     ERRCODE_UNTRANSLATABLE_CHARACTER,
 };
-pub(crate) use turso_pg_catalog::{float4_text, float8_text, float_numeric_text};
+pub(crate) use turso_pg_catalog::{float_numeric_text, float4_text, float8_text};
 use turso_pg_parser::datetime_unit::DatetimeUnit;
 use turso_pg_parser::role_keyword::RoleKeyword;
 
@@ -651,7 +651,7 @@ fn exec_current_schemas(conn: &Connection, argument: &Value) -> Result<Option<St
                 return Err(undefined_function(
                     "current_schemas",
                     &[pg_type_name(value)],
-                ))
+                ));
             }
         },
     };
@@ -1085,7 +1085,7 @@ fn exec_json_strip_nulls(value: &Value) -> Result<Option<Json>> {
             return Err(undefined_function(
                 "json_strip_nulls",
                 &[pg_type_name(other)],
-            ))
+            ));
         }
     };
     // Validate first, so the walk below can assume well-formed input.
@@ -1117,14 +1117,14 @@ pub(crate) fn exec_json_each(value: &Value, rows: &mut Vec<Vec<Value>>) -> Resul
                 ERRCODE_INVALID_PARAMETER_VALUE,
                 "cannot deconstruct an array as an object",
                 None,
-            ))
+            ));
         }
         _ => {
             return Err(sqlstate_error(
                 ERRCODE_INVALID_PARAMETER_VALUE,
                 "cannot deconstruct a scalar",
                 None,
-            ))
+            ));
         }
     }
     walk_json_members(json, |key, value| {
@@ -1322,7 +1322,7 @@ fn exec_jsonb_exists(json: &Value, key: &Value) -> Result<Option<Boolean>> {
             return Err(undefined_function(
                 "jsonb_exists",
                 &["jsonb", pg_type_name(other)],
-            ))
+            ));
         }
     };
     let keys = json_top_level_keys(document)?;
@@ -1563,7 +1563,7 @@ fn json_document<'a>(value: &'a Value, op: &str, right_type: &str) -> Result<Opt
         Value::Null => return Ok(None),
         Value::Text(text) => text.as_str(),
         Value::Numeric(_) | Value::Blob(_) => {
-            return Err(undefined_operator(pg_type_name(value), op, right_type))
+            return Err(undefined_operator(pg_type_name(value), op, right_type));
         }
     };
     serde_json::from_str::<serde::de::IgnoredAny>(json).map_err(|_| invalid_json())?;
@@ -3256,7 +3256,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 use turso_pg_catalog::{Oid, PgProc};
 
-pub(crate) use call::{oid_function_call, Call, Internal, ResultColumn, Site, INVALID_OID};
+pub(crate) use call::{Call, INVALID_OID, Internal, ResultColumn, Site, oid_function_call};
 pub(crate) use session::{EnumLabel, EnumType, FixedSession, ProcDescription, Session};
 
 /// A port of one C function of PostgreSQL that returns one value.

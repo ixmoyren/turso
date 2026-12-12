@@ -1,27 +1,27 @@
-use super::{emit_columns_and_dependencies, Resolver, Result, TranslateCtx};
+use super::{Resolver, Result, TranslateCtx, emit_columns_and_dependencies};
 use crate::ast::{TableInternalId, TriggerEvent};
 use crate::namespace::NamespaceRef;
 use crate::{
-    emit_explain,
+    Connection, emit_explain,
     schema::{BTreeTable, ColumnLayout, ForeignKey, Index, ResolvedFkRef},
     sync::Arc,
     translate::{
         emitter::{
-            emit_cdc_autocommit_commit, emit_cdc_delete, emit_index_column_value_old_image,
-            emit_partial_index_where_old_image, emit_program_for_select,
-            gencol::emit_row_from_cursor, has_triggers_including_temp, prepare_cdc_if_necessary,
-            OperationMode, TriggerTime,
+            OperationMode, TriggerTime, emit_cdc_autocommit_commit, emit_cdc_delete,
+            emit_index_column_value_old_image, emit_partial_index_where_old_image,
+            emit_program_for_select, gencol::emit_row_from_cursor, has_triggers_including_temp,
+            prepare_cdc_if_necessary,
         },
         eqp::eqp_detail_for_table_op,
         expr::{
-            emit_returning_results, emit_returning_scan_back, emit_table_column,
-            restore_returning_row_image_in_cache, seed_returning_row_image_in_cache,
-            ReturningBufferCtx,
+            ReturningBufferCtx, emit_returning_results, emit_returning_scan_back,
+            emit_table_column, restore_returning_row_image_in_cache,
+            seed_returning_row_image_in_cache,
         },
         fkeys::{
-            build_index_affinity_string, emit_child_key_in_parent_form,
+            ForeignKeyActions, build_index_affinity_string, emit_child_key_in_parent_form,
             emit_child_value_in_parent_form, emit_guarded_fk_decrement, open_read_index,
-            open_read_table, ForeignKeyActions,
+            open_read_table,
         },
         main_loop::{CloseLoop, InitLoop, OpenLoop},
         plan::{
@@ -29,16 +29,15 @@ use crate::{
             ResultSetColumn, Search, TableReferences,
         },
         subquery::{emit_non_from_clause_subqueries_for_eval_at, emit_non_from_clause_subquery},
-        trigger_exec::{fire_triggers, FiringEvent, FiringRow, FiringStatement},
+        trigger_exec::{FiringEvent, FiringRow, FiringStatement, fire_triggers},
     },
     vdbe::{
+        BranchOffset,
         builder::{CursorKey, CursorType, ProgramBuilder},
         insn::{ClearBtreeCount, Insn, RegisterOrLiteral},
-        BranchOffset,
     },
-    Connection,
 };
-use tracing::{instrument, Level};
+use tracing::{Level, instrument};
 use turso_macros::turso_assert;
 
 #[instrument(skip_all, level = Level::DEBUG)]

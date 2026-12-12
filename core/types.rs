@@ -8,9 +8,9 @@ use crate::alloc::*;
 use crate::error::LimboError;
 use crate::ext::{ExtValue, ExtValueType};
 use crate::index_method::IndexMethodCursor;
-use crate::numeric::double::Double;
 use crate::numeric::Numeric;
-use crate::numeric::{format_float, IntegerText};
+use crate::numeric::double::Double;
+use crate::numeric::{IntegerText, format_float};
 use crate::pseudo::PseudoCursor;
 use crate::schema::Index;
 use crate::storage::btree::{BTreeCursor, CursorTrait};
@@ -20,10 +20,10 @@ use crate::storage::sqlite3_ondisk::{
 };
 use crate::translate::collate::CollationSeq;
 use crate::translate::plan::IterationDirection;
-use crate::vdbe::sorter::Sorter;
 use crate::vdbe::Register;
+use crate::vdbe::sorter::Sorter;
 use crate::vtab::VirtualTableCursor;
-use crate::{Completion, CompletionError, Result, IO};
+use crate::{Completion, CompletionError, IO, Result};
 use std::borrow::{Borrow, Cow};
 use std::cell::Cell;
 use std::cmp::Ordering;
@@ -41,7 +41,7 @@ pub use custom_type::{
     Conversion, ConversionFn, Order, Subscript, TextInput, TextOutput, TextOutputFn, Type, UserType,
 };
 pub use enum_type::{
-    alter_enum_values, enum_identity_of, resolve_enum_values, AlteredEnum, EnumValue, NewLabelId,
+    AlteredEnum, EnumValue, NewLabelId, alter_enum_values, enum_identity_of, resolve_enum_values,
 };
 
 /// SQLite by default uses 2000 as maximum numbers in a row.
@@ -993,7 +993,6 @@ impl Value {
     }
 }
 
-#[allow(unpredictable_function_pointer_comparisons)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExternalAggState {
     pub context: usize,
@@ -4575,9 +4574,11 @@ mod tests {
         let corrupt = [3u8, 1, 33, 7, b'a', b'b'];
         let record_ref = ImmutableRecordRef::from_bin_record(&corrupt);
         assert!(record_ref.get_values().is_err());
-        assert!(record_ref
-            .get_values_inline(&mut InlineValues::new())
-            .is_err());
+        assert!(
+            record_ref
+                .get_values_inline(&mut InlineValues::new())
+                .is_err()
+        );
     }
 
     fn compare_immutable_for_testing(
@@ -5496,7 +5497,7 @@ mod tests {
     fn test_serialize_blob() {
         let blob = std::vec![1, 2, 3, 4, 5];
         let record = Record::new(vec![
-            Value::from_slice(&blob).expect(crate::alloc::ALLOC_ERR_MSG)
+            Value::from_slice(&blob).expect(crate::alloc::ALLOC_ERR_MSG),
         ]);
         let mut buf = std::vec::Vec::new();
         record.serialize(&mut buf);
@@ -5756,8 +5757,8 @@ mod tests {
     #[test]
     fn index_info_describes_only_an_equal_index() {
         use crate::ast::NullsOrder;
-        use crate::schema::ident::Ident;
         use crate::schema::IndexColumn;
+        use crate::schema::ident::Ident;
 
         let one_column = Index {
             name: Ident::internal("i".to_string()),

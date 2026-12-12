@@ -1,10 +1,11 @@
 //! The type of an expression, by the rules of SQLite.
 
-use crate::resolve::{resolve_call_result, ArgType, CallResult, PgCatalog};
+use crate::resolve::{ArgType, CallResult, PgCatalog, resolve_call_result};
 use turso_core::ast;
 use turso_core::dialect::{
-    array_valued_type, cast_type, field_type, first_and_third_arguments, iif_values, is_domain,
-    literal_default_value, same_type_def, without_domain, BuiltinType, ExprType, ExprTyper,
+    BuiltinType, ExprType, ExprTyper, array_valued_type, cast_type, field_type,
+    first_and_third_arguments, iif_values, is_domain, literal_default_value, same_type_def,
+    without_domain,
 };
 use turso_core::function::{AggFunc, Func, ResultType, ReturnType, ScalarFunc, WindowFunc};
 use turso_core::schema::{Schema, TypeDef};

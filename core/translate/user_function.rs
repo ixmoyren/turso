@@ -6,10 +6,10 @@ use std::sync::Arc;
 
 use crate::ast;
 use crate::{
+    Connection, MAIN_DB_ID, Result,
     dialect::{CatalogCmd, CmdContext, CreateFunction, DropFunction},
     translate::{catalog::check_sql_function_body, emitter::Resolver, schema::emit_schema_cookie},
     vdbe::builder::ProgramBuilder,
-    Connection, Result, MAIN_DB_ID,
 };
 
 /// `CREATE [OR REPLACE] FUNCTION`. Fails when the engine cannot compile

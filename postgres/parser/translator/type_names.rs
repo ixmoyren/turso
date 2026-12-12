@@ -1,10 +1,10 @@
 //! How the translator reads the name of a type.
 
-use super::{check_array_dimensions, type_name_integer_typmods, PostgreSQLTranslator};
+use super::{PostgreSQLTranslator, check_array_dimensions, type_name_integer_typmods};
+use crate::ParseError;
 use crate::names::{
     extract_key_columns, is_default_schema, is_mangled_name, is_pg_catalog, object_name,
 };
-use crate::ParseError;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use turso_ast as ast;
@@ -66,8 +66,12 @@ impl PostgreSQLTranslator {
     /// Replaces the name of each user type by the key that `resolve` gives.
     pub fn with_type_resolver(
         mut self,
-        resolve: impl Fn(Option<&str>, &str, TypeResolution) -> Result<Option<ResolvedTypeName>, ParseError>
-            + 'static,
+        resolve: impl Fn(
+            Option<&str>,
+            &str,
+            TypeResolution,
+        ) -> Result<Option<ResolvedTypeName>, ParseError>
+        + 'static,
     ) -> Self {
         self.type_naming.resolver = Some(Box::new(resolve));
         self

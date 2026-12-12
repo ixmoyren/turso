@@ -299,7 +299,9 @@ mod tests {
     fn keywords_and_separators_are_nodes() {
         assert_eq!(
             describe("YYYY-MM-DD HH24:MI"),
-            ["YYYY:0", "'-'", "MM:0", "'-'", "DD:0", "' '", "HH24:0", "':'", "MI:0"]
+            [
+                "YYYY:0", "'-'", "MM:0", "'-'", "DD:0", "' '", "HH24:0", "':'", "MI:0"
+            ]
         );
     }
 

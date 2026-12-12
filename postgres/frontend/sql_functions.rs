@@ -21,8 +21,8 @@ use turso_core::namespace::{NamespaceId, NamespaceRef, Qualifier};
 use turso_core::schema::Schema;
 use turso_core::security::roles::RoleId;
 use turso_core::{
-    walk_expr_mut, Connection, Dialect, FunctionScope, LimboError, SqlFunctionLookup, WalkControl,
-    MAIN_DB_ID,
+    Connection, Dialect, FunctionScope, LimboError, MAIN_DB_ID, SqlFunctionLookup, WalkControl,
+    walk_expr_mut,
 };
 use turso_pg_catalog::errcodes::{
     ERRCODE_AMBIGUOUS_FUNCTION, ERRCODE_DEPENDENT_OBJECTS_STILL_EXIST, ERRCODE_DUPLICATE_FUNCTION,
@@ -32,16 +32,16 @@ use turso_pg_catalog::errcodes::{
 };
 use turso_pg_parser::quote_identifier;
 use turso_pg_parser::translator::{
-    parse_sql_function_definition, qualified_function_name, split_function_name,
     FunctionPlannerHints, FunctionVolatility, PgCreateFunctionStmt, PgDropFunctionStmt,
-    PgFunctionTarget, SqlFunctionDefinition, SqlFunctionParameter,
+    PgFunctionTarget, SqlFunctionDefinition, SqlFunctionParameter, parse_sql_function_definition,
+    qualified_function_name, split_function_name,
 };
 
 use crate::error::{not_supported, sqlstate_error};
 use crate::namespace::acl::{
     check_schema_usage, role_has_namespace_privilege, schema_permission_denied,
 };
-use crate::resolve::{resolve_function, Catalog, FunctionName, PgCatalog, ProcRow, Resolution};
+use crate::resolve::{Catalog, FunctionName, PgCatalog, ProcRow, Resolution, resolve_function};
 use crate::schema_state;
 
 /// A function that a user defined in SQL.

@@ -37,8 +37,8 @@ use turso_core::{
 use turso_pg_catalog::{CatalogTable, PgAttrdef};
 
 use crate::catalog_table::catalog;
-use crate::catalog_writer::{emit_oid_reference, CatalogWriter, Duplicates, RowRegs};
-use crate::classes::{class_catalog, ClassCatalog};
+use crate::catalog_writer::{CatalogWriter, Duplicates, RowRegs, emit_oid_reference};
+use crate::classes::{ClassCatalog, class_catalog};
 use crate::depends::{self, Dependency, DependencyKind, ObjectAddress, Oid};
 use crate::oids::FIRST_NORMAL_OBJECT_ID;
 use crate::schema_state::{change_schema_state, emit_catalog_apply, schema_state};
@@ -81,8 +81,12 @@ impl ColumnDefaults {
         for row in rows {
             let corrupt =
                 || LimboError::Corrupt(format!("{} has an invalid row: {row:?}", PgAttrdef::NAME));
-            let [Value::Numeric(Numeric::Integer(oid)), Value::Numeric(Numeric::Integer(table_oid)), Value::Numeric(Numeric::Integer(column_number)), Value::Text(adbin)] =
-                row.as_slice()
+            let [
+                Value::Numeric(Numeric::Integer(oid)),
+                Value::Numeric(Numeric::Integer(table_oid)),
+                Value::Numeric(Numeric::Integer(column_number)),
+                Value::Text(adbin),
+            ] = row.as_slice()
             else {
                 return Err(corrupt());
             };
@@ -501,8 +505,10 @@ impl DefaultsChange {
     fn apply_to(&self, defaults: &mut ColumnDefaults, values: &[Value]) -> Result<()> {
         match *self {
             Self::Created { column_number } => {
-                let [Value::Numeric(Numeric::Integer(table_oid)), Value::Numeric(Numeric::Integer(oid))] =
-                    values
+                let [
+                    Value::Numeric(Numeric::Integer(table_oid)),
+                    Value::Numeric(Numeric::Integer(oid)),
+                ] = values
                 else {
                     return Err(LimboError::InternalError(format!(
                         "a new default carries the oids of its table and itself, not {values:?}"

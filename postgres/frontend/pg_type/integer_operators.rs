@@ -2,10 +2,10 @@
 //! bigint, such as `int4pl` for `integer + integer` and `int48mul` for
 //! `integer * bigint`.
 
-use super::operator_function::{
-    evaluate, operator_arity, register_functions, register_functions_by_oid, Step,
-};
 use super::IntegerType;
+use super::operator_function::{
+    Step, evaluate, operator_arity, register_functions, register_functions_by_oid,
+};
 use crate::error::sqlstate_error;
 use crate::operators::integer_type;
 use std::sync::Arc;

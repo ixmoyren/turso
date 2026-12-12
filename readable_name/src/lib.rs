@@ -6,14 +6,14 @@
 mod names;
 
 use names::{ADJECTIVES, NAMES};
-use rand::Rng;
+use rand::RngExt;
 use rand::seq::IndexedRandom;
 
 /// Generate a readable name with a custom separator.
 ///
 /// Picks one adjective and one name uniformly at random and joins them with
 /// `separator`.
-pub fn readable_name_custom<R: Rng + ?Sized>(separator: &str, rng: &mut R) -> String {
+pub fn readable_name_custom<R: RngExt + ?Sized>(separator: &str, rng: &mut R) -> String {
     format!(
         "{}{}{}",
         ADJECTIVES

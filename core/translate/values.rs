@@ -6,7 +6,8 @@ use crate::translate::result_row::{
     emit_columns_to_destination, emit_offset, emit_result_row_and_limit,
 };
 use crate::vdbe::BranchOffset;
-use crate::Result;
+use crate::vdbe::builder::ProgramBuilder;
+use crate::vdbe::insn::{IdxInsertFlags, InsertFlags, Insn, to_u32};
 use compact_str::CompactString;
 
 pub(super) fn emit_values(

@@ -564,7 +564,7 @@ pub trait Dialect: Send + Sync + 'static {
     /// stores ownership. None means ownership is unknown, and only a
     /// superuser may drop or alter the relation.
     fn relation_owner(&self, schema: &Schema, namespace: NamespaceId, name: &str)
-        -> Option<RoleId>;
+    -> Option<RoleId>;
 
     /// The sequences of `namespace` that `column` of table `table` owns, or
     /// that any column of the table owns when `column` is None.
@@ -1113,8 +1113,8 @@ pub struct OperatorFunction {
 
 pub use crate::translate::alter::literal_default_value;
 pub use crate::translate::expr::expr_type::{
-    array_valued_type, cast_type, column_type_refs, field_type, first_and_third_arguments,
-    iif_values, is_domain, same_type_def, without_domain, BuiltinType, ExprType, ExprTyper,
+    BuiltinType, ExprType, ExprTyper, array_valued_type, cast_type, column_type_refs, field_type,
+    first_and_third_arguments, iif_values, is_domain, same_type_def, without_domain,
 };
 
 /// What a dialect decided for the call of a function.

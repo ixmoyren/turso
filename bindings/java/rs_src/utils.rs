@@ -42,7 +42,7 @@ pub(crate) fn utf8_byte_arr_to_str(env: &Env, bytes: &JByteArray) -> crate::erro
 /// ```rust
 /// set_err_msg_and_throw_exception(env, obj, Codes::SQLITE_ERROR, "An error occurred".to_string());
 /// ```
-pub(crate) fn set_err_msg_and_throw_exception<'local>(
+pub fn set_err_msg_and_throw_exception<'local>(
     env: &mut Env<'local>,
     obj: JObject<'local>,
     err_code: i32,

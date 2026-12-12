@@ -75,13 +75,13 @@ pub(crate) fn register_extension(ext_api: &mut ExtensionApi) {
 }
 
 macro_rules! ok_tri {
-    ($e:expr_2021) => {
+    ($e:expr) => {
         match $e {
             Some(val) => val,
             None => return Value::error(ResultCode::Error),
         }
     };
-    ($e:expr_2021, $msg:expr_2021) => {
+    ($e:expr, $msg:expr) => {
         match $e {
             Some(val) => val,
             None => return Value::error_with_message($msg.to_string()),
@@ -90,13 +90,13 @@ macro_rules! ok_tri {
 }
 
 macro_rules! tri {
-    ($e:expr_2021) => {
+    ($e:expr) => {
         match $e {
             Ok(val) => val,
             Err(err) => return Value::error_with_message(err.to_string()),
         }
     };
-    ($e:expr_2021, $msg:expr_2021) => {
+    ($e:expr, $msg:expr) => {
         match $e {
             Ok(val) => val,
             Err(_) => return Value::error_with_message($msg.to_string()),
@@ -106,13 +106,13 @@ macro_rules! tri {
 
 /// Checks to see if e's enum is of type val
 macro_rules! value_tri {
-    ($e:expr_2021, $val:pat) => {
+    ($e:expr, $val:pat) => {
         match $e {
             $val => (),
             _ => return Value::error(ResultCode::InvalidArgs),
         }
     };
-    ($e:expr_2021, $val:pat, $msg:expr_2021) => {
+    ($e:expr, $val:pat, $msg:expr) => {
         match $e {
             $val => (),
             _ => return Value::error_with_message($msg.to_string()),

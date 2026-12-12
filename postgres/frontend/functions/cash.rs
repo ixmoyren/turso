@@ -25,13 +25,13 @@ use turso_pg_catalog::Oid;
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_DIVISION_BY_ZERO, ERRCODE_FEATURE_NOT_SUPPORTED,
-    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_DIVISION_BY_ZERO, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_TEXT_REPRESENTATION,
+    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ereport,
 };
 use crate::functions::float::{float8_div, float8_mul};
 use crate::functions::numutils::isspace;
 use crate::functions::pqformat::pq_copymsgbytes;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     cash_in,
@@ -186,11 +186,7 @@ fn decimal_point_and_separator(lconvert: &Lconv) -> (u8, &'static str) {
 
 /// `text` if it is not empty, else `default`.
 fn or_default(text: &'static str, default: &'static str) -> &'static str {
-    if text.is_empty() {
-        default
-    } else {
-        text
-    }
+    if text.is_empty() { default } else { text }
 }
 
 /// The factor between an amount and its `money`: 10 to the power of the

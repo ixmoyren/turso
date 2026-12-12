@@ -7,7 +7,7 @@ mod arrays;
 pub(crate) use arrays::convert_array;
 
 use crate::casts::{
-    convert, modifier_coercion_function, resolve, CastType, CastType::*, Resolution,
+    CastType, CastType::*, Resolution, convert, modifier_coercion_function, resolve,
 };
 use crate::error::{sqlstate_error, sqlstate_error_with_hint};
 use crate::functions::format_type;
@@ -386,7 +386,7 @@ fn table_cast(
                 ERRCODE_FEATURE_NOT_SUPPORTED,
                 "a cast from numeric to this type is not supported".to_string(),
                 None,
-            ))
+            ));
         }
         CastRule::Engine => return Ok(None),
     };

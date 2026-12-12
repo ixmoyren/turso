@@ -2,13 +2,13 @@
 //! integer, a REAL, text (which may be NaN or an infinity) or a stored numeric,
 //! and give a stored numeric.
 
-use super::operator_function::{operator_arity, register_functions, Step};
+use super::operator_function::{Step, operator_arity, register_functions};
 use std::sync::Arc;
 use turso_core::native_ext::{Aggregate, AggregateFunction, FunctionArity};
 use turso_core::types::IOResultOr;
 use turso_core::{
-    numeric_arithmetic, numeric_function, ExternalFunc, IOResult, NumericFunction, NumericOperator,
-    OpenOptions, Result, Value,
+    ExternalFunc, IOResult, NumericFunction, NumericOperator, OpenOptions, Result, Value,
+    numeric_arithmetic, numeric_function,
 };
 
 const FUNCTIONS: [(&str, NumericOperator); 6] = [

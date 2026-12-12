@@ -56,14 +56,14 @@ use crate::functions::arrayutils::array_get_integer_typmods;
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_ARGUMENT_FOR_LOG,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_ARGUMENT_FOR_LOG,
     ERRCODE_INVALID_ARGUMENT_FOR_POWER_FUNCTION,
     ERRCODE_INVALID_ARGUMENT_FOR_WIDTH_BUCKET_FUNCTION, ERRCODE_INVALID_BINARY_REPRESENTATION,
     ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_INVALID_PRECEDING_OR_FOLLOWING_SIZE,
-    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, Report, ereport,
 };
 use crate::functions::numutils::isspace;
-use crate::functions::{ports, set_ports, Port, Rows, SetPort};
+use crate::functions::{Port, Rows, SetPort, ports, set_ports};
 
 use crate::functions::float::snprintf::pg_strfromd;
 use crate::functions::float::{float4in_internal, float8in_internal};
@@ -78,17 +78,17 @@ use aggregate::{
     numeric_stddev_pop, numeric_stddev_samp, numeric_sum, numeric_var_pop, numeric_var_samp,
 };
 use math::{
-    ceil_var, estimate_ln_dweight, exp_var, floor_var, gcd_var, ln_var, log_var, power_var,
-    sqrt_var, LOG10_E, NUMERIC_MAX_RESULT_SCALE,
+    LOG10_E, NUMERIC_MAX_RESULT_SCALE, ceil_var, estimate_ln_dweight, exp_var, floor_var, gcd_var,
+    ln_var, log_var, power_var, sqrt_var,
 };
 use var::{
-    add_var, cmp_var, cmp_var_common, div_var, division_by_zero, get_str_from_var,
-    get_str_from_var_sci, int128_to_numericvar, int64_to_numericvar, invalid_syntax, mod_var,
-    mul_var, numericvar_to_double_no_overflow, numericvar_to_int32, numericvar_to_int64,
+    CONST_MINUS_ONE, CONST_ONE, CONST_ZERO, DEC_DIGITS, Digits, NBASE, NUMERIC_MAX_DISPLAY_SCALE,
+    NUMERIC_MIN_DISPLAY_SCALE, NUMERIC_MIN_SIG_DIGITS, NUMERIC_WEIGHT_MAX, add_var, cmp_var,
+    cmp_var_common, div_var, division_by_zero, get_str_from_var, get_str_from_var_sci,
+    int64_to_numericvar, int128_to_numericvar, invalid_syntax, mod_var, mul_var,
+    numericvar_to_double_no_overflow, numericvar_to_int32, numericvar_to_int64,
     numericvar_to_uint64, round_var, select_div_scale, set_var_from_non_decimal_integer_str,
-    set_var_from_str, sub_var, trunc_var, value_overflows_numeric_format, Digits, CONST_MINUS_ONE,
-    CONST_ONE, CONST_ZERO, DEC_DIGITS, NBASE, NUMERIC_MAX_DISPLAY_SCALE, NUMERIC_MIN_DISPLAY_SCALE,
-    NUMERIC_MIN_SIG_DIGITS, NUMERIC_WEIGHT_MAX,
+    set_var_from_str, sub_var, trunc_var, value_overflows_numeric_format,
 };
 
 pub(crate) use var::{NumericDigit, NumericVar, Sign};
@@ -474,7 +474,7 @@ fn numeric_recv(call: &Call<'_>) -> Result<Value> {
             return Err(ereport(
                 ERRCODE_INVALID_BINARY_REPRESENTATION,
                 "invalid sign in external \"numeric\" value",
-            ))
+            ));
         }
     };
     let dscale = getmsgint()?;
@@ -610,7 +610,7 @@ fn numerictypmodin(call: &Call<'_>) -> Result<Value> {
             return Err(ereport(
                 ERRCODE_INVALID_PARAMETER_VALUE,
                 "invalid NUMERIC type modifier",
-            ))
+            ));
         }
     };
     Ok(datum::int32(typmod))
@@ -885,11 +885,7 @@ fn in_range_numeric_numeric(call: &Call<'_>) -> Result<Value> {
     let result = if val.is_nan() {
         // NaN sorts after every other value (see `cmp_numerics`). The
         // offset does not change that.
-        if base.is_nan() {
-            true
-        } else {
-            !less
-        }
+        if base.is_nan() { true } else { !less }
     } else if base.is_nan() {
         less
     } else if offset.is_special() {
@@ -900,38 +896,22 @@ fn in_range_numeric_numeric(call: &Call<'_>) -> Result<Value> {
             true
         } else if sub {
             // base - offset is -Infinity.
-            if less {
-                val.is_ninf()
-            } else {
-                true
-            }
+            if less { val.is_ninf() } else { true }
         } else {
             // base + offset is Infinity.
-            if less {
-                true
-            } else {
-                val.is_pinf()
-            }
+            if less { true } else { val.is_pinf() }
         }
     } else if val.is_special() {
         // The offset is finite here, and does not change the result.
         if val.is_pinf() {
-            if base.is_pinf() {
-                true
-            } else {
-                !less
-            }
+            if base.is_pinf() { true } else { !less }
         } else if base.is_ninf() {
             true
         } else {
             less
         }
     } else if base.is_special() {
-        if base.is_ninf() {
-            !less
-        } else {
-            less
-        }
+        if base.is_ninf() { !less } else { less }
     } else {
         // The sum can overflow the numeric format. That is not probable,
         // and nothing prevents it.
@@ -1676,11 +1656,7 @@ pub(super) fn cmp_numerics(num1: Numeric<'_>, num2: Numeric<'_>) -> i32 {
             -1
         }
     } else if num2.is_special() {
-        if num2.is_ninf() {
-            1
-        } else {
-            -1
-        }
+        if num2.is_ninf() { 1 } else { -1 }
     } else {
         cmp_var_common(
             num1.digits(),

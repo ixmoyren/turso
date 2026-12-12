@@ -3,23 +3,23 @@ use crate::ast::{self, Expr, QualifiedName, SortOrder, SortedColumn, TableIntern
 use crate::dialect::{CatalogCmd, CmdContext, CreateIndex, Dialect, DropIndex};
 use crate::error::SQLITE_CONSTRAINT_UNIQUE;
 use crate::index_method::IndexMethodConfiguration;
-use crate::namespace::{is_reserved_object_name, NamespaceRef};
+use crate::namespace::{NamespaceRef, is_reserved_object_name};
 use crate::numeric::Numeric;
 use crate::schema::ident::Ident;
 use crate::schema::{
-    Column, GeneratedType, Schema, Table, EXPR_INDEX_SENTINEL, RESERVED_TABLE_PREFIXES,
+    Column, EXPR_INDEX_SENTINEL, GeneratedType, RESERVED_TABLE_PREFIXES, Schema, Table,
 };
 use crate::sync::Arc;
 use crate::translate::{
     catalog::CatalogContext,
-    collate::{key_collation, CollationSeq, TextCollation},
+    collate::{CollationSeq, TextCollation, key_collation},
     emitter::Resolver,
     expr::emit_constraint_values_output,
-    expr::expr_type::{column_type, column_type_refs, type_of, type_ordering, ExprType, TypeEnv},
+    expr::expr_type::{ExprType, TypeEnv, column_type, column_type_refs, type_of, type_ordering},
     expr::{
-        bind_self_reference, bound_to_table, emit_stored_column, emit_table_column,
-        translate_condition_expr, translate_expr, unwrap_parens, walk_expr_mut, ConditionMetadata,
-        SelfReference, WalkControl,
+        ConditionMetadata, SelfReference, WalkControl, bind_self_reference, bound_to_table,
+        emit_stored_column, emit_table_column, translate_condition_expr, translate_expr,
+        unwrap_parens, walk_expr_mut,
     },
     insert::format_unique_violation_desc,
     plan::{ColumnUsedMask, IterationDirection, JoinedTable, Operation, Scan, TableReferences},
@@ -27,14 +27,14 @@ use crate::translate::{
 use crate::type_ordering::TypeOrdering;
 use crate::util::escape_sql_string_literal;
 use crate::vdbe::builder::{CursorKey, ProgramBuilderOpts, SelfTableContext};
-use crate::vdbe::insn::{to_u32, ClearBtreeCount, ConstraintInfo, Cookie};
-use crate::{bail_parse_error, LimboError, SymbolTable, MAIN_DB_ID, TEMP_DB_ID};
+use crate::vdbe::insn::{ClearBtreeCount, ConstraintInfo, Cookie, to_u32};
+use crate::{LimboError, MAIN_DB_ID, SymbolTable, TEMP_DB_ID, bail_parse_error};
 use crate::{
     schema::{
         BTreeTable, BoundIndexExpressions, Index, IndexColumn, PseudoCursorType, SchemaObjectType,
     },
     storage::pager::CreateBTreeFlags,
-    util::{normalize_ident, PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX},
+    util::{PRIMARY_KEY_AUTOMATIC_INDEX_NAME_PREFIX, normalize_ident},
     vdbe::{
         builder::{CursorType, ProgramBuilder},
         insn::{IdxInsertFlags, Insn, RegisterOrLiteral, SorterOpenData},

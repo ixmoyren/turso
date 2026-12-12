@@ -4,13 +4,13 @@
 //! the inner value.
 
 use proc_macro2::{Span, TokenStream, TokenTree};
-use quote::{format_ident, quote, ToTokens};
+use quote::{ToTokens, format_ident, quote};
 use std::collections::HashSet;
 use syn::parse::{Parse, ParseStream};
 use syn::visit_mut::{self, VisitMut};
 use syn::{
-    braced, Expr, FnArg, GenericParam, Ident, ImplItem, ItemImpl, ItemTrait, Lifetime, LitStr,
-    Path, ReturnType, Signature, Token, TraitItem, TraitItemFn, Type,
+    Expr, FnArg, GenericParam, Ident, ImplItem, ItemImpl, ItemTrait, Lifetime, LitStr, Path,
+    ReceiverKind, ReturnType, Signature, Token, TraitItem, TraitItemFn, Type, braced,
 };
 
 pub(crate) fn delegatable(attr: TokenStream, item: TokenStream) -> TokenStream {
@@ -183,13 +183,12 @@ fn forwarding_signature(
     let Some(receiver) = sig.receiver() else {
         return Err("it has no `self` parameter".into());
     };
-    let receiver = match &*receiver.ty {
-        Type::Reference(reference) if is_self(&reference.elem) => {
-            let lifetime = &reference.lifetime;
-            let mutability = &reference.mutability;
+    let receiver = match &receiver.kind {
+        ReceiverKind::Reference(_, lifetime, mutability) => {
             quote!(& #lifetime #mutability self)
         }
-        ty if is_self(ty) => quote!(self),
+        ReceiverKind::Value => quote!(self),
+        ReceiverKind::Typed(_, ty) if is_self(ty) => quote!(self),
         _ => return Err("it does not take `self`, `&self` or `&mut self`".into()),
     };
     // A method that uses `Self` gives or takes the decorator, and the inner
@@ -223,12 +222,12 @@ fn forwarding_signature(
             quote!(#arrow #ty)
         }
     };
-    let unsafety = &sig.unsafety;
+    let safety = &sig.safety;
     let ident = &sig.ident;
     let generics = &sig.generics;
     let where_clause = &sig.generics.where_clause;
     Ok(quote! {
-        #unsafety fn #ident #generics (#receiver #(, #params)*) #output #where_clause;
+        #safety fn #ident #generics (#receiver #(, #params)*) #output #where_clause;
     })
 }
 
@@ -382,9 +381,9 @@ impl VisitMut for AliasParams {
         }
     }
 
-    fn visit_type_bare_fn_mut(&mut self, bare_fn: &mut syn::TypeBareFn) {
+    fn visit_type_fn_ptr_mut(&mut self, fn_ptr: &mut syn::TypeFnPtr) {
         self.fn_type_depth += 1;
-        visit_mut::visit_type_bare_fn_mut(self, bare_fn);
+        visit_mut::visit_type_fn_ptr_mut(self, fn_ptr);
         self.fn_type_depth -= 1;
     }
 
@@ -430,7 +429,7 @@ impl VisitMut for AliasParams {
 fn expand_delegate(attr: TokenStream, item: TokenStream) -> syn::Result<TokenStream> {
     let DelegateArgs { to } = syn::parse2(attr)?;
     let item: ItemImpl = syn::parse2(item)?;
-    let Some((None, trait_path, _)) = &item.trait_ else {
+    let Some((trait_path, _)) = &item.trait_ else {
         return Err(syn::Error::new_spanned(
             &item.self_ty,
             "`#[delegate]` needs an impl of a trait",
@@ -496,7 +495,7 @@ fn expand_delegate_impl(input: DelegateImplInput) -> TokenStream {
     let trait_path = item
         .trait_
         .as_ref()
-        .map(|(_, path, _)| path.clone())
+        .map(|(path, _)| path.clone())
         .expect("`#[delegate]` accepts only an impl of a trait");
     let mut errors = TokenStream::new();
     for (ident, reason) in &cannot {
@@ -598,15 +597,11 @@ fn forwarding_method(
     let receiver = sig
         .receiver()
         .expect("the macro of the trait gives only methods with `self`");
-    let (receiver, target) = match &*receiver.ty {
-        Type::Reference(reference) => {
-            let lifetime = &reference.lifetime;
-            let mutability = &reference.mutability;
-            (
-                quote!(& #lifetime #mutability #self_token),
-                quote!(& #mutability #target),
-            )
-        }
+    let (receiver, target) = match &receiver.kind {
+        ReceiverKind::Reference(_, lifetime, mutability) => (
+            quote!(& #lifetime #mutability #self_token),
+            quote!(& #mutability #target),
+        ),
         _ => (quote!(#self_token), target.clone()),
     };
     let params = sig.inputs.iter().skip(1);
@@ -614,7 +609,7 @@ fn forwarding_method(
         FnArg::Typed(input) => &input.pat,
         FnArg::Receiver(_) => unreachable!("only the first parameter can be `self`"),
     });
-    let unsafety = &sig.unsafety;
+    let safety = &sig.safety;
     let ident = &sig.ident;
     let generics = &sig.generics;
     let where_clause = &sig.generics.where_clause;
@@ -643,16 +638,16 @@ fn forwarding_method(
         quote!(::<#(#generic_args),*>)
     };
     let call = quote!(#trait_path::#ident #turbofish (#target #(, #args)*));
-    let body = match unsafety {
-        Some(_) => quote!(unsafe { #call }),
-        None => call,
+    let body = match safety {
+        syn::Safety::Unsafe(_) => quote!(unsafe { #call }),
+        _ => call,
     };
     // The signature is a copy of the signature in the trait, and clippy
     // examines it there.
     quote! {
         #[inline]
         #[allow(clippy::all)]
-        #unsafety fn #ident #generics (#receiver #(, #params)*) #output #where_clause {
+        #safety fn #ident #generics (#receiver #(, #params)*) #output #where_clause {
             #body
         }
     }

@@ -22,10 +22,10 @@
 //!
 //! Run:  cargo bench -p turso_benches --bench drop_table_benchmark
 
-use divan::{black_box, Bencher};
+use divan::{Bencher, black_box};
 use mimalloc::MiMalloc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use turso_core::{
     ConnectOpts, Connection, Database, MemoryIO, SessionRole, Statement, StepResult, Value,
 };

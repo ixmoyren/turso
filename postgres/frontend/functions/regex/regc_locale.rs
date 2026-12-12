@@ -8,8 +8,8 @@ use super::locale::{Probe, RegexLocale};
 use super::regc_cvec::Cvec;
 use super::regcomp::Vars;
 use super::regguts::{
-    ColorMap, RegResult, CC_ALNUM, CC_ALPHA, CC_ASCII, CC_BLANK, CC_CNTRL, CC_DIGIT, CC_GRAPH,
-    CC_LOWER, CC_PRINT, CC_PUNCT, CC_SPACE, CC_UPPER, CC_WORD, CC_XDIGIT, MAX_SIMPLE_CHR,
+    CC_ALNUM, CC_ALPHA, CC_ASCII, CC_BLANK, CC_CNTRL, CC_DIGIT, CC_GRAPH, CC_LOWER, CC_PRINT,
+    CC_PUNCT, CC_SPACE, CC_UPPER, CC_WORD, CC_XDIGIT, ColorMap, MAX_SIMPLE_CHR, RegResult,
 };
 use super::{Chr, REG_ECOLLATE, REG_ECTYPE, REG_ERANGE, REG_ETOOBIG, REG_FAKE, REG_ULOCALE};
 

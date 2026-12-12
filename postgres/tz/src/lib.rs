@@ -14,7 +14,7 @@ mod state;
 mod tzif;
 mod zone;
 
-pub use data::{lookup, zone, zones, FoundZone, NamedZone};
+pub use data::{FoundZone, NamedZone, lookup, zone, zones};
 pub use state::AbbreviationMeaning;
 pub use zone::{Offset, Resolved, Zone};
 

@@ -4,7 +4,7 @@ use crate::dialect::Dialect;
 use crate::numeric::Numeric;
 use crate::types::{TextOutput, Value};
 use crate::vdbe::array_value::{
-    inner_array, ArrayValue, ArrayView, DEFAULT_LOWER_BOUND, MAX_DIMENSIONS,
+    ArrayValue, ArrayView, DEFAULT_LOWER_BOUND, MAX_DIMENSIONS, inner_array,
 };
 use crate::{LimboError, Result};
 

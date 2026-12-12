@@ -4,8 +4,8 @@ use crate::catalog::{pg_type_name, pg_type_oid};
 use crate::error::{not_supported, sqlstate_error, sqlstate_error_with_hint};
 use crate::functions::undefined_function;
 use crate::operators::{engine_type_oid, operand_type_name};
-use crate::procs::{is_resolved, proc_with_oid, UNIMPLEMENTED_SOURCES};
-use crate::resolve::{resolve_function, ArgCoercion, ArgType, PgCatalog, Resolution, ResolveError};
+use crate::procs::{UNIMPLEMENTED_SOURCES, is_resolved, proc_with_oid};
+use crate::resolve::{ArgCoercion, ArgType, PgCatalog, Resolution, ResolveError, resolve_function};
 use turso_core::ast;
 use turso_core::dialect::{ChosenFunction, FunctionChoice, OperandType};
 use turso_core::{LimboError, Result};
@@ -43,7 +43,7 @@ pub(crate) fn choose(name: &str, arguments: &[OperandType]) -> Result<Option<Fun
         Resolution::Unsupported(reason) => {
             return Err(not_supported(format!(
                 "{name}() with arguments of these types ({reason:?})"
-            )))
+            )));
         }
         Resolution::Error(error) => return Err(resolve_error(&error)),
     };
@@ -88,7 +88,7 @@ pub(crate) fn argument_type(
 ) -> Result<Option<ArgType>> {
     let (oid, array_dimensions) = match argument {
         OperandType::StringLiteral(_) | OperandType::Untyped | OperandType::Null => {
-            return Ok(Some(ArgType::Unknown))
+            return Ok(Some(ArgType::Unknown));
         }
         OperandType::Registered(ty) => match pg_type_oid(&ty.name) {
             Some(oid) => (oid, ty.array_dimensions),
@@ -109,7 +109,7 @@ pub(crate) fn argument_type(
                     index + 1
                 ),
                 None,
-            ))
+            ));
         }
         OperandType::Enum(_) | OperandType::Record => return Ok(None),
     };

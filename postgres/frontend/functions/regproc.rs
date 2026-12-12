@@ -30,20 +30,20 @@ use crate::functions::arrayfuncs::scanner_isspace;
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, SoftResult, ERRCODE_AMBIGUOUS_FUNCTION, ERRCODE_INVALID_NAME,
-    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_SYNTAX_ERROR, ERRCODE_TOO_MANY_ARGUMENTS,
-    ERRCODE_UNDEFINED_FUNCTION, ERRCODE_UNDEFINED_OBJECT, ERRCODE_UNDEFINED_SCHEMA,
-    ERRCODE_UNDEFINED_TABLE,
+    ERRCODE_AMBIGUOUS_FUNCTION, ERRCODE_INVALID_NAME, ERRCODE_INVALID_TEXT_REPRESENTATION,
+    ERRCODE_SYNTAX_ERROR, ERRCODE_TOO_MANY_ARGUMENTS, ERRCODE_UNDEFINED_FUNCTION,
+    ERRCODE_UNDEFINED_OBJECT, ERRCODE_UNDEFINED_SCHEMA, ERRCODE_UNDEFINED_TABLE, SoftResult,
+    ereport,
 };
 use crate::functions::lsyscache::{
-    format_type_be, format_type_extended, quote_qualified_identifier, FORMAT_TYPE_INVALID_AS_NULL,
+    FORMAT_TYPE_INVALID_AS_NULL, format_type_be, format_type_extended, quote_qualified_identifier,
 };
 use crate::functions::numutils::uint32in;
 use crate::functions::oid::{oidrecv, oidsend};
 use crate::functions::quote::{quote_all_identifiers, quote_identifier};
 use crate::functions::session::{RangeVar, Session};
 use crate::functions::varlena::split_identifier_string;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     regclassin,
@@ -668,7 +668,7 @@ fn make_range_var_from_name_list(names: &[String]) -> Result<RangeVar> {
                     "improper relation name (too many dotted names): {}",
                     names.join(".")
                 ),
-            ))
+            ));
         }
     };
     Ok(RangeVar {
@@ -683,7 +683,7 @@ mod tests {
     use super::*;
     use crate::functions::session::{FixedCatalog, FixedCatalogSession};
     use crate::functions::tests::row_of;
-    use crate::functions::{oid_function_call, FixedSession, Site};
+    use crate::functions::{FixedSession, Site, oid_function_call};
     use turso_core::LimboError;
 
     /// The schema `misc_t` and its tables of the reference session:

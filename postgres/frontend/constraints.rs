@@ -44,7 +44,7 @@ use turso_pg_parser::quote_identifier;
 use crate::catalog_table::catalog;
 use crate::catalog_writer::{CatalogWriter, Duplicates};
 use crate::classes::class_catalog;
-use crate::depends::{self, column_dependencies, Dependency, DependencyKind, ObjectAddress, Oid};
+use crate::depends::{self, Dependency, DependencyKind, ObjectAddress, Oid, column_dependencies};
 use crate::error::sqlstate_error;
 use crate::indexes::NewIndex;
 use crate::namespace::namespace_oid;
@@ -216,8 +216,20 @@ fn constraint_from_row(row: &[Value]) -> Result<Constraint> {
             .collect(),
         _ => None,
     };
-    let [oid, Value::Text(name), namespace_oid, kind, deferred, table_oid, index_oid, referenced_table_oid, on_update, on_delete, columns, referenced_columns] =
-        row
+    let [
+        oid,
+        Value::Text(name),
+        namespace_oid,
+        kind,
+        deferred,
+        table_oid,
+        index_oid,
+        referenced_table_oid,
+        on_update,
+        on_delete,
+        columns,
+        referenced_columns,
+    ] = row
     else {
         return Err(corrupt());
     };
@@ -889,8 +901,12 @@ struct ConstraintColumnsSet {
 
 impl ConstraintCreated {
     fn apply_to(&self, constraints: &mut ConstraintCatalog, values: &[Value]) -> Result<()> {
-        let [Some(oid), Some(table_oid), Some(index_oid), Some(referenced_table_oid)] =
-            [0, 1, 2, 3].map(|position| values.get(position).and_then(Value::as_int))
+        let [
+            Some(oid),
+            Some(table_oid),
+            Some(index_oid),
+            Some(referenced_table_oid),
+        ] = [0, 1, 2, 3].map(|position| values.get(position).and_then(Value::as_int))
         else {
             return Err(LimboError::InternalError(
                 "a created constraint carries four oids".to_string(),

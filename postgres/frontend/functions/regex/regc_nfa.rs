@@ -17,11 +17,10 @@
 //! deep. The ports of these functions keep their frames in a vector, and
 //! fail at the depth [Vars::traverse_limit].
 
-use super::regcomp::{Vars, AHEAD, BEHIND, CANTMATCH, EMPTY, LACON, PLAIN};
+use super::regcomp::{AHEAD, BEHIND, CANTMATCH, EMPTY, LACON, PLAIN, Vars};
 use super::regguts::{
-    Arc, ArcId, Carc, Cnfa, Color, Nfa, NfaId, RegResult, State, StateId, CNFA_NOPROGRESS,
-    COLORLESS, DUPINF, FREESTATE, HASCANTMATCH, HASLACONS, MATCHALL, MAX_COLOR, NIL, PSEUDO,
-    RAINBOW,
+    Arc, ArcId, CNFA_NOPROGRESS, COLORLESS, Carc, Cnfa, Color, DUPINF, FREESTATE, HASCANTMATCH,
+    HASLACONS, MATCHALL, MAX_COLOR, NIL, Nfa, NfaId, PSEUDO, RAINBOW, RegResult, State, StateId,
 };
 use super::{REG_ASSERT, REG_ECOLORS, REG_ETOOBIG, REG_UEMPTYMATCH, REG_UIMPOSSIBLE};
 

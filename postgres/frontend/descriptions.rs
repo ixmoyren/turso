@@ -25,21 +25,21 @@ use std::sync::Arc;
 use turso_core::namespace::NamespaceId;
 use turso_core::schema::{RelationKind, Schema};
 use turso_core::{
-    CmpInsFlags, CollationSeq, Connection, Insn, LimboError, ProgramBuilder, Result, Value,
-    MAIN_DB_ID,
+    CmpInsFlags, CollationSeq, Connection, Insn, LimboError, MAIN_DB_ID, ProgramBuilder, Result,
+    Value,
 };
 use turso_pg_catalog::errcodes::{
     ERRCODE_INSUFFICIENT_PRIVILEGE, ERRCODE_UNDEFINED_COLUMN, ERRCODE_UNDEFINED_TABLE,
     ERRCODE_WRONG_OBJECT_TYPE,
 };
 use turso_pg_parser::translator::{
-    is_catalog_table_name, PgCommentObject, PgCommentOnStmt, PG_CLASS_OID, PG_NAMESPACE_OID,
-    PG_PROC_OID,
+    PG_CLASS_OID, PG_NAMESPACE_OID, PG_PROC_OID, PgCommentObject, PgCommentOnStmt,
+    is_catalog_table_name,
 };
 
 use crate::catalog_table::Catalog;
 use crate::catalog_writer::{CatalogWriter, Duplicates};
-use crate::classes::{class_catalog, RelationClass};
+use crate::classes::{RelationClass, class_catalog};
 use crate::error::{not_supported, sqlstate_error};
 use crate::namespace::acl::check_schema_usage;
 use crate::namespace::namespace_oid;

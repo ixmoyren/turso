@@ -5,8 +5,8 @@ use std::cmp::Ordering;
 use turso_core::{Result, Value};
 
 use super::{
-    get_interval, interval_datum, timestamp2timestamptz_opt_overflow, Interval, DT_NOBEGIN,
-    DT_NOEND,
+    DT_NOBEGIN, DT_NOEND, Interval, get_interval, interval_datum,
+    timestamp2timestamptz_opt_overflow,
 };
 use crate::functions::call::Call;
 use crate::functions::datetime::*;

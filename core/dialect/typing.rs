@@ -1,7 +1,7 @@
 //! How a dialect types expressions.
 
 use super::CastContext;
-use crate::{ast, Result};
+use crate::{Result, ast};
 
 /// How a dialect types expressions with its own types.
 ///

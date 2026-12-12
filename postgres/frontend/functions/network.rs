@@ -38,10 +38,10 @@ use turso_core::{LimboError, Result, Value};
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_INVALID_BINARY_REPRESENTATION, ERRCODE_INVALID_PARAMETER_VALUE,
-    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_INVALID_BINARY_REPRESENTATION, ERRCODE_INVALID_PARAMETER_VALUE,
+    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, Report, ereport,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 use crate::functions::hashfn::{hash_any, hash_any_extended};
 use crate::functions::pqformat::Message;
@@ -817,20 +817,12 @@ fn netmask(bits: u8) -> [u8; 16] {
 
 /// `ip_addrsize` of a value of the family `family`.
 fn addrsize(family: u8) -> usize {
-    if family == PGSQL_AF_INET {
-        4
-    } else {
-        16
-    }
+    if family == PGSQL_AF_INET { 4 } else { 16 }
 }
 
 /// `ip_maxbits` of a value of the family `family`.
 fn maxbits(family: u8) -> u8 {
-    if family == PGSQL_AF_INET {
-        32
-    } else {
-        128
-    }
+    if family == PGSQL_AF_INET { 32 } else { 128 }
 }
 
 fn result_is_out_of_range() -> LimboError {
@@ -865,11 +857,7 @@ mod tests {
     }
 
     fn bool_text(value: Value) -> &'static str {
-        if datum::get_bool(&value) {
-            "t"
-        } else {
-            "f"
-        }
+        if datum::get_bool(&value) { "t" } else { "f" }
     }
 
     /// The bytes of the `bytea` whose text is `hex`, as psql shows it.

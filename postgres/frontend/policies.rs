@@ -132,8 +132,16 @@ pub(crate) fn schema_state_query(schema: &Schema) -> Option<String> {
 /// invalid row is corruption.
 pub(crate) fn policy_from_row(row: &[Value]) -> Result<(i64, PolicyDetails, RowPolicy)> {
     let corrupt = || LimboError::Corrupt(format!("{} has an invalid row: {row:?}", PgPolicy::NAME));
-    let [Value::Numeric(Numeric::Integer(oid)), Value::Text(name), Value::Numeric(Numeric::Integer(table_oid)), Value::Numeric(Numeric::Integer(command)), Value::Numeric(Numeric::Integer(permissive @ (0 | 1))), Value::Text(roles), using, check] =
-        row
+    let [
+        Value::Numeric(Numeric::Integer(oid)),
+        Value::Text(name),
+        Value::Numeric(Numeric::Integer(table_oid)),
+        Value::Numeric(Numeric::Integer(command)),
+        Value::Numeric(Numeric::Integer(permissive @ (0 | 1))),
+        Value::Text(roles),
+        using,
+        check,
+    ] = row
     else {
         return Err(corrupt());
     };

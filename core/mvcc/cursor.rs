@@ -6,24 +6,24 @@ use turso_macros::spec;
 
 use crate::mvcc::clock::LogicalClock;
 use crate::mvcc::database::{
-    create_seek_range, ChainView, IndexKeyProbe, MVTableId, MvStore, MvccReadSnapshot, Row, RowID,
-    RowKey, RowVersions, SortableIndexKey, TxSharedState,
+    ChainView, IndexKeyProbe, MVTableId, MvStore, MvccReadSnapshot, Row, RowID, RowKey,
+    RowVersions, SortableIndexKey, TxSharedState, create_seek_range,
 };
 #[cfg(any(test, injected_yields))]
 use crate::mvcc::yield_hooks::{ProvidesYieldContext, YieldContext, YieldPointMarker};
 use crate::mvcc::yield_points::inject_io_yield;
 use crate::schema::Index;
 use crate::storage::btree::{BTreeCursor, BTreeKey, CursorTrait};
-use crate::sync::atomic::Ordering as AtomicOrdering;
 use crate::sync::Arc;
+use crate::sync::atomic::Ordering as AtomicOrdering;
 use crate::translate::plan::IterationDirection;
 use crate::types::{
-    compare_immutable, IOCompletions, IOResult, ImmutableRecord, IndexInfo, InlineValues, SeekKey,
-    SeekOp, SeekResult, Value, ValueRef,
+    IOCompletions, IOResult, ImmutableRecord, IndexInfo, InlineValues, SeekKey, SeekOp, SeekResult,
+    Value, ValueRef, compare_immutable,
 };
-use crate::vdbe::metrics::{cursor_work, new_cursor_work_handle, CursorWorkHandle, CursorWorkRef};
 use crate::vdbe::Register;
-use crate::{return_if_io, Completion, Connection, LimboError, Pager, Result};
+use crate::vdbe::metrics::{CursorWorkHandle, CursorWorkRef, cursor_work, new_cursor_work_handle};
+use crate::{Completion, Connection, LimboError, Pager, Result, return_if_io};
 use std::any::Any;
 use std::cmp::Ordering;
 use std::fmt::Debug;

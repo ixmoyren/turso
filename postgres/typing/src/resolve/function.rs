@@ -1,13 +1,13 @@
 // Translated from PostgreSQL 18.6, src/backend/parser/parse_func.c. See licenses/postgres-license.md.
 
-use super::candidates::{funcname_get_candidates, FuncCandidate, FunctionName};
+use super::candidates::{FuncCandidate, FunctionName, funcname_get_candidates};
 use super::catalog::{
-    get_base_type, get_type_category_preferred, is_complex, is_polymorphic_type, Catalog,
-    INTERNALOID, INVALID_OID, RECORDOID, TYPCATEGORY_INVALID, TYPCATEGORY_STRING, UNKNOWNOID,
+    Catalog, INTERNALOID, INVALID_OID, RECORDOID, TYPCATEGORY_INVALID, TYPCATEGORY_STRING,
+    UNKNOWNOID, get_base_type, get_type_category_preferred, is_complex, is_polymorphic_type,
 };
 use super::coerce::{
-    can_coerce_type, coerce_type, find_coercion_pathway, is_element_polymorphic_type,
-    is_preferred_type, type_category, CoercionPathType,
+    CoercionPathType, can_coerce_type, coerce_type, find_coercion_pathway,
+    is_element_polymorphic_type, is_preferred_type, type_category,
 };
 use super::error::{function_does_not_exist, function_is_not_unique};
 use super::{ArgCoercion, ArgType, Reason, ResolveError, ResolvedCall, Variadic};

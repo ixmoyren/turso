@@ -9,7 +9,7 @@
 //! of the zone, and it reads the types of the zone in the order of the
 //! file, with the types of the rule after them.
 
-use crate::civil::{is_leap_year, SECONDS_PER_DAY};
+use crate::civil::{SECONDS_PER_DAY, is_leap_year};
 use crate::posix::PosixRule;
 use crate::zone::{Transition, ZoneType};
 

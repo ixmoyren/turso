@@ -6,11 +6,11 @@ use std::collections::HashMap;
 
 use crate::typing::{Builtins, Catalog, TypeRow};
 use turso_core::Result;
-use turso_pg_catalog::{Oid, FIRST_NORMAL_OBJECT_ID, PG_CATALOG_NAMESPACE};
+use turso_pg_catalog::{FIRST_NORMAL_OBJECT_ID, Oid, PG_CATALOG_NAMESPACE};
 
 use super::{FixedSession, FuncCandidate, RangeVar, Session};
 use crate::functions::call::INVALID_OID;
-use crate::functions::error::{ereport, SoftResult, ERRCODE_UNDEFINED_OBJECT};
+use crate::functions::error::{ERRCODE_UNDEFINED_OBJECT, SoftResult, ereport};
 
 impl FixedSession {
     /// Gives the session the objects of `catalog`, for a test of a port

@@ -3,11 +3,12 @@ use std::{borrow::Borrow, cmp::Ordering, collections::HashMap, hash::Hasher, str
 use crate::ast::{self, Expr, UnaryOperator};
 use crate::dialect::{CastContext, Dialect, OperandType, OperatorChoice, Untyped};
 use compact_str::CompactString;
-use icu_collator::{options::CollatorOptions, Collator, CollatorBorrowed};
+use icu_collator::{Collator, CollatorBorrowed, options::CollatorOptions};
 use icu_locale::Locale;
 use smallvec::SmallVec;
 
 use crate::{
+    LimboError, Numeric, Result,
     function::ExternalCollation,
     function::ResultType,
     schema::{Schema, TypeDef},
@@ -18,8 +19,8 @@ use crate::{
         expr::{
             common_type_input, expr_dialect_type,
             expr_type::{
-                first_and_third_arguments, iif_values, query_column_type, same_type_def, type_of,
-                type_ordering, ExprType,
+                ExprType, first_and_third_arguments, iif_values, query_column_type, same_type_def,
+                type_of, type_ordering,
             },
             row_value_component_expr, row_value_len, typing_context,
         },
@@ -28,7 +29,6 @@ use crate::{
     },
     type_ordering::TypeOrdering,
     types::ValueRef,
-    LimboError, Numeric, Result,
 };
 
 /// How two values compare.
@@ -1542,7 +1542,7 @@ fn operand_order(ty: &ExprType, schema: &Schema, has_collate: bool) -> Result<Op
         Some(_) if has_collate => {
             return Err(LimboError::ParseError(format!(
                 "collations are not supported by type {ty}"
-            )))
+            )));
         }
         Some(ordering) => OperandOrder::Type(ordering),
         None => OperandOrder::None,
@@ -1746,7 +1746,7 @@ fn for_each_operand<'a>(expr: &'a Expr, f: &mut impl FnMut(&'a Expr)) {
 mod tests {
     use crate::alloc::vec;
     use crate::namespace::NamespaceRef;
-    use crate::{sync::Arc, MAIN_DB_ID};
+    use crate::{MAIN_DB_ID, sync::Arc};
 
     use crate::ast::{Literal, Name, Operator, TableInternalId, UnaryOperator};
 

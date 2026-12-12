@@ -10,8 +10,8 @@ mod function;
 pub use candidates::FunctionName;
 use catalog::ANYOID;
 pub use catalog::{
-    get_element_type, CastMethod, CastRow, Catalog, ProcRow, TypeKind, TypeRow, ANYARRAYOID,
-    ANYENUMOID, INVALID_OID,
+    ANYARRAYOID, ANYENUMOID, CastMethod, CastRow, Catalog, INVALID_OID, ProcRow, TypeKind, TypeRow,
+    get_element_type,
 };
 pub use coerce::{can_coerce_type, is_preferred_type, type_category};
 pub use error::ResolveError;

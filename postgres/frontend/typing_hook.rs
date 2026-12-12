@@ -1,6 +1,6 @@
 //! `DialectTyping::type_expr` for PostgreSQL.
 
-use turso_core::{ast, walk_expr_mut, Result, WalkControl};
+use turso_core::{Result, WalkControl, ast, walk_expr_mut};
 use turso_pg_typing::resolve::Catalog as ResolverCatalog;
 use turso_pg_typing::{Builtins, CastRow, Catalog, Error, FunctionRow, OperatorRow};
 

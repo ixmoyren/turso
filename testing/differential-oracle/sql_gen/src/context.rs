@@ -632,8 +632,8 @@ impl Context {
 
     /// Generate a readable identifier name.
     ///
-    /// Uses the readable name lists to create human-readable names like
-    /// "happy_elephant" or "swift_falcon".
+    /// Uses the readable name lists to create human-readable
+    /// names like "happy_elephant" or "swift_falcon".
     fn gen_readable_name(&mut self) -> String {
         readable_name_custom("_", &mut self.rng).replace('-', "_")
     }

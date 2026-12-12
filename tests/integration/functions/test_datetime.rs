@@ -1,12 +1,12 @@
 use std::sync::{
-    atomic::{AtomicI64, Ordering},
     Arc,
+    atomic::{AtomicI64, Ordering},
 };
 
 use crate::common::ExecRows;
 use turso_core::{
-    Clock, Completion, ConnectOpts, Database, File, MemoryIO, OpenFlags, SessionRole,
-    WallClockInstant, IO,
+    Clock, Completion, ConnectOpts, Database, File, IO, MemoryIO, OpenFlags, SessionRole,
+    WallClockInstant,
 };
 use turso_sqlite::SqliteDialect;
 
@@ -159,7 +159,10 @@ fn current_time_does_not_change_within_one_step() {
 /// Runs `sql` with the local time zone set to `tz` and returns its one row.
 #[cfg(unix)]
 fn exec_row_in_zone(tz: &str, sql: &str) -> Vec<String> {
-    std::env::set_var("TZ", tz);
+    // Setting an environment variable is unsafe in edition 2024 because other
+    // threads may read it at the same time. The test runs `#[serial]`, and the
+    // thread below reads `TZ` on its first use.
+    unsafe { std::env::set_var("TZ", tz) };
     // chrono caches the zone per thread and reads TZ again only after a
     // second, so run the query on a new thread, which reads TZ on first use.
     let sql = sql.to_string();
@@ -184,7 +187,9 @@ fn exec_row_in_zone(tz: &str, sql: &str) -> Vec<String> {
     })
     .join()
     .unwrap();
-    std::env::remove_var("TZ");
+    // See `set_var` above: only this thread changes `TZ`, and the spawned
+    // thread has already joined.
+    unsafe { std::env::remove_var("TZ") };
     row
 }
 

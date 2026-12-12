@@ -2,7 +2,7 @@ use std::sync::Arc;
 use tempfile::TempDir;
 use turso_core::dialect::Dialect;
 use turso_core::{
-    ConnectOpts, Database, DatabaseOpts, MemoryIO, OpenFlags, PlatformIO, SessionRole, IO,
+    ConnectOpts, Database, DatabaseOpts, IO, MemoryIO, OpenFlags, PlatformIO, SessionRole,
 };
 use turso_sqlite::SqliteDialect;
 

@@ -10,7 +10,7 @@ use crate::text::output_function_call;
 use std::sync::Arc;
 use turso_core::dialect::ScalarFuncContext;
 use turso_core::native_ext::FunctionArity;
-use turso_core::{array_leaves, Connection, ExternalFunc, Numeric, Register, Result, Value};
+use turso_core::{Connection, ExternalFunc, Numeric, Register, Result, Value, array_leaves};
 use turso_pg_catalog::errcodes::{
     ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_NULL_VALUE_NOT_ALLOWED,
     ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,

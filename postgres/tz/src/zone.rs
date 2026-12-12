@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use crate::civil::{year_from_days, SECONDS_PER_DAY};
+use crate::civil::{SECONDS_PER_DAY, year_from_days};
 use crate::posix::PosixRule;
 use crate::state::{AbbreviationMeaning, Designations, State};
 

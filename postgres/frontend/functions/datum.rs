@@ -40,7 +40,7 @@
 //! typer gives each function arguments of the types of its pg_proc row, so
 //! another form is a bug, not an error of the user.
 
-use turso_core::alloc::{TursoFromIterator, ALLOC_ERR_MSG};
+use turso_core::alloc::{ALLOC_ERR_MSG, TursoFromIterator};
 use turso_core::{Value, ValueBlob};
 
 /// `PG_RETURN_BOOL`.

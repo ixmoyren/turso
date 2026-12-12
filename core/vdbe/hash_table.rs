@@ -3,23 +3,23 @@ use crate::alloc::*;
 use crate::turso_assert;
 use crate::types::IOResultOr;
 use crate::{
+    CompletionError, Numeric, Result,
     error::LimboError,
-    io::{Buffer, Completion, File, TempFile, IO},
+    io::{Buffer, Completion, File, IO, TempFile},
     io_yield_one, return_if_io,
     storage::sqlite3_ondisk::{read_varint, read_varint_partial, varint_len, write_varint_to_vec},
     sync::{
-        atomic::{self, AtomicUsize},
         Arc, RwLock,
+        atomic::{self, AtomicUsize},
     },
     translate::collate::CollationSeq,
     types::{AsValueRef, IOCompletions, IOResult, Value, ValueRef},
     vdbe::metrics::HashJoinMetrics,
-    CompletionError, Numeric, Result,
 };
 use branches::{mark_unlikely, unlikely};
 use rapidhash::fast::RapidHasher;
 use std::{cell::RefCell, hash::Hasher};
-use turso_macros::{turso_assert_eq, AtomicEnum};
+use turso_macros::{AtomicEnum, turso_assert_eq};
 
 const DEFAULT_SEED: u64 = 1337;
 
@@ -3245,9 +3245,9 @@ fn record_distinct_key_on_disk(
 #[cfg(test)]
 mod hashtests {
     use super::*;
+    use crate::MemoryIO;
     use crate::alloc::vec;
     use crate::io::Buffer;
-    use crate::MemoryIO;
 
     /// An entry with the join `key_values` and the `payload_values`.
     fn entry_with_payload(
@@ -3290,9 +3290,10 @@ mod hashtests {
             Ok(_) => panic!("custom-collated hash table should be rejected"),
             Err(err) => err,
         };
-        assert!(err
-            .to_string()
-            .contains("custom collations are not supported by hash tables"));
+        assert!(
+            err.to_string()
+                .contains("custom collations are not supported by hash tables")
+        );
     }
 
     #[test]
@@ -5818,7 +5819,7 @@ mod hashtests {
     #[test]
     fn test_memory_yield_io_async_spilled_join_grace_and_distinct() {
         // Given a yield-forcing MemoryYieldIO backend and a tight 1 KiB budget so every spill/load suspends on I/O
-        use crate::io::{MemoryYieldIO, IO};
+        use crate::io::{IO, MemoryYieldIO};
         fn step_until_done<T>(
             io: &Arc<MemoryYieldIO>,
             yields: &mut usize,

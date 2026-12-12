@@ -22,7 +22,7 @@ const WAL_FRAME_HEADER_SIZE: usize = 24;
 
 #[macro_export]
 macro_rules! change_state {
-    ($current:expr_2021, $pattern:pat => $selector:expr_2021) => {
+    ($current:expr, $pattern:pat => $selector:expr) => {
         let state = match std::mem::replace($current, unsafe { std::mem::zeroed() }) {
             $pattern => $selector,
             _ => panic!("unexpected state"),

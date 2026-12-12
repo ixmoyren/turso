@@ -2,7 +2,7 @@
 //! as `float4pl` for `real + real` and `float48mul` for
 //! `real * double precision`.
 
-use super::operator_function::{evaluate, operator_arity, register_functions, Step};
+use super::operator_function::{Step, evaluate, operator_arity, register_functions};
 use crate::error::{division_by_zero, sqlstate_error};
 use std::sync::Arc;
 use turso_core::{LimboError, Numeric, OpenOptions, Result, Value};
@@ -293,34 +293,48 @@ mod tests {
     fn an_overflow_an_underflow_and_a_division_by_zero_fail() {
         let overflow = "value out of range: overflow";
         let underflow = "value out of range: underflow";
-        assert!(run("*", (Float8, 1e308), (Float8, 10.0))
-            .unwrap_err()
-            .contains(overflow));
-        assert!(run("+", (Float4, 3e38), (Float4, 3e38))
-            .unwrap_err()
-            .contains(overflow));
+        assert!(
+            run("*", (Float8, 1e308), (Float8, 10.0))
+                .unwrap_err()
+                .contains(overflow)
+        );
+        assert!(
+            run("+", (Float4, 3e38), (Float4, 3e38))
+                .unwrap_err()
+                .contains(overflow)
+        );
         assert_eq!(run("+", (Float4, 3e38), (Float8, 3e38)), Ok(6e38));
-        assert!(run("*", (Float8, 1e-300), (Float8, 1e-300))
-            .unwrap_err()
-            .contains(underflow));
-        assert!(run("/", (Float8, 1e-300), (Float8, 1e300))
-            .unwrap_err()
-            .contains(underflow));
-        assert!(run("/", (Float8, 1.0), (Float8, 0.0))
-            .unwrap_err()
-            .contains("division by zero"));
+        assert!(
+            run("*", (Float8, 1e-300), (Float8, 1e-300))
+                .unwrap_err()
+                .contains(underflow)
+        );
+        assert!(
+            run("/", (Float8, 1e-300), (Float8, 1e300))
+                .unwrap_err()
+                .contains(underflow)
+        );
+        assert!(
+            run("/", (Float8, 1.0), (Float8, 0.0))
+                .unwrap_err()
+                .contains("division by zero")
+        );
     }
 
     #[test]
     fn nan_and_the_infinities_pass_through() {
         let infinity = f64::INFINITY;
         assert_eq!(run("*", (Float8, infinity), (Float8, 2.0)), Ok(infinity));
-        assert!(run("-", (Float8, infinity), (Float8, infinity))
-            .unwrap()
-            .is_nan());
-        assert!(run("/", (Float8, f64::NAN), (Float8, 0.0))
-            .unwrap()
-            .is_nan());
+        assert!(
+            run("-", (Float8, infinity), (Float8, infinity))
+                .unwrap()
+                .is_nan()
+        );
+        assert!(
+            run("/", (Float8, f64::NAN), (Float8, 0.0))
+                .unwrap()
+                .is_nan()
+        );
         assert_eq!(run("/", (Float8, 1.0), (Float8, infinity)), Ok(0.0));
     }
 }

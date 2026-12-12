@@ -1,20 +1,20 @@
 use crate::alloc::{
-    ConcurrentAllocator, TryReserveError, TursoAllocator, TursoIteratorExt, TursoTryNewExt,
-    TursoVecExt, Vec, ALLOC_ERR_MSG,
+    ALLOC_ERR_MSG, ConcurrentAllocator, TryReserveError, TursoAllocator, TursoIteratorExt,
+    TursoTryNewExt, TursoVecExt, Vec,
 };
 use crate::mvcc::clock::LogicalClock;
 use crate::mvcc::database::{
-    DeleteRowStateMachine, IndexRowsEntry, MVTableId, MvStore, RowID, RowKey, RowVersion,
-    RowVersions, SortableIndexKey, TxTimestampOrID, WalPos, WriteRowStateMachine,
-    MVCC_META_KEY_PERSISTENT_TX_TS_MAX, MVCC_META_TABLE_NAME, SQLITE_SCHEMA_MVCC_TABLE_ID,
+    DeleteRowStateMachine, IndexRowsEntry, MVCC_META_KEY_PERSISTENT_TX_TS_MAX,
+    MVCC_META_TABLE_NAME, MVTableId, MvStore, RowID, RowKey, RowVersion, RowVersions,
+    SQLITE_SCHEMA_MVCC_TABLE_ID, SortableIndexKey, TxTimestampOrID, WalPos, WriteRowStateMachine,
 };
 use crate::mvcc::sqlite_schema_row::{
-    types_table_root_page, SqliteSchemaRow, SQLITE_SCHEMA_COLUMN_COUNT,
+    SQLITE_SCHEMA_COLUMN_COUNT, SqliteSchemaRow, types_table_root_page,
 };
 #[cfg(any(test, injected_yields))]
 use crate::mvcc::yield_hooks::{ProvidesYieldContext, YieldContext, YieldPointMarker};
 use crate::mvcc::yield_points::{inject_transition_failure, inject_transition_yield};
-use crate::namespace::{mangle_name, NamespaceId};
+use crate::namespace::{NamespaceId, mangle_name};
 use crate::schema::{Index, Schema, Table};
 use crate::skiplist::base::RefEntry;
 use crate::skiplist::comparator::{BasicComparator, Comparator};
@@ -24,16 +24,16 @@ use crate::storage::btree::{BTreeCursor, CursorTrait};
 use crate::storage::pager::CreateBTreeFlags;
 use crate::storage::sqlite3_ondisk::DatabaseHeader;
 use crate::storage::wal::{CheckpointMode, TursoRwLock, WalAutoActions};
-use crate::sync::atomic::Ordering;
 use crate::sync::Arc;
 use crate::sync::RwLock;
+use crate::sync::atomic::Ordering;
 use crate::types::IOResultOr;
 use crate::types::{IOCompletions, IOResult, ImmutableRecord, ImmutableRecordRef};
-use crate::{turso_assert, turso_assert_eq};
 use crate::{
     CheckpointResult, Completion, Connection, Database, IOExt, LimboError, Pager, Result, SyncMode,
     TransactionState, Value,
 };
+use crate::{turso_assert, turso_assert_eq};
 use crossbeam_epoch as epoch;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::num::NonZeroU64;
@@ -2201,9 +2201,10 @@ impl<Clock: LogicalClock, A: ConcurrentAllocator> CheckpointStateMachine<Clock, 
             )
         })?;
         self.mvstore.global_header.write().replace(header);
-        crate::without_allocation_faults!(self
-            .publish_checkpointed_schema_roots()
-            .expect(crate::alloc::ALLOC_ERR_MSG));
+        crate::without_allocation_faults!(
+            self.publish_checkpointed_schema_roots()
+                .expect(crate::alloc::ALLOC_ERR_MSG)
+        );
         Ok(())
     }
 
@@ -4435,8 +4436,8 @@ mod tests {
 
     /// A checkpoint on a store with the passive checkpoint on, because only that store walks
     /// the dirty keys.
-    fn checkpoint_for_collect_tests(
-    ) -> CheckpointStateMachine<crate::mvcc::clock::MvccClock, crate::alloc::DynAllocator> {
+    fn checkpoint_for_collect_tests()
+    -> CheckpointStateMachine<crate::mvcc::clock::MvccClock, crate::alloc::DynAllocator> {
         let db = MvccTestDbNoConn::new_passive();
         let conn = db.connect();
         let mvstore = db.get_mvcc_store();

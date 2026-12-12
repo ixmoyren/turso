@@ -2745,7 +2745,11 @@ fn test_cdc_drop_table_with_foreign_keys_captures_deleted_rows(db: TempDatabase)
     };
     assert_eq!(
         rows[..3],
-        [delete("parent", 1), delete("child", 10), delete("parent", 2)],
+        [
+            delete("parent", 1),
+            delete("child", 10),
+            delete("parent", 2)
+        ],
         "expected the rows of parent, and the cascade DELETE on child after its parent row, got {rows:?}"
     );
     assert_eq!(

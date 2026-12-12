@@ -2,13 +2,13 @@
 //! and bigint, such as `int4eq` for `integer = integer` and `int48lt` for
 //! `integer < bigint`.
 
-use super::operator_function::{evaluate, register_functions_by_oid, Step};
+use super::operator_function::{Step, evaluate, register_functions_by_oid};
 use crate::operators::integer_type;
 use std::cmp::Ordering;
 use std::sync::Arc;
 use turso_core::native_ext::FunctionArity;
 use turso_core::{Numeric, OpenOptions, Value};
-use turso_pg_catalog::{PgProc, PG_OPERATOR};
+use turso_pg_catalog::{PG_OPERATOR, PgProc};
 
 /// Registers the function of each comparison operator between two integer
 /// types under its pg_proc oid, for the typed calls of these operators.

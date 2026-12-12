@@ -9,9 +9,9 @@ use super::{
         update::emit_program_for_update,
     },
     expr::{
-        bound_to_table, emit_constraint_values_output, emit_schema_condition_flag,
-        emit_stored_column, emit_table_column, translate_check_constraint_jumps,
-        translate_expr_no_constant_opt, walk_expr, NoConstantOptReason, WalkControl,
+        NoConstantOptReason, WalkControl, bound_to_table, emit_constraint_values_output,
+        emit_schema_condition_flag, emit_stored_column, emit_table_column,
+        translate_check_constraint_jumps, translate_expr_no_constant_opt, walk_expr,
     },
     group_by::GroupByMetadata,
     main_loop::{LeftJoinMetadata, LoopLabels, RightJoinMetadata, SemiAntiJoinMetadata},
@@ -37,26 +37,26 @@ use crate::schema::{
 use crate::security::permission::RequiredPermissions;
 use crate::security::roles::RoleId;
 use crate::statement::StatementOrigin;
-use crate::translate::expr::expr_type::{column_type, BuiltinType, ExprType};
+use crate::translate::expr::expr_type::{BuiltinType, ExprType, column_type};
 use crate::translate::fkeys::FkActionCompileStack;
 use crate::translate::plan::ColumnMask;
 use crate::translate::trigger_exec::{TriggerBodies, TriggerFactory};
 use crate::vdbe::{
+    BranchOffset, CursorID,
     affinity::Affinity,
     builder::{
         CursorKey, CursorType, DmlColumnContext, DmlRowForm, ProgramBuilder, SelfTableContext,
     },
     insn::{
-        to_u32, CmpInsFlags, ConstraintInfo, DeferredFkCounter, FkCounterKind, InsertFlags, Insn,
+        CmpInsFlags, ConstraintInfo, DeferredFkCounter, FkCounterKind, InsertFlags, Insn, to_u32,
     },
-    BranchOffset, CursorID,
 };
 use crate::{
+    CaptureDataChangesExt, Connection, DatabaseCatalog, LimboError, Result, RwLock, SymbolTable,
     error::SQLITE_CONSTRAINT_CHECK,
     function::Func,
     sync::Arc,
     util::{exprs_are_equivalent, parse_numeric_literal},
-    CaptureDataChangesExt, Connection, DatabaseCatalog, LimboError, Result, RwLock, SymbolTable,
 };
 use compact_str::CompactString;
 use rustc_hash::FxHashMap as HashMap;
@@ -1654,7 +1654,7 @@ pub(super) fn emit_cdc_insns(
         None => {
             return Err(crate::LimboError::InternalError(
                 "cdc info not set".to_string(),
-            ))
+            ));
         }
     };
     let column_count = if has_txn_id { 9 } else { 8 };
@@ -2277,9 +2277,11 @@ pub(super) fn emit_columns_and_dependencies(
         .iter()
         .all(|&idx| !table.columns()[idx].is_rowid_alias())
     {
-        debug_assert!(targets
-            .windows(2)
-            .all(|w| { dml_ctx.to_column_reg(w[1]) == dml_ctx.to_column_reg(w[0]) + 1 }));
+        debug_assert!(
+            targets
+                .windows(2)
+                .all(|w| { dml_ctx.to_column_reg(w[1]) == dml_ctx.to_column_reg(w[0]) + 1 })
+        );
     }
 
     let table_arc = Arc::new(table.clone());

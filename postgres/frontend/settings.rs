@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use turso_core::security::roles::RoleId;
 use turso_pg_tz::FoundZone;
 
-use crate::time_zone::{checked_setting, DEFAULT_TIME_ZONE};
+use crate::time_zone::{DEFAULT_TIME_ZONE, checked_setting};
 use turso_core::{Connection, ConnectionHooks, SavepointMemo};
 
 use crate::functions::parse_bool;

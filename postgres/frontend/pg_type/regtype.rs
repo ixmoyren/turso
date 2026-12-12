@@ -1,7 +1,7 @@
 //! PostgreSQL's regtype type: the oid of a type.
 
 use super::oid::oid_input;
-use super::{lookup_type_name, type_format_name, NamedTypeKind};
+use super::{NamedTypeKind, lookup_type_name, type_format_name};
 use crate::error::not_supported;
 use crate::type_catalog;
 use std::sync::Arc;

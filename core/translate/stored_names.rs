@@ -4,12 +4,12 @@
 //! to when the object is made, so the stored expression keeps its sequence
 //! or function after the search path changes.
 
+use crate::Result;
 use crate::ast;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{walk_expr_mut, WalkControl};
+use crate::translate::expr::{WalkControl, walk_expr_mut};
 use crate::translate::sequence::bind_sequence_call;
 use crate::util::rewrite_select_expressions;
-use crate::Result;
 
 /// What a statement that makes an object stores for the names in the
 /// expressions of the object.

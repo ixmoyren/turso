@@ -14,7 +14,7 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![quote_ident, quote_literal, quote_nullable];
 
@@ -125,7 +125,7 @@ fn scan_keyword_lookup(ident: &str) -> Option<KeywordCategory> {
 mod tests {
     use super::*;
     use crate::functions::varlena::testing::*;
-    use crate::functions::{oid_function_call, FixedSession, Site};
+    use crate::functions::{FixedSession, Site, oid_function_call};
 
     #[test]
     #[rustfmt::skip]
@@ -179,9 +179,11 @@ mod tests {
         assert_eq!(count(KeywordCategory::ColName), 63);
         assert_eq!(count(KeywordCategory::TypeFuncName), 23);
         assert_eq!(count(KeywordCategory::Reserved), 78);
-        assert!(kwlist::SCAN_KEYWORDS
-            .windows(2)
-            .all(|pair| pair[0].0.as_bytes() < pair[1].0.as_bytes()));
+        assert!(
+            kwlist::SCAN_KEYWORDS
+                .windows(2)
+                .all(|pair| pair[0].0.as_bytes() < pair[1].0.as_bytes())
+        );
         let quoted = kwlist::SCAN_KEYWORDS
             .iter()
             .filter(|(word, _)| quote_identifier(word, false) != *word)

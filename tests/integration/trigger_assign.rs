@@ -3,7 +3,7 @@
 //! `SELECT test_assign('column', value)` sets `NEW.column`, as PL/pgSQL
 //! `NEW.column := value` will.
 
-use crate::common::{limbo_exec_rows, TempDatabase};
+use crate::common::{TempDatabase, limbo_exec_rows};
 use std::sync::Arc;
 use turso_core::ast::{self, TypeParam};
 use turso_core::dialect::Dialect;
@@ -496,8 +496,10 @@ fn constraints_check_set_value() {
     )
     .unwrap();
     assert_eq!(rows(&conn, "SELECT a, b FROM not_null"), ["1|'filled'"]);
-    assert!(error(&conn, "INSERT INTO not_null VALUES (2, 'given')")
-        .contains("NOT NULL constraint failed: not_null.b"),);
+    assert!(
+        error(&conn, "INSERT INTO not_null VALUES (2, 'given')")
+            .contains("NOT NULL constraint failed: not_null.b"),
+    );
 
     conn.execute(
         "CREATE TABLE checked(a, b CHECK (b > 0));
@@ -517,8 +519,10 @@ fn constraints_check_set_value() {
          INSERT INTO uniq VALUES (1, 'x');",
     )
     .unwrap();
-    assert!(error(&conn, "INSERT INTO uniq VALUES (2, 'y')")
-        .contains("UNIQUE constraint failed: uniq.b"));
+    assert!(
+        error(&conn, "INSERT INTO uniq VALUES (2, 'y')")
+            .contains("UNIQUE constraint failed: uniq.b")
+    );
     conn.execute("INSERT OR IGNORE INTO uniq VALUES (3, 'z')")
         .unwrap();
     assert_eq!(rows(&conn, "SELECT a, b FROM uniq"), ["1|'same'"]);
@@ -544,8 +548,10 @@ fn constraints_check_set_value() {
          END;",
     )
     .unwrap();
-    assert!(error(&conn, "INSERT INTO strict_t VALUES (1, 2)")
-        .contains("cannot store TEXT value in INTEGER column strict_t.b"));
+    assert!(
+        error(&conn, "INSERT INTO strict_t VALUES (1, 2)")
+            .contains("cannot store TEXT value in INTEGER column strict_t.b")
+    );
 
     assert_eq!(rows(&conn, "PRAGMA integrity_check"), ["'ok'"]);
 }
@@ -678,7 +684,9 @@ fn assignment_survives_reopen() {
         .unwrap();
         assert_eq!(
             rows(&conn, "SELECT sql FROM sqlite_schema WHERE name = 'tr'"),
-            ["'CREATE TRIGGER tr BEFORE INSERT ON t BEGIN SELECT test_assign ('b', NEW.a + 1); END'"]
+            [
+                "'CREATE TRIGGER tr BEFORE INSERT ON t BEGIN SELECT test_assign ('b', NEW.a + 1); END'"
+            ]
         );
         conn.close().unwrap();
     }
@@ -729,7 +737,9 @@ fn alter_table_updates_assigned_values() {
     .unwrap();
     assert_eq!(
         rows(&conn, "SELECT sql FROM sqlite_schema WHERE name = 'tr'"),
-        ["'CREATE TRIGGER tr BEFORE INSERT ON u BEGIN\nSELECT test_assign ('b', (SELECT count (*) FROM u) + NEW.c);\nEND'"]
+        [
+            "'CREATE TRIGGER tr BEFORE INSERT ON u BEGIN\nSELECT test_assign ('b', (SELECT count (*) FROM u) + NEW.c);\nEND'"
+        ]
     );
     assert_eq!(
         rows(&conn, "SELECT c, b FROM u ORDER BY c"),
@@ -1134,11 +1144,13 @@ fn upsert_foreign_keys_read_set_column() {
     )
     .unwrap();
     assert_eq!(rows(&conn, "SELECT k FROM child"), ["20"]);
-    assert!(error(
-        &conn,
-        "INSERT INTO child VALUES (1, 10, 30) ON CONFLICT (id) DO UPDATE SET n = excluded.n"
-    )
-    .contains("FOREIGN KEY constraint failed"));
+    assert!(
+        error(
+            &conn,
+            "INSERT INTO child VALUES (1, 10, 30) ON CONFLICT (id) DO UPDATE SET n = excluded.n"
+        )
+        .contains("FOREIGN KEY constraint failed")
+    );
     assert_eq!(rows(&conn, "SELECT k, n FROM child"), ["20|20"]);
 
     conn.execute(

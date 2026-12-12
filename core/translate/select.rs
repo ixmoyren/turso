@@ -1,10 +1,11 @@
-use super::emitter::{emit_program, TranslateCtx};
+use super::emitter::{TranslateCtx, emit_program};
 use super::expr_context::ExprContext;
 use super::plan::{
-    default_column_name, result_column_name_from_subquery, Distinctness, InSeekSource,
-    JoinOrderMember, NamedWindowBound, NamedWindowDef, Operation, OuterQueryReference,
-    QueryDestination, Search, TableReferences, Window,
+    Distinctness, InSeekSource, JoinOrderMember, NamedWindowBound, NamedWindowDef, Operation,
+    OuterQueryReference, QueryDestination, Search, TableReferences, Window, default_column_name,
+    result_column_name_from_subquery,
 };
+use crate::HashSet;
 use crate::ast::ResultColumn;
 use crate::ast::SortOrder;
 use crate::ast::{self, CompoundSelect, Expr};
@@ -13,18 +14,18 @@ use crate::schema::{Column, Table};
 use crate::stack::trace_stack;
 use crate::sync::Arc;
 use crate::translate::bind::BindContext;
-use crate::translate::collate::{compound_order_by_collation, CollationSeq, TextCollation};
+use crate::translate::collate::{CollationSeq, TextCollation, compound_order_by_collation};
 use crate::translate::emitter::{OperationMode, Resolver};
-use crate::translate::expand::{expand_select, CteScope};
+use crate::translate::expand::{CteScope, expand_select};
 use crate::translate::expr::expr_type::select_column_type;
 use crate::translate::expr::{
-    bind_and_rewrite_expr, bind_names_and_subqueries, column_reference_name, expr_is_volatile,
-    expr_vector_size, skip_parens_and_collate, walk_expr, walk_expr_mut, BindScope,
-    QueryBindContext, WalkControl,
+    BindScope, QueryBindContext, WalkControl, bind_and_rewrite_expr, bind_names_and_subqueries,
+    column_reference_name, expr_is_volatile, expr_vector_size, skip_parens_and_collate, walk_expr,
+    walk_expr_mut,
 };
 use crate::translate::group_by::compute_group_by_sort_order;
 use crate::translate::insert::expr_contains_subquery;
-use crate::translate::optimizer::{optimize_plan, Optimizable};
+use crate::translate::optimizer::{Optimizable, optimize_plan};
 use crate::translate::plan::SubqueryOrigin;
 use crate::translate::plan::{
     GroupBy, NameSource, Plan, ResultSetColumn, SelectPlan, SubqueryState, WhereTerm,
@@ -39,8 +40,7 @@ use crate::translate::window::plan_windows;
 use crate::util::{exprs_are_equivalent, exprs_are_equivalent_as_written, normalize_ident};
 use crate::vdbe::builder::ProgramBuilderOpts;
 use crate::vdbe::insn::Insn;
-use crate::HashSet;
-use crate::{vdbe::builder::ProgramBuilder, Result};
+use crate::{Result, vdbe::builder::ProgramBuilder};
 use compact_str::CompactString;
 use std::borrow::Cow;
 

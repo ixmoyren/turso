@@ -217,8 +217,8 @@ fn compare_magnitudes(left: Number, right: Number) -> Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::AsValueRef;
     use crate::Value;
+    use crate::types::AsValueRef;
 
     fn stored(text: &str) -> Value {
         Value::from_blob(Decimal::parse(text, true).unwrap().to_blob())

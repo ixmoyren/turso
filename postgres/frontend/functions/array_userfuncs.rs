@@ -23,25 +23,25 @@ use std::cmp::Ordering;
 use turso_core::{LimboError, Result, Value};
 
 use crate::functions::arrayfuncs::{
-    accum_array_result_any, array_set_element, construct_empty_array, construct_md_array_of,
-    encode, equality_function, getarg_arraytype, init_array_result, init_array_result_arr,
-    make_array_result, make_array_result_any, make_array_result_arr, make_md_array_result,
-    ArrayBuildState, ArrayBuildStateArr, ArrayElement, ArrayType,
+    ArrayBuildState, ArrayBuildStateArr, ArrayElement, ArrayType, accum_array_result_any,
+    array_set_element, construct_empty_array, construct_md_array_of, encode, equality_function,
+    getarg_arraytype, init_array_result, init_array_result_arr, make_array_result,
+    make_array_result_any, make_array_result_arr, make_md_array_result,
 };
-use crate::functions::arrayutils::{array_check_bounds, array_get_n_items, MAXDIM};
+use crate::functions::arrayutils::{MAXDIM, array_check_bounds, array_get_n_items};
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_DATATYPE_MISMATCH,
-    ERRCODE_DATA_EXCEPTION, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_PARAMETER_VALUE,
-    ERRCODE_NULL_VALUE_NOT_ALLOWED, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ERRCODE_UNDEFINED_OBJECT,
+    ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_DATA_EXCEPTION, ERRCODE_DATATYPE_MISMATCH,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_NULL_VALUE_NOT_ALLOWED,
+    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ERRCODE_UNDEFINED_OBJECT, Report, ereport,
 };
 use crate::functions::lsyscache::{
+    ARRAY_GT_OP, ARRAY_LT_OP, BT_GREATER_STRATEGY_NUMBER, BTORDER_PROC, FmgrInfo, INT4OID,
     format_type_be, get_element_type, get_opfamily_proc, get_ordering_op_properties,
-    lookup_type_cache, FmgrInfo, ARRAY_GT_OP, ARRAY_LT_OP, BTORDER_PROC,
-    BT_GREATER_STRATEGY_NUMBER, INT4OID,
+    lookup_type_cache,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     array_append,

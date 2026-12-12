@@ -11,47 +11,47 @@ use super::emitter::gencol::{
     compute_generated_columns, emit_row_from_cursor, sets_custom_type_column,
 };
 use super::emitter::new_values::{
-    emit_generated_column_type_check, emit_input_conversion, emit_stored_values, StatementValues,
+    StatementValues, emit_generated_column_type_check, emit_input_conversion, emit_stored_values,
 };
 use super::insert::column_default_expr;
+use crate::Connection;
 use crate::alloc::{TryClone, TursoIteratorExt};
 use crate::error::{SQLITE_CONSTRAINT_PRIMARYKEY, SQLITE_ERROR};
 use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::schema::{BTreeTable, Column, ColumnLayout, ROWID_SENTINEL};
 use crate::translate::emitter::{
-    emit_check_constraints, emit_make_record, RegisterColumn, UpdateRowSource,
+    RegisterColumn, UpdateRowSource, emit_check_constraints, emit_make_record,
 };
-use crate::translate::expr::{unwrap_parens, BindScope, QueryBindContext};
+use crate::translate::expr::{BindScope, QueryBindContext, unwrap_parens};
 use crate::translate::expression_index::expression_index_column_usage;
 use crate::translate::fkeys::{
     affected_parent_fks_for_update, emit_fk_update_checks, fire_fk_update_actions,
     has_post_update_fk_steps,
 };
 use crate::translate::insert::{
-    emit_insert_returning_row, emit_remember_written_rowid, format_unique_violation_desc,
-    InsertEmitCtx,
+    InsertEmitCtx, emit_insert_returning_row, emit_remember_written_rowid,
+    format_unique_violation_desc,
 };
 use crate::translate::plan::ColumnMask;
 use crate::translate::roles;
-use crate::translate::row_security::{emit_row_checks, UpsertRowChecks};
+use crate::translate::row_security::{UpsertRowChecks, emit_row_checks};
 use crate::translate::trigger_exec::{
-    fire_triggers, has_triggers_including_temp, FiringEvent, FiringRow, FiringStatement,
-    FiringTriggers, UpdatedColumns,
+    FiringEvent, FiringRow, FiringStatement, FiringTriggers, UpdatedColumns, fire_triggers,
+    has_triggers_including_temp,
 };
 use crate::translate::update::{bind_set_expr, rowid_name_column_index, split_update_set_values};
-use crate::vdbe::insn::{to_u32, CmpInsFlags, ConstraintInfo};
-use crate::Connection;
+use crate::vdbe::insn::{CmpInsFlags, ConstraintInfo, to_u32};
 use crate::{
     bail_parse_error,
     error::SQLITE_CONSTRAINT_NOTNULL,
     schema::{Index, Table},
     translate::{
         emitter::{
-            emit_cdc_full_record, emit_cdc_insns, emit_cdc_patch_record, OperationMode, Resolver,
+            OperationMode, Resolver, emit_cdc_full_record, emit_cdc_insns, emit_cdc_patch_record,
         },
         expr::{
-            bind_names_and_subqueries, emit_constraint_values_output, emit_table_column,
-            translate_expr, translate_expr_no_constant_opt, NoConstantOptReason,
+            NoConstantOptReason, bind_names_and_subqueries, emit_constraint_values_output,
+            emit_table_column, translate_expr, translate_expr_no_constant_opt,
         },
         insert::Insertion,
         plan::{
@@ -59,7 +59,7 @@ use crate::{
             OuterQueryReference, SubqueryOrigin, TableReferences,
         },
         subquery::{
-            bind_returning, emit_non_from_clause_subquery, plan_clause_subqueries, BoundReturning,
+            BoundReturning, bind_returning, emit_non_from_clause_subquery, plan_clause_subqueries,
         },
     },
     util::{exprs_are_equivalent_as_written, normalize_ident},

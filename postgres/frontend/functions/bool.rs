@@ -7,13 +7,13 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_INVALID_TEXT_REPRESENTATION};
+use crate::functions::error::{ERRCODE_INVALID_TEXT_REPRESENTATION, ereport};
 use crate::functions::hashfn::{
     hash_bytes_uint32, hash_bytes_uint32_extended, hash_datum, hash_extended_datum,
 };
 use crate::functions::numutils::isspace;
 use crate::functions::pqformat::pq_getmsgbyte;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     boolin,
@@ -230,7 +230,7 @@ mod tests {
 
     use crate::functions::datum;
     use crate::functions::tests::{error_of, i, int32, row_of, run};
-    use crate::functions::{implementation, Call, FixedSession, Internal, Site};
+    use crate::functions::{Call, FixedSession, Internal, Site, implementation};
     use turso_core::Value;
 
     fn text(value: &str) -> Value {

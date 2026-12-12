@@ -4,13 +4,13 @@
 use std::cell::RefCell;
 
 use turso_core::{LimboError, Result, Value};
-use turso_pg_catalog::{PgProc, PgType, PG_PROC};
+use turso_pg_catalog::{PG_PROC, PgProc, PgType};
 
 use super::cases::*;
 use super::*;
 use crate::functions::arrayfuncs::construct_md_array;
 use crate::functions::{
-    implementation, oid_function_call, set_implementation, FixedSession, Internal, Site,
+    FixedSession, Internal, Site, implementation, oid_function_call, set_implementation,
 };
 
 /// What a case expects and what a call gives: a text, or the SQLSTATE and

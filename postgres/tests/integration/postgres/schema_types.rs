@@ -48,15 +48,18 @@ fn check_types(conn: &Connection) {
     assert_eq!(texts(conn, "SELECT c::text FROM public.pa"), ["green"]);
     assert_eq!(texts(conn, "SELECT c::text FROM s.sb"), ["blue"]);
     assert_eq!(texts(conn, "SELECT l::text FROM s.sb"), ["y"]);
-    assert!(conn
-        .execute("INSERT INTO public.pa (v) VALUES (50)")
-        .is_err());
-    assert!(conn
-        .execute("INSERT INTO public.pa (c) VALUES ('blue')")
-        .is_err());
-    assert!(conn
-        .execute("INSERT INTO s.sb (c) VALUES ('green')")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO public.pa (v) VALUES (50)")
+            .is_err()
+    );
+    assert!(
+        conn.execute("INSERT INTO public.pa (c) VALUES ('blue')")
+            .is_err()
+    );
+    assert!(
+        conn.execute("INSERT INTO s.sb (c) VALUES ('green')")
+            .is_err()
+    );
     assert_eq!(
         texts(
             conn,
@@ -92,9 +95,10 @@ fn a_renamed_table_keeps_the_type_of_a_long_name_after_a_reopen(db: TempDatabase
     let conn = db.connect_postgres();
     conn.execute("INSERT INTO s.sb2 (l) VALUES ('x')").unwrap();
     assert_eq!(texts(&conn, "SELECT l::text FROM s.sb2"), ["x"]);
-    assert!(conn
-        .execute("INSERT INTO s.sb2 (l) VALUES ('red')")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO s.sb2 (l) VALUES ('red')")
+            .is_err()
+    );
 }
 
 #[turso_macros::test]
@@ -234,7 +238,8 @@ fn a_column_added_with_a_type_of_a_long_name_keeps_the_type_after_a_reopen(db: T
     let conn = db.connect_postgres();
     conn.execute("INSERT INTO s.t (id, c) VALUES (1, 'y')")
         .unwrap();
-    assert!(conn
-        .execute("INSERT INTO s.t (id, c) VALUES (2, 'zzz')")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO s.t (id, c) VALUES (2, 'zzz')")
+            .is_err()
+    );
 }

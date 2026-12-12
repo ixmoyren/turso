@@ -10,11 +10,11 @@ use super::locale::RegexLocale;
 use super::regc_lex::newline;
 use super::regc_locale::lookupcclass;
 use super::regguts::{
-    combine_flags, latype_is_ahead, messy, pref, stack_address, up, Arc, Cnfa, Color, ColorMap,
-    Guts, Nfa, NfaId, RegResult, State, StateId, Subre, SubreId, BACKR, BRUSE, CAP, CC_WORD,
-    COLMARK, COLORLESS, DUPINF, DUPMAX, LATYPE_AHEAD_NEG, LATYPE_AHEAD_POS, LATYPE_BEHIND_NEG,
-    LATYPE_BEHIND_POS, LONGER, MATCHALL, MAX_STACK_DEPTH, MIXED, NIL, NUM_CCLASSES, PSEUDO,
-    RAINBOW, SHORTER,
+    Arc, BACKR, BRUSE, CAP, CC_WORD, COLMARK, COLORLESS, Cnfa, Color, ColorMap, DUPINF, DUPMAX,
+    Guts, LATYPE_AHEAD_NEG, LATYPE_AHEAD_POS, LATYPE_BEHIND_NEG, LATYPE_BEHIND_POS, LONGER,
+    MATCHALL, MAX_STACK_DEPTH, MIXED, NIL, NUM_CCLASSES, Nfa, NfaId, PSEUDO, RAINBOW, RegResult,
+    SHORTER, State, StateId, Subre, SubreId, combine_flags, latype_is_ahead, messy, pref,
+    stack_address, up,
 };
 use super::{
     Chr, REG_ADVANCED, REG_ADVF, REG_ASSERT, REG_BADBR, REG_BADRPT, REG_ECOLLATE, REG_ECOLORS,
@@ -1041,11 +1041,7 @@ impl Vars<'_> {
     /// The preference of the quantifier that is the next token: its value
     /// says whether it is greedy.
     fn quantifier_preference(&self) -> i32 {
-        if self.nextvalue != 0 {
-            LONGER
-        } else {
-            SHORTER
-        }
+        if self.nextvalue != 0 { LONGER } else { SHORTER }
     }
 
     /// `nonword`: makes the arcs for a character that is not a word

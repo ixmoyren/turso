@@ -4,7 +4,7 @@
 use turso_core::{LimboError, Result};
 
 use crate::functions::error::{
-    ereport, ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ereport,
 };
 
 /// `pg_strtoint16_safe`.

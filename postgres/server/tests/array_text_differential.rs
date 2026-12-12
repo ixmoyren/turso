@@ -17,7 +17,7 @@
 
 mod common;
 
-use common::{pick, pick_seed, Answer, Lcg, Postgres, Turso};
+use common::{Answer, Lcg, Postgres, Turso, pick, pick_seed};
 use std::collections::BTreeMap;
 use turso_pg_client::ConnParams;
 

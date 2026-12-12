@@ -9,10 +9,10 @@
 //! `None` is less than any place, as the null pointer is in C.
 
 use super::regc_locale::equal_chrs;
-use super::regexec::{Arcp, Dfa, Sset, Vars, LOCKED, NOPROGRESS, NOSS, POSTSTATE, STARTER};
+use super::regexec::{Arcp, Dfa, LOCKED, NOPROGRESS, NOSS, POSTSTATE, STARTER, Sset, Vars};
 use super::regguts::{
-    latype_is_ahead, latype_is_pos, Cnfa, Color, RegResult, CNFA_NOPROGRESS, DUPINF, HASLACONS,
-    MATCHALL, PSEUDO, RAINBOW, WHITE,
+    CNFA_NOPROGRESS, Cnfa, Color, DUPINF, HASLACONS, MATCHALL, PSEUDO, RAINBOW, RegResult, WHITE,
+    latype_is_ahead, latype_is_pos,
 };
 use super::{REG_ASSERT, REG_ETOOBIG, REG_ICASE, REG_NOTBOL, REG_NOTEOL, REG_SMALL};
 

@@ -25,28 +25,30 @@ use std::collections::HashSet;
 use turso_core::{LimboError, Result, Value};
 use turso_pg_catalog::Oid;
 
-use crate::functions::arrayfuncs::{getarg_arraytype, ArrayElement, ArrayType};
+use crate::functions::arrayfuncs::{ArrayElement, ArrayType, getarg_arraytype};
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::date::date_not_finite;
 use crate::functions::datetime::{
-    encode_date_only, encode_date_time, encode_special_date, encode_special_timestamp, j2date,
-    timestamp_out_of_range, PgTm, DATEORDER_YMD, MAXDATELEN, POSTGRES_EPOCH_JDATE, USE_XSD_DATES,
+    DATEORDER_YMD, MAXDATELEN, POSTGRES_EPOCH_JDATE, PgTm, USE_XSD_DATES, encode_date_only,
+    encode_date_time, encode_special_date, encode_special_timestamp, j2date,
+    timestamp_out_of_range,
 };
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_DUPLICATE_JSON_OBJECT_KEY_VALUE,
+    ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_DUPLICATE_JSON_OBJECT_KEY_VALUE,
     ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_NULL_VALUE_NOT_ALLOWED,
+    Report, ereport,
 };
 use crate::functions::jsonfuncs::{
-    json_categorize_type, json_errsave_error, make_json_lex_context, pg_parse_json_or_ereport,
-    JsonTypeCategory,
+    JsonTypeCategory, json_categorize_type, json_errsave_error, make_json_lex_context,
+    pg_parse_json_or_ereport,
 };
 use crate::functions::lsyscache::TEXTOID;
 use crate::functions::pqformat::pq_getmsgtext;
-use crate::functions::timestamp::{timestamp2tm, timestamp2tm_zone, timestamp_not_finite};
+use crate::functions::timestamp::{timestamp_not_finite, timestamp2tm, timestamp2tm_zone};
 use crate::functions::varlena::enlarge_string_info;
-use crate::functions::{ports, set_ports, Port, SetPort};
-use jsonapi::{json_lex, JsonTokenType, NullSemAction};
+use crate::functions::{Port, SetPort, ports, set_ports};
+use jsonapi::{JsonTokenType, NullSemAction, json_lex};
 
 pub(super) const PORTS: &[Port] = ports![
     json_in,
@@ -1045,7 +1047,7 @@ pub(super) mod tests {
     use crate::functions::jsonfuncs::tests::assert_value;
     use crate::functions::numeric::numeric_in_internal;
     use crate::functions::tests::{call, error_of, i, row_of, run};
-    use crate::functions::{oid_function_call, FixedSession, Internal, Site};
+    use crate::functions::{FixedSession, Internal, Site, oid_function_call};
 
     pub(in crate::functions) const BOOL: Oid = 16;
     pub(in crate::functions) const BYTEA: Oid = 17;

@@ -27,7 +27,7 @@ use turso_pg_catalog::Oid;
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ereport,
 };
 use crate::functions::hashfn::{
     hash_bytes_uint32, hash_bytes_uint32_extended, hash_datum, hash_extended_datum,
@@ -36,7 +36,7 @@ use crate::functions::numutils::isspace;
 use crate::functions::numutils::uint32in;
 use crate::functions::pqformat::pq_copymsgbytes;
 use crate::functions::pseudotypes::same_call;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     xidin,

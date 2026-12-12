@@ -5,11 +5,11 @@
 use super::super::arithmetic::date_out_of_range;
 use super::super::stored_integer;
 use super::{
-    date_minus_interval, date_plus_interval, date_plus_time, interval_difference, interval_divide,
-    interval_justify_days, interval_justify_hours, interval_justify_interval, interval_minus,
-    interval_multiply, interval_negate, interval_plus, make_interval, time_difference,
-    time_minus_interval, time_plus_interval, timestamp_minus_interval, timestamp_plus_interval_of,
-    Interval,
+    Interval, date_minus_interval, date_plus_interval, date_plus_time, interval_difference,
+    interval_divide, interval_justify_days, interval_justify_hours, interval_justify_interval,
+    interval_minus, interval_multiply, interval_negate, interval_plus, make_interval,
+    time_difference, time_minus_interval, time_plus_interval, timestamp_minus_interval,
+    timestamp_plus_interval_of,
 };
 use crate::error::sqlstate_error;
 use crate::functions::{Timestamp, Timestamptz};

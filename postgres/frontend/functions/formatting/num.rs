@@ -8,9 +8,9 @@
 use turso_core::Result;
 
 use super::get_th;
-use super::parse::{FormatNode, Num, NumDesc, NUM_F_BRACKET, NUM_LSIGN_POST, NUM_LSIGN_PRE};
+use super::parse::{FormatNode, NUM_F_BRACKET, NUM_LSIGN_POST, NUM_LSIGN_PRE, Num, NumDesc};
 use crate::functions::error::{
-    ereport, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_TEXT_REPRESENTATION,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_TEXT_REPRESENTATION, ereport,
 };
 use crate::functions::pg_locale::asc_tolower;
 use crate::functions::session::Session;

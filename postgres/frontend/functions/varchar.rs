@@ -18,21 +18,21 @@ use std::cmp::Ordering;
 use turso_core::{LimboError, Result, Value};
 use turso_pg_catalog::Oid;
 
-use crate::functions::arrayfuncs::{getarg_arraytype, ArrayType};
+use crate::functions::arrayfuncs::{ArrayType, getarg_arraytype};
 use crate::functions::arrayutils::array_get_integer_typmods;
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION,
-    ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_STRING_DATA_RIGHT_TRUNCATION,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INDETERMINATE_COLLATION,
+    ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_STRING_DATA_RIGHT_TRUNCATION, Report, ereport,
 };
 use crate::functions::hashfn::{hash_bytes, hash_bytes_extended};
 use crate::functions::pg_locale::{pg_newlocale_from_collation, pg_strnxfrm};
 use crate::functions::pqformat::pq_getmsgtext;
 use crate::functions::varlena::{
-    palloc, pg_mbcharcliplen, pg_mbcliplen, text_length, varstr_cmp, varstr_eq, NAMEDATALEN,
+    NAMEDATALEN, palloc, pg_mbcharcliplen, pg_mbcliplen, text_length, varstr_cmp, varstr_eq,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     bpcharin,

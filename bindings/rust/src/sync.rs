@@ -1177,8 +1177,8 @@ fn android_tls_config(cert_dir: &std::path::Path) -> std::io::Result<rustls::Cli
 
 /// Starts a TLS client config with an explicit crypto provider. Without one,
 /// rustls panics when it finds zero or more than one provider in the build.
-fn tls_client_builder(
-) -> std::io::Result<rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier>> {
+fn tls_client_builder()
+-> std::io::Result<rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier>> {
     rustls::ClientConfig::builder_with_provider(tls_crypto_provider())
         .with_safe_default_protocol_versions()
         .map_err(std::io::Error::other)

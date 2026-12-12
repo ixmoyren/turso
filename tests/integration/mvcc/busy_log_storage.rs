@@ -4,8 +4,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use turso_core::mvcc::database::LogRecord;
-use turso_core::mvcc::persistent_storage::logical_log::OnSerializationComplete;
 use turso_core::mvcc::persistent_storage::DurableStorage;
+use turso_core::mvcc::persistent_storage::logical_log::OnSerializationComplete;
 use turso_core::{Completion, LimboError, Result};
 
 /// Fails the next `log_tx` with [`LimboError::Busy`].

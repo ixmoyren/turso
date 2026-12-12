@@ -6,10 +6,10 @@ use std::sync::Arc;
 
 use crate::typing::{AggregateRow, Builtins, Catalog, ProcRow, TypeRow};
 use turso_core::{LimboError, Result};
-use turso_pg_catalog::{Oid, FIRST_NORMAL_OBJECT_ID, PG_CATALOG_NAMESPACE};
+use turso_pg_catalog::{FIRST_NORMAL_OBJECT_ID, Oid, PG_CATALOG_NAMESPACE};
 use turso_pg_tz::FoundZone;
 
-use crate::functions::error::{ereport, SoftResult, ERRCODE_FEATURE_NOT_SUPPORTED};
+use crate::functions::error::{ERRCODE_FEATURE_NOT_SUPPORTED, SoftResult, ereport};
 
 #[cfg(test)]
 mod fixed_catalog;

@@ -7,7 +7,7 @@
 //! reach the implementation here.
 
 use crate::functions::StoredNumeric;
-use crate::procs::{Proc, PROCS};
+use crate::procs::{PROCS, Proc};
 use std::fmt;
 use std::marker::PhantomData;
 use turso_core::dialect::ScalarFuncContext;

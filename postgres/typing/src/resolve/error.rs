@@ -40,14 +40,15 @@ impl ResolveError {
 pub(super) fn function_does_not_exist(signature: &str) -> ResolveError {
     ResolveError::NoMatch {
         message: format!("function {signature} does not exist"),
-        hint: Some("No function matches the given name and argument types. You might need to add explicit type casts."),
+        hint: Some(
+            "No function matches the given name and argument types. You might need to add explicit type casts.",
+        ),
     }
 }
 
 pub(super) fn function_is_not_unique(signature: &str) -> ResolveError {
     ResolveError::Ambiguous {
         message: format!("function {signature} is not unique"),
-        hint:
-            "Could not choose a best candidate function. You might need to add explicit type casts.",
+        hint: "Could not choose a best candidate function. You might need to add explicit type casts.",
     }
 }

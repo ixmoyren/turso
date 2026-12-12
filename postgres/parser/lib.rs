@@ -160,7 +160,7 @@ impl FunctionTypeUse {
 }
 
 pub use identifier_list::split_identifier_string;
-pub use type_name::{parse_type_name, WrittenTypeName};
+pub use type_name::{WrittenTypeName, parse_type_name};
 
 /// Parse a PostgreSQL SQL statement using pg_query
 pub fn parse(sql: &str) -> Result<ParseResult, ParseError> {
@@ -364,8 +364,8 @@ pub fn write_out_serial_column(
     column: &str,
     sequence: &[&str],
 ) -> Result<String, ParseError> {
-    use pg_query::protobuf::node::Node;
     use pg_query::NodeRef;
+    use pg_query::protobuf::node::Node;
 
     let parse_result = parse(sql)?;
     let nodes = parse_result.protobuf.nodes();
@@ -421,7 +421,7 @@ pub fn write_out_serial_column(
         _ => {
             return Err(ParseError::internal_error(format!(
                 "column \"{column}\" is not a serial or identity column"
-            )))
+            )));
         }
     };
     let location = type_name.location as usize;
@@ -489,9 +489,9 @@ pub enum StatementTarget {
 /// [`translator::create_table_if_not_exists_name`], and for CREATE TEMPORARY
 /// TABLE, which the translation refuses.
 pub fn statement_target(parse_result: &ParseResult) -> Option<StatementTarget> {
+    use pg_query::NodeRef;
     use pg_query::protobuf::node::Node;
     use pg_query::protobuf::{ObjectType, RangeVar};
-    use pg_query::NodeRef;
 
     let schema_of = |relation: &RangeVar| {
         (!relation.schemaname.is_empty()).then(|| relation.schemaname.clone())
@@ -542,9 +542,9 @@ pub fn statement_target(parse_result: &ParseResult) -> Option<StatementTarget> {
 /// altered, when the statement is `ALTER TABLE t ADD COLUMN` or `ALTER TABLE
 /// t ADD CONSTRAINT`. Returns None for all other statements.
 pub fn alter_table_add_table(parse_result: &ParseResult) -> Option<(Option<String>, String)> {
-    use pg_query::protobuf::node::Node;
-    use pg_query::protobuf::AlterTableType;
     use pg_query::NodeRef;
+    use pg_query::protobuf::AlterTableType;
+    use pg_query::protobuf::node::Node;
 
     let nodes = parse_result.protobuf.nodes();
     let (NodeRef::AlterTableStmt(alter), ..) = nodes.first()? else {

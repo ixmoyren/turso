@@ -34,8 +34,8 @@ use crate::functions::call::Call;
 use crate::functions::datetime::*;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_DATETIME_FIELD_OVERFLOW, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE,
-    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_PARAMETER_VALUE,
+    ERRCODE_DATETIME_FIELD_OVERFLOW, ERRCODE_DATETIME_VALUE_OUT_OF_RANGE,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_PARAMETER_VALUE, ereport,
 };
 use crate::functions::hashfn::{
     hash_bytes_uint32, hash_bytes_uint32_extended, hash_datum, hash_extended_datum,
@@ -43,18 +43,18 @@ use crate::functions::hashfn::{
 use crate::functions::numeric::{int64_to_numeric, numeric_in_internal};
 use crate::functions::session::Session;
 use crate::functions::timestamp::{
-    date2isoweek, date2isoyear, downcase_truncate_identifier, get_interval,
-    in_range_timestamp_interval_internal, interval_um_internal, is_valid_timestamp, pq_getmsgint32,
-    timestamp2tm, timestamp2tm_zone, timestamp_cmp_internal, timestamp_pl_interval_internal,
-    DT_NOBEGIN, DT_NOEND, MIN_TIMESTAMP,
+    DT_NOBEGIN, DT_NOEND, MIN_TIMESTAMP, date2isoweek, date2isoyear, downcase_truncate_identifier,
+    get_interval, in_range_timestamp_interval_internal, interval_um_internal, is_valid_timestamp,
+    pq_getmsgint32, timestamp_cmp_internal, timestamp_pl_interval_internal, timestamp2tm,
+    timestamp2tm_zone,
 };
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 use time::*;
 use timetz::*;
 
 pub(crate) use time::{
-    adjust_time_for_typmod, float_time_overflows, time2tm, time_overflows, tm2time,
+    adjust_time_for_typmod, float_time_overflows, time_overflows, time2tm, tm2time,
 };
 pub(crate) use timetz::tm2timetz;
 
@@ -822,11 +822,7 @@ fn extract_date(call: &Call<'_>) -> Result<Value> {
             DTK_ISOYEAR => {
                 let isoyear = date2isoyear(year, mon, mday);
                 // A year BC, as for `DTK_YEAR`.
-                if isoyear <= 0 {
-                    isoyear - 1
-                } else {
-                    isoyear
-                }
+                if isoyear <= 0 { isoyear - 1 } else { isoyear }
             }
             DTK_DOW => j2day(date.wrapping_add(POSTGRES_EPOCH_JDATE)),
             DTK_ISODOW => match j2day(date.wrapping_add(POSTGRES_EPOCH_JDATE)) {

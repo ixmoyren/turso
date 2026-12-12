@@ -4,8 +4,8 @@ use crate::types::IOResultOr;
 use rustc_hash::FxHashMap as HashMap;
 
 use crate::alloc::TursoVecExt;
-use crate::schema::ident::{Ident, IdentRules, SqliteIdentRules};
 use crate::schema::Schema;
+use crate::schema::ident::{Ident, IdentRules, SqliteIdentRules};
 use crate::statement::StatementOrigin;
 use crate::types::IOResult;
 use crate::util::normalize_ident;

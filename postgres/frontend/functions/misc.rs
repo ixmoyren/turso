@@ -14,10 +14,10 @@ use turso_pg_catalog::{Oid, PgProc};
 use crate::functions::arrayfuncs::getarg_arraytype;
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
-use crate::functions::error::{SoftResult, ERRCODE_FEATURE_NOT_SUPPORTED};
+use crate::functions::error::{ERRCODE_FEATURE_NOT_SUPPORTED, SoftResult};
 use crate::functions::lsyscache::get_type_input_info;
 use crate::functions::regproc::soft_input_function;
-use crate::functions::{ports, row_ports, set_ports, Port, RowPort, SetPort};
+use crate::functions::{Port, RowPort, SetPort, ports, row_ports, set_ports};
 
 pub(super) const PORTS: &[Port] =
     ports![pg_num_nulls, pg_num_nonnulls, pg_typeof, pg_input_is_valid];
@@ -162,7 +162,7 @@ fn input_function_call_safe(
 mod tests {
     use crate::functions::session::{FixedCatalog, FixedCatalogSession};
     use crate::functions::tests::row_of;
-    use crate::functions::{datum, oid_function_call, FixedSession, Site};
+    use crate::functions::{FixedSession, Site, datum, oid_function_call};
     use turso_core::{LimboError, Result, Value};
 
     /// A session whose catalog finds the type names of the tests.

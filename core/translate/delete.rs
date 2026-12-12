@@ -1,3 +1,4 @@
+use crate::Result;
 use crate::ast::{self, Expr, QualifiedName, RefAct, ResultColumn, With};
 use crate::error::SQLITE_ERROR;
 use crate::namespace::NamespaceRef;
@@ -5,7 +6,7 @@ use crate::schema::{BTreeTable, ResolvedFkRef, Table};
 use crate::security::policy::Command;
 use crate::sync::Arc;
 use crate::translate::emitter::delete::{delete_fires_triggers, indexes_written_by_delete};
-use crate::translate::emitter::{emit_program, Resolver};
+use crate::translate::emitter::{Resolver, emit_program};
 use crate::translate::expand::CteScope;
 use crate::translate::expr::{BindScope, QueryBindContext};
 use crate::translate::fkeys::{emit_fk_restrict_halt, open_read_table};
@@ -16,12 +17,11 @@ use crate::translate::plan::{
 };
 use crate::translate::planner::parse_where;
 use crate::translate::stmt_journal::table_has_fks;
-use crate::translate::subquery::{bind_returning, plan_select_arm, BoundReturning};
+use crate::translate::subquery::{BoundReturning, bind_returning, plan_select_arm};
 use crate::translate::{roles, row_security};
 use crate::util::normalize_ident;
 use crate::vdbe::builder::{DroppedTableIndexes, ProgramBuilder, ProgramBuilderOpts};
 use crate::vdbe::insn::{DeferredFkCounter, FkCounterKind, Insn};
-use crate::Result;
 use compact_str::CompactString;
 
 use super::plan::{ColumnUsedMask, JoinedTable, TableReferences};

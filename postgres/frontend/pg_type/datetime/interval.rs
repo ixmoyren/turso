@@ -11,7 +11,7 @@ mod output;
 
 use super::super::{FormatName, RegisteredType};
 use crate::error::sqlstate_error;
-pub(crate) use aggregate::{register_interval_aggregates, INTERVAL_AVG, INTERVAL_SUM};
+pub(crate) use aggregate::{INTERVAL_AVG, INTERVAL_SUM, register_interval_aggregates};
 pub(crate) use arithmetic::{
     date_minus_interval, date_plus_interval, date_plus_time, interval_difference, interval_divide,
     interval_justify_days, interval_justify_hours, interval_justify_interval, interval_minus,
@@ -21,10 +21,10 @@ pub(crate) use arithmetic::{
 };
 use input::interval_input;
 pub(crate) use operators::{
-    register_interval_operator_functions, IntervalOperator, StoredInterval,
+    IntervalOperator, StoredInterval, register_interval_operator_functions,
 };
 use output::interval_output;
-pub(crate) use output::{interval_text, Fields};
+pub(crate) use output::{Fields, interval_text};
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
 use turso_core::ast;

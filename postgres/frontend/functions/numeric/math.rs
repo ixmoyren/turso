@@ -7,16 +7,16 @@ use std::cmp::{max, min};
 use turso_core::Result;
 
 use super::var::{
-    add_var, cmp_abs, cmp_var, decimal_weight, div_mod_var, div_var, div_var_int,
-    int128_to_numericvar, int64_to_numericvar, mod_var, mul_var, numericvar_to_double_no_overflow,
-    numericvar_to_int64, round_var, strip_var, sub_var, trunc_var, value_overflows_numeric_format,
-    NumericVar, Sign, CONST_ONE, CONST_ONE_POINT_ONE, CONST_TWO, CONST_ZERO, CONST_ZERO_POINT_NINE,
-    DEC_DIGITS, NBASE, NUMERIC_MAX_DISPLAY_SCALE, NUMERIC_MIN_DISPLAY_SCALE,
-    NUMERIC_MIN_SIG_DIGITS, NUMERIC_WEIGHT_MAX,
+    CONST_ONE, CONST_ONE_POINT_ONE, CONST_TWO, CONST_ZERO, CONST_ZERO_POINT_NINE, DEC_DIGITS,
+    NBASE, NUMERIC_MAX_DISPLAY_SCALE, NUMERIC_MIN_DISPLAY_SCALE, NUMERIC_MIN_SIG_DIGITS,
+    NUMERIC_WEIGHT_MAX, NumericVar, Sign, add_var, cmp_abs, cmp_var, decimal_weight, div_mod_var,
+    div_var, div_var_int, int64_to_numericvar, int128_to_numericvar, mod_var, mul_var,
+    numericvar_to_double_no_overflow, numericvar_to_int64, round_var, strip_var, sub_var,
+    trunc_var, value_overflows_numeric_format,
 };
 use crate::functions::error::{
-    ereport, ERRCODE_DIVISION_BY_ZERO, ERRCODE_INVALID_ARGUMENT_FOR_LOG,
-    ERRCODE_INVALID_ARGUMENT_FOR_POWER_FUNCTION,
+    ERRCODE_DIVISION_BY_ZERO, ERRCODE_INVALID_ARGUMENT_FOR_LOG,
+    ERRCODE_INVALID_ARGUMENT_FOR_POWER_FUNCTION, ereport,
 };
 
 /// `NUMERIC_MAX_PRECISION * 2`: a limit of the decimal weight and of the

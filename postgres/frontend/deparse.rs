@@ -20,7 +20,7 @@ use turso_pg_parser::role_keyword::RoleKeyword;
 
 use crate::catalog::{pg_type_oid, regclass_text};
 use crate::functions::quote_literal;
-use crate::pg_type::{parse_regclass, regtype_text, RegClassInput};
+use crate::pg_type::{RegClassInput, parse_regclass, regtype_text};
 use turso_pg_parser::RegKind;
 
 /// PostgreSQL's text of `condition`, a condition on the columns of `table`,

@@ -7,7 +7,7 @@ use turso_core::{Register, Result, Value};
 use turso_pg_catalog::{Oid, PgProc};
 
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_FEATURE_NOT_SUPPORTED};
+use crate::functions::error::{ERRCODE_FEATURE_NOT_SUPPORTED, ereport};
 use crate::functions::session::Session;
 
 /// `InvalidOid`.

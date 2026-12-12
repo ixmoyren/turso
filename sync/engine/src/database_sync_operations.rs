@@ -2498,12 +2498,10 @@ pub async fn wal_push<IO: SyncEngineIo, Ctx>(
 }
 
 const TURSO_SYNC_TABLE_NAME: &str = "turso_sync_last_change_id";
-const TURSO_SYNC_CREATE_TABLE: &str =
-    "CREATE TABLE IF NOT EXISTS turso_sync_last_change_id (client_id TEXT PRIMARY KEY, pull_gen INTEGER, change_id INTEGER)";
+const TURSO_SYNC_CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS turso_sync_last_change_id (client_id TEXT PRIMARY KEY, pull_gen INTEGER, change_id INTEGER)";
 const TURSO_SYNC_INSERT_LAST_CHANGE_ID: &str =
     "INSERT INTO turso_sync_last_change_id(client_id, pull_gen, change_id) VALUES (?, ?, ?)";
-const TURSO_SYNC_UPSERT_LAST_CHANGE_ID: &str =
-    "INSERT INTO turso_sync_last_change_id(client_id, pull_gen, change_id) VALUES (?, ?, ?) ON CONFLICT(client_id) DO UPDATE SET pull_gen=excluded.pull_gen, change_id=excluded.change_id";
+const TURSO_SYNC_UPSERT_LAST_CHANGE_ID: &str = "INSERT INTO turso_sync_last_change_id(client_id, pull_gen, change_id) VALUES (?, ?, ?) ON CONFLICT(client_id) DO UPDATE SET pull_gen=excluded.pull_gen, change_id=excluded.change_id";
 const TURSO_SYNC_UPDATE_LAST_CHANGE_ID: &str =
     "UPDATE turso_sync_last_change_id SET pull_gen = ?, change_id = ? WHERE client_id = ?";
 const TURSO_SYNC_SELECT_LAST_CHANGE_ID: &str =
@@ -4153,22 +4151,17 @@ fn poll_proto_message<T: prost::Message + Default>(
         };
         if not_enough_bytes {
             let done = completion.is_done()?;
-            match completion.poll_data()? {
-                Some(poll) => {
-                    network_stats.read(poll.data().len());
-                    bytes.extend_from_slice(poll.data());
-                }
-                _ => {
-                    if !done {
-                        return Ok(ProtoPoll::Pending);
-                    } else if bytes.is_empty() {
-                        return Ok(ProtoPoll::End);
-                    } else {
-                        return Err(Error::DatabaseSyncEngineError(
-                            "unexpected end of protobuf message".to_string(),
-                        ));
-                    }
-                }
+            if let Some(poll) = completion.poll_data()? {
+                network_stats.read(poll.data().len());
+                bytes.extend_from_slice(poll.data());
+            } else if !done {
+                return Ok(ProtoPoll::Pending);
+            } else if bytes.is_empty() {
+                return Ok(ProtoPoll::End);
+            } else {
+                return Err(Error::DatabaseSyncEngineError(
+                    "unexpected end of protobuf message".to_string(),
+                ));
             }
             continue;
         }
@@ -5816,7 +5809,7 @@ mod tests {
             .open_file(path.to_str().unwrap(), turso_core::OpenFlags::Create, false)
             .unwrap();
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let io = io.clone();
             let file = file.clone();
             move |coro| async move {
@@ -5843,7 +5836,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => {}
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -6484,7 +6477,7 @@ mod tests {
         .unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             move |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -6521,7 +6514,7 @@ mod tests {
             }
         });
         let last_change_id = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }

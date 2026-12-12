@@ -12,8 +12,8 @@ use crate::functions::{
 };
 use turso_core::native_ext::FunctionArity;
 use turso_core::{
-    numeric_function, stored_numeric_text, Numeric, NumericFunction, OpenOptions, Register, Result,
-    Value,
+    Numeric, NumericFunction, OpenOptions, Register, Result, Value, numeric_function,
+    stored_numeric_text,
 };
 use turso_pg_catalog::errcodes::{ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ERRCODE_SYNTAX_ERROR};
 

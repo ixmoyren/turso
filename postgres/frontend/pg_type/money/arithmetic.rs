@@ -1,6 +1,6 @@
 //! The arithmetic and the comparisons of money in cash.c.
 
-use super::{money_out_of_range, Cash};
+use super::{Cash, money_out_of_range};
 use crate::error::division_by_zero;
 use crate::pg_type::fits_in_i64;
 use crate::pg_type::float_operators::{float8_div, float8_mul};
@@ -152,19 +152,11 @@ fn cash_div_int2(c: Cash, s: i16) -> Result<Cash> {
 }
 
 fn cashlarger(c1: Cash, c2: Cash) -> Cash {
-    if c1 > c2 {
-        c1
-    } else {
-        c2
-    }
+    if c1 > c2 { c1 } else { c2 }
 }
 
 fn cashsmaller(c1: Cash, c2: Cash) -> Cash {
-    if c1 < c2 {
-        c1
-    } else {
-        c2
-    }
+    if c1 < c2 { c1 } else { c2 }
 }
 
 #[cfg(test)]

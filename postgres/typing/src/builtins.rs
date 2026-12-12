@@ -2,14 +2,14 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 use turso_ast as ast;
 use turso_pg_catalog::{
-    PgCast, PgOperator, PgProc, PgType, PG_AMOP, PG_CAST, PG_OPERATOR, PG_OPFAMILY, PG_PROC,
+    PG_AMOP, PG_CAST, PG_OPERATOR, PG_OPFAMILY, PG_PROC, PgCast, PgOperator, PgProc, PgType,
 };
 
+use crate::Coercion;
 use crate::catalog::{CastRow, Catalog, FunctionRow, OperatorRow};
 use crate::resolve::{
     CastMethod, CastRow as ResolverCastRow, Catalog as ResolverCatalog, ProcRow, TypeKind, TypeRow,
 };
-use crate::Coercion;
 
 /// The built-in rows of the PostgreSQL 18 catalogs.
 pub struct Builtins;

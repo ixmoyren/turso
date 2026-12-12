@@ -1,4 +1,4 @@
-use turso_pg_catalog::{PgOperator, PgProc, PgType, PG_OPERATOR, PG_PROC, PG_TYPE};
+use turso_pg_catalog::{PG_OPERATOR, PG_PROC, PG_TYPE, PgOperator, PgProc, PgType};
 
 use super::generator::Overload;
 pub(super) fn oid(name: &str) -> i64 {

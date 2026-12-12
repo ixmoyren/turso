@@ -7,9 +7,9 @@ use turso_core::Result;
 use turso_pg_catalog::Oid;
 
 use crate::functions::call::Call;
-use crate::functions::error::{ereport, ERRCODE_FEATURE_NOT_SUPPORTED};
+use crate::functions::error::{ERRCODE_FEATURE_NOT_SUPPORTED, ereport};
 use crate::functions::session::Session;
-use crate::functions::{ports, set_ports, Port, Rows, SetPort};
+use crate::functions::{Port, Rows, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![];
 

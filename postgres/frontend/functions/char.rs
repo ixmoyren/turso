@@ -8,9 +8,9 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE};
+use crate::functions::error::{ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ereport};
 use crate::functions::pqformat::pq_getmsgbyte;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     charin, charout, charrecv, charsend, chareq, charne, charlt, charle, chargt, charge, chartoi4,

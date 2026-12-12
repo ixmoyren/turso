@@ -161,7 +161,7 @@ pub(crate) fn json_array_length(args: &[Value]) -> Result<Value> {
         other => {
             return Err(LimboError::InternalError(format!(
                 "{other} is not a json value"
-            )))
+            )));
         }
     };
     let mut start = 0;

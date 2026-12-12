@@ -26,16 +26,16 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_INVALID_PARAMETER_VALUE};
+use crate::functions::error::{ERRCODE_INVALID_PARAMETER_VALUE, ereport};
 use crate::functions::float::float8out_internal;
 use crate::functions::pg_strong_random::pg_strong_random;
 use crate::functions::pseudotypes::void;
 use crate::functions::session::Session;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 use pg_prng::{
-    pg_prng_double, pg_prng_double_normal, pg_prng_fseed, pg_prng_int64_range, pg_prng_seed,
-    pg_prng_strong_seed, PgPrngState,
+    PgPrngState, pg_prng_double, pg_prng_double_normal, pg_prng_fseed, pg_prng_int64_range,
+    pg_prng_seed, pg_prng_strong_seed,
 };
 
 pub(super) const PORTS: &[Port] = ports![setseed, drandom, drandom_normal, int4random, int8random];

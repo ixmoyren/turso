@@ -7,7 +7,7 @@ mod order;
 mod typmod;
 mod value;
 
-pub use functions::{numeric_function, NumericFunction};
+pub use functions::{NumericFunction, numeric_function};
 pub use order::{numeric_check_stored, numeric_compare, numeric_compare_operands, numeric_hash};
 pub use typmod::numeric_typmod_error;
 pub use value::Decimal;

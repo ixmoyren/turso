@@ -1,4 +1,4 @@
-use crate::civil::{days_from_civil, days_in_month, is_leap_year, weekday, SECONDS_PER_DAY};
+use crate::civil::{SECONDS_PER_DAY, days_from_civil, days_in_month, is_leap_year, weekday};
 use crate::zone::ZoneType;
 
 const DEFAULT_RULES: &str = ",M3.2.0,M11.1.0";

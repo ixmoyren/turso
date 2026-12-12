@@ -1,7 +1,7 @@
 use super::check_distance_operands;
 use crate::{
-    vector::vector_types::{Vector, VectorSparse, VectorType},
     Result,
+    vector::vector_types::{Vector, VectorSparse, VectorType},
 };
 
 pub(crate) fn vector_distance_jaccard(v1: &Vector, v2: &Vector) -> Result<f64> {

@@ -10,7 +10,7 @@ use turso_sqlite::SqliteDialect;
 
 use bitmaps::Bitmap;
 use garde::Validate;
-use rand::{Rng, RngExt, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use sql_generation::generation::GenerationContext;
 use sql_generation::generation::generated_expr::rename_column_refs_in_expr;
@@ -1667,8 +1667,8 @@ mod tests {
                 conn.execute_batch("CREATE TABLE t1(a); CREATE TABLE aux0.t1(a);")
                     .unwrap();
                 let read = |sql: &str| {
-                    let page_size = conn.query_row(sql, [], |row| row.get::<_, i64>(0)).unwrap();
-                    usize::try_from(page_size).unwrap()
+                    let size = conn.query_row(sql, [], |row| row.get::<_, i64>(0)).unwrap();
+                    usize::try_from(size).unwrap()
                 };
                 (read("PRAGMA main.page_size"), read("PRAGMA aux0.page_size"))
             }
@@ -1893,7 +1893,7 @@ impl SimulatorEnv {
             .collect()
     }
 
-    pub(crate) fn choose_conn(&self, rng: &mut impl Rng) -> usize {
+    pub(crate) fn choose_conn(&self, rng: &mut impl RngExt) -> usize {
         rng.random_range(0..self.connections.len())
     }
 

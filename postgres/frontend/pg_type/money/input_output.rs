@@ -207,9 +207,11 @@ mod tests {
     fn input_refuses_text_and_overflow() {
         assert!(read("abc").unwrap_err().contains("invalid input syntax"));
         assert!(read("1x").unwrap_err().contains("invalid input syntax"));
-        assert!(read("92233720368547758.08")
-            .unwrap_err()
-            .contains("out of range"));
+        assert!(
+            read("92233720368547758.08")
+                .unwrap_err()
+                .contains("out of range")
+        );
         assert_eq!(read("92233720368547758.07"), Ok(i64::MAX));
         assert_eq!(read("-92233720368547758.08"), Ok(i64::MIN));
     }

@@ -1,7 +1,8 @@
 use crate::namespace::NamespaceId;
 use crate::types::IOResultOr;
-use std::sync::{atomic::Ordering, Arc};
+use std::sync::{Arc, atomic::Ordering};
 
+use crate::Result;
 use crate::connection::extend_symbol_map;
 use crate::error::LimboError;
 use crate::io::{Buffer, Completion, CompletionGroup, WriteBatch as IOWriteBatch};
@@ -14,7 +15,6 @@ use crate::storage::sqlite3_ondisk::{
 use crate::types::{IOCompletions, IOResult};
 use crate::util::IOExt;
 use crate::vdbe::Row;
-use crate::Result;
 use crate::{
     ConnectOpts, Connection, Database, DatabaseOpts, EncryptionKey, EncryptionOpts, MvStore,
     OpenFlags, SyncMode,
@@ -1243,15 +1243,14 @@ fn build_copy_sql(
 
     let select_sql =
         format!("SELECT {select_cols} FROM \"{escaped_schema_name}\".\"{escaped_table_name}\"");
-    let insert_sql =
-        match target_schema_name {
-            Some(schema) => format!(
-                "INSERT INTO \"{schema}\".\"{escaped_table_name}\" ({insert_cols}) VALUES ({placeholders})"
-            ),
-            None => format!(
-                "INSERT INTO \"{escaped_table_name}\" ({insert_cols}) VALUES ({placeholders})"
-            ),
-        };
+    let insert_sql = match target_schema_name {
+        Some(schema) => format!(
+            "INSERT INTO \"{schema}\".\"{escaped_table_name}\" ({insert_cols}) VALUES ({placeholders})"
+        ),
+        None => {
+            format!("INSERT INTO \"{escaped_table_name}\" ({insert_cols}) VALUES ({placeholders})")
+        }
+    };
 
     Ok((select_sql, insert_sql))
 }
@@ -2500,11 +2499,11 @@ mod tests {
     use crate::schema::Schema;
     use crate::security::roles::SessionRole;
     use crate::storage::encryption::{CipherMode, EncryptionKey};
-    use crate::storage::pager::test_writes::{commit_new_pages, commit_write_tx};
     use crate::storage::pager::Page;
+    use crate::storage::pager::test_writes::{commit_new_pages, commit_write_tx};
     use crate::util::IOExt;
     use crate::{
-        Buffer, Clock, Completion, ConnectOpts, DatabaseOpts, File, MemoryIO, OpenFlags, IO,
+        Buffer, Clock, Completion, ConnectOpts, DatabaseOpts, File, IO, MemoryIO, OpenFlags,
     };
     use std::sync::atomic::{AtomicUsize, Ordering as StdOrdering};
 

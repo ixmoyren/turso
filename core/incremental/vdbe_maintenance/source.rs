@@ -1,6 +1,6 @@
-use super::output::{DeltaSource, EmittedNodeOutput, NodeOutput, NodeOutputContract};
-use super::stream::{base_arrangement, open_ephemeral_delta, DeltaIdentity, EphemeralDelta};
 use super::MaintenanceInput;
+use super::output::{DeltaSource, EmittedNodeOutput, NodeOutput, NodeOutputContract};
+use super::stream::{DeltaIdentity, EphemeralDelta, base_arrangement, open_ephemeral_delta};
 use crate::incremental::dag;
 use crate::namespace::NamespaceId;
 use crate::schema::Schema;

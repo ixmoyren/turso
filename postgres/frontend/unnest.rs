@@ -1,14 +1,13 @@
 use std::sync::Arc;
 use turso_core::{
-    array_leaves,
+    Connection, IOResult, LimboError, Result, Value, array_leaves,
     native_ext::{VirtualTable, VirtualTableCursor, VirtualTableModule},
     types::IOResultOr,
-    Connection, IOResult, LimboError, Result, Value,
 };
 use turso_ext::{
     ConstraintInfo, ConstraintOp, ConstraintUsage, IndexInfo, OrderByInfo, ResultCode,
 };
-use turso_pg_parser::translator::{unnest_column_name, MAX_UNNEST_ARRAYS};
+use turso_pg_parser::translator::{MAX_UNNEST_ARRAYS, unnest_column_name};
 
 #[derive(Debug)]
 pub(crate) struct Unnest;

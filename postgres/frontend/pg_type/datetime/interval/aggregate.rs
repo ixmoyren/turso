@@ -1,7 +1,7 @@
 //! `sum` and `avg` of intervals: PostgreSQL's `interval_avg_accum`,
 //! `interval_sum` and `interval_avg` of timestamp.c.
 
-use super::{interval_divide, interval_out_of_range, interval_plus, Interval};
+use super::{Interval, interval_divide, interval_out_of_range, interval_plus};
 use turso_core::native_ext::{Aggregate, AggregateFunction};
 use turso_core::types::IOResultOr;
 use turso_core::{ExternalFunc, IOResult, OpenOptions, Result, Value};

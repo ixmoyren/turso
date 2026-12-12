@@ -5,10 +5,10 @@
 //! microseconds, so the engine converts a key value to the stored form of the
 //! other column before it looks for the rows of that column.
 
-use super::super::operator_function::{native_function, Step};
+use super::super::operator_function::{Step, native_function};
 use super::arithmetic::{date_to_timestamp, is_infinite_timestamp, timestamp_to_date};
-use super::calendar::{is_valid_date, is_valid_timestamp, DATE_NOBEGIN, DATE_NOEND, USECS_PER_DAY};
-use super::{not_stored, DateTime};
+use super::calendar::{DATE_NOBEGIN, DATE_NOEND, USECS_PER_DAY, is_valid_date, is_valid_timestamp};
+use super::{DateTime, not_stored};
 use std::sync::{Arc, LazyLock};
 use turso_core::dialect::ForeignKeyConversion;
 use turso_core::native_ext::FunctionArity;

@@ -3,9 +3,10 @@ use std::{
     sync::Arc,
 };
 
-use turso_core::{types::WalFrameInfo, ConnectOpts, LimboError, StepResult};
+use turso_core::{ConnectOpts, LimboError, StepResult, types::WalFrameInfo};
 
 use crate::{
+    Result,
     database_replay_generator::{DatabaseReplayGenerator, ReplayInfo},
     database_sync_operations::WAL_FRAME_HEADER,
     errors::Error,
@@ -14,7 +15,6 @@ use crate::{
         DatabaseTapeOperation, DatabaseTapeRowChangeType, SyncEngineIoResult,
     },
     wal_session::WalSession,
-    Result,
 };
 use turso_core::SessionRole;
 
@@ -89,7 +89,7 @@ pub(crate) async fn run_stmt_once<'a, Ctx>(
             StepResult::Interrupt => {
                 return Err(Error::DatabaseTapeError(
                     "statement was interrupted".to_string(),
-                ))
+                ));
             }
             StepResult::Busy => return Err(LimboError::Busy.into()),
             StepResult::Row => return Ok(Some(stmt.row().unwrap())),
@@ -214,7 +214,7 @@ impl DatabaseTape {
         let mut stmt = match connection.prepare(&query) {
             Ok(stmt) => stmt,
             Err(turso_core::LimboError::ParseError(err)) if err.contains("no such table") => {
-                return Ok(turso_core::CdcVersion::V1)
+                return Ok(turso_core::CdcVersion::V1);
             }
             Err(err) => return Err(err.into()),
         };
@@ -978,16 +978,16 @@ mod tests {
     use tempfile::NamedTempFile;
 
     use crate::{
+        Result,
         database_tape::{
-            replay_without_triggers, run_stmt_once, DatabaseChangesIteratorOpts,
-            DatabaseReplaySessionOpts, DatabaseTape,
+            DatabaseChangesIteratorOpts, DatabaseReplaySessionOpts, DatabaseTape,
+            replay_without_triggers, run_stmt_once,
         },
         errors::Error,
         types::{
             Coro, DatabaseSchemaKind, DatabaseSchemaReplay, DatabaseStatementReplay,
             DatabaseTapeOperation, DatabaseTapeRowChange, DatabaseTapeRowChangeType,
         },
-        Result,
     };
 
     #[test]
@@ -999,7 +999,7 @@ mod tests {
         let db1 =
             turso_core::Database::open_file(io.clone(), db_path1, Arc::new(SqliteDialect)).unwrap();
         let db1 = Arc::new(DatabaseTape::new(db1));
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1013,7 +1013,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1041,7 +1041,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1054,7 +1054,7 @@ mod tests {
                 assert!(!conn.triggers_enabled());
             }
         });
-        while let genawaiter::GeneratorState::Yielded(..) = gen.resume_with(Ok(())) {
+        while let genawaiter::GeneratorState::Yielded(..) = r#gen.resume_with(Ok(())) {
             io.step().unwrap();
         }
     }
@@ -1073,7 +1073,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1089,7 +1089,7 @@ mod tests {
                 assert!(conn.triggers_enabled());
             }
         });
-        while let genawaiter::GeneratorState::Yielded(..) = gen.resume_with(Ok(())) {
+        while let genawaiter::GeneratorState::Yielded(..) = r#gen.resume_with(Ok(())) {
             io.step().unwrap();
         }
     }
@@ -1104,7 +1104,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1122,7 +1122,7 @@ mod tests {
                 assert!(conn.triggers_enabled());
             }
         });
-        while let genawaiter::GeneratorState::Yielded(..) = gen.resume_with(Ok(())) {
+        while let genawaiter::GeneratorState::Yielded(..) = r#gen.resume_with(Ok(())) {
             io.step().unwrap();
         }
     }
@@ -1137,7 +1137,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1172,7 +1172,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1190,7 +1190,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1229,7 +1229,7 @@ mod tests {
                 }
             }
         });
-        while let genawaiter::GeneratorState::Yielded(..) = gen.resume_with(Ok(())) {
+        while let genawaiter::GeneratorState::Yielded(..) = r#gen.resume_with(Ok(())) {
             io.step().unwrap()
         }
     }
@@ -1244,7 +1244,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1290,7 +1290,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1314,7 +1314,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1364,7 +1364,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1396,7 +1396,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1497,7 +1497,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1522,7 +1522,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1619,7 +1619,7 @@ mod tests {
             }
         });
         let (q_rows, nopk_empty) = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1640,7 +1640,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path1, Arc::new(SqliteDialect)).unwrap();
         let db1 = Arc::new(DatabaseTape::new(db1));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1657,7 +1657,7 @@ mod tests {
             }
         });
         let changes = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1713,7 +1713,7 @@ mod tests {
             .unwrap();
         let db1 = Arc::new(DatabaseTape::new(db1));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1730,7 +1730,7 @@ mod tests {
             }
         });
         let changes = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1801,7 +1801,7 @@ mod tests {
             .unwrap();
         let db1 = Arc::new(DatabaseTape::new(db1));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -1855,7 +1855,7 @@ mod tests {
             }
         });
         let (watermark, unbounded, bounded, after_prune) = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -1888,7 +1888,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             let db2 = db2.clone();
             |coro| async move {
@@ -1924,7 +1924,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(rows) => break rows,
             }
@@ -1969,7 +1969,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             let db2 = db2.clone();
             |coro| async move {
@@ -2005,7 +2005,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(rows) => break rows,
             }
@@ -2050,7 +2050,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             let db2 = db2.clone();
             |coro| async move {
@@ -2083,7 +2083,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(rows) => break rows,
             }
@@ -2133,7 +2133,7 @@ mod tests {
              INSERT INTO audit(msg) VALUES ('inserted ' || new.id); END",
         ];
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             let db2 = db2.clone();
             |coro| async move {
@@ -2172,7 +2172,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(rows) => break rows,
             }
@@ -2210,7 +2210,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             let db2 = db2.clone();
             |coro| async move {
@@ -2266,7 +2266,7 @@ mod tests {
             }
         });
         let (rows, t_rows) = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(rows) => break rows,
             }
@@ -2317,7 +2317,7 @@ mod tests {
              INSERT INTO counter_steps(n) VALUES (1); END",
         ];
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             let db2 = db2.clone();
             |coro| async move {
@@ -2355,7 +2355,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(rows) => break rows,
             }
@@ -2394,7 +2394,7 @@ mod tests {
              REFERENCES parent(id) ON DELETE CASCADE)",
         ];
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db1 = db1.clone();
             let db2 = db2.clone();
             |coro| async move {
@@ -2442,7 +2442,7 @@ mod tests {
             }
         });
         let (parent_rows, child_rows) = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(rows) => break rows,
             }
@@ -2479,7 +2479,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path3, Arc::new(SqliteDialect)).unwrap();
         let db3 = Arc::new(DatabaseTape::new(db3));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let conn1 = db1.connect(&coro).await.unwrap();
@@ -2599,7 +2599,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -2626,7 +2626,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let conn1 = db1.connect(&coro).await.unwrap();
@@ -2685,7 +2685,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -2705,7 +2705,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let conn = db.connect(&coro).await.unwrap();
@@ -2762,7 +2762,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -2789,7 +2789,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let conn1 = db1.connect(&coro).await.unwrap();
@@ -2838,7 +2838,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -2871,7 +2871,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path3, Arc::new(SqliteDialect)).unwrap();
         let db3 = Arc::new(DatabaseTape::new(db3));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let conn1 = db1.connect(&coro).await.unwrap();
@@ -2936,7 +2936,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -2969,7 +2969,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path3, Arc::new(SqliteDialect)).unwrap();
         let db3 = Arc::new(DatabaseTape::new(db3));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let conn1 = db1.connect(&coro).await.unwrap();
@@ -3030,7 +3030,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3064,7 +3064,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let conn1 = db1.connect(&coro).await.unwrap();
@@ -3140,7 +3140,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3173,7 +3173,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 // Source: pre-ALTER schema with 2 columns
@@ -3234,7 +3234,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3267,7 +3267,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 // Source: pre-ALTER schema — insert + update
@@ -3326,7 +3326,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3357,7 +3357,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let conn1 = db1.connect(&coro).await.unwrap();
@@ -3428,7 +3428,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3459,7 +3459,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 // Source: pre-ALTER schema — insert then delete
@@ -3522,7 +3522,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3551,7 +3551,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 // Source: no explicit PK, uses implicit rowid
@@ -3616,7 +3616,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3646,7 +3646,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path2, Arc::new(SqliteDialect)).unwrap();
         let db2 = Arc::new(DatabaseTape::new(db2));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
 
@@ -3714,7 +3714,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3749,7 +3749,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path3, Arc::new(SqliteDialect)).unwrap();
         let db3 = Arc::new(DatabaseTape::new(db3));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
 
@@ -3825,7 +3825,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => {
                     result.unwrap();
@@ -3852,7 +3852,7 @@ mod tests {
             turso_core::Database::open_file(io.clone(), db_path, Arc::new(SqliteDialect)).unwrap();
         let db = Arc::new(DatabaseTape::new(db));
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -3935,7 +3935,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -3964,7 +3964,7 @@ mod tests {
         let db1 = open(db_path1);
         let db2 = open(db_path2);
 
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             |coro| async move {
                 let coro: Coro<()> = coro.into();
                 let schema =
@@ -4004,7 +4004,7 @@ mod tests {
             }
         });
         let rows = loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step().unwrap(),
                 genawaiter::GeneratorState::Complete(result) => break result,
             }
@@ -4399,7 +4399,7 @@ mod tests {
         let db = Arc::new(DatabaseTape::new(db));
         let setup = setup.iter().map(|sql| sql.to_string()).collect::<Vec<_>>();
         let query = query.to_string();
-        let mut gen = genawaiter::sync::Gen::new({
+        let mut r#gen = genawaiter::sync::Gen::new({
             let db = db.clone();
             |coro| async move {
                 let coro: Coro<()> = coro.into();
@@ -4424,7 +4424,7 @@ mod tests {
             }
         });
         loop {
-            match gen.resume_with(Ok(())) {
+            match r#gen.resume_with(Ok(())) {
                 genawaiter::GeneratorState::Yielded(..) => io.step()?,
                 genawaiter::GeneratorState::Complete(result) => break result,
             }

@@ -8,7 +8,7 @@
 //! backquotes, so such a name is the keyword. The functions here put the
 //! keyword back.
 
-use turso_core::{ast, rewrite_select_expressions, walk_expr_mut, Result, WalkControl};
+use turso_core::{Result, WalkControl, ast, rewrite_select_expressions, walk_expr_mut};
 use turso_pg_parser::role_keyword::RoleKeyword;
 
 /// Puts the role keywords back in a definition that the engine stored: a
@@ -278,12 +278,14 @@ mod tests {
                     conn.execute(sql).unwrap();
                 }
             }
-            assert!(conn
-                .execute("INSERT INTO t (\"user\") VALUES ('bad')")
-                .is_err());
-            assert!(conn
-                .execute("INSERT INTO t (\"user\") VALUES (user)")
-                .is_err());
+            assert!(
+                conn.execute("INSERT INTO t (\"user\") VALUES ('bad')")
+                    .is_err()
+            );
+            assert!(
+                conn.execute("INSERT INTO t (\"user\") VALUES (user)")
+                    .is_err()
+            );
             let rows = conn
                 .prepare("SELECT \"user\", d = user AS same FROM t")
                 .unwrap()

@@ -2,11 +2,11 @@ use crate::ast::{Expr, Literal};
 use either::Either;
 
 use crate::{
+    Value, ValueRef,
     numeric::{
-        format_float, scan_exponent_digits, scan_significand, significand_exponent_to_f64, Numeric,
+        Numeric, format_float, scan_exponent_digits, scan_significand, significand_exponent_to_f64,
     },
     types::AsValueRef,
-    Value, ValueRef,
 };
 
 /// # SQLite Column Type Affinities

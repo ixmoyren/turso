@@ -30,7 +30,7 @@ use turso_core::{
 use turso_pg_catalog::{CatalogTable, PgInitPrivs, PgNamespace};
 
 use crate::catalog::PostgresDialect;
-use crate::catalog_table::{catalog, TOMBSTONE_TABLE_NAME};
+use crate::catalog_table::{TOMBSTONE_TABLE_NAME, catalog};
 use crate::catalog_writer::CatalogWriter;
 
 use acl::{emit_forget, replaces_builtin_row};

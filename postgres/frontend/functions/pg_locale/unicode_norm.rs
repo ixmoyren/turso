@@ -4,10 +4,10 @@
 use turso_core::Result;
 
 use super::unicode_norm_table::{
-    Decomposition, DECOMP_COMPAT, DECOMP_INLINE, DECOMP_NO_COMPOSE, UNICODE_DECOMP_CODEPOINTS,
+    DECOMP_COMPAT, DECOMP_INLINE, DECOMP_NO_COMPOSE, Decomposition, UNICODE_DECOMP_CODEPOINTS,
     UNICODE_DECOMP_MAIN, UNICODE_NORM_PROPS_NFC_QC, UNICODE_NORM_PROPS_NFKC_QC, UNICODE_RECOMP,
 };
-use crate::functions::error::{ereport, ERRCODE_INTERNAL_ERROR};
+use crate::functions::error::{ERRCODE_INTERNAL_ERROR, ereport};
 
 /// PostgreSQL's `UnicodeNormalizationForm`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

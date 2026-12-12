@@ -534,7 +534,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[tokio::test]
     async fn http_client_uses_tls_provider_without_installing_it() {
-        use rustls::pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer};
+        use rustls::pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject};
 
         let cert = CertificateDer::from_pem_slice(include_bytes!(
             "../../bindings/rust/tests/fixtures/tls/localhost.pem"

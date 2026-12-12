@@ -50,18 +50,18 @@ use turso_core::{LimboError, Result, Value};
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_BINARY_REPRESENTATION,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_BINARY_REPRESENTATION,
     ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_INVALID_TEXT_REPRESENTATION,
-    ERRCODE_PROGRAM_LIMIT_EXCEEDED, ERRCODE_STATEMENT_TOO_COMPLEX,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, ERRCODE_STATEMENT_TOO_COMPLEX, Report, ereport,
 };
 use crate::functions::float::{
-    float8_div, float8_eq, float8_gt, float8_lt, float8_mi, float8_mul, float8_pl,
-    float8in_internal, float8out_internal, float_overflow_error, float_underflow_error,
+    float_overflow_error, float_underflow_error, float8_div, float8_eq, float8_gt, float8_lt,
+    float8_mi, float8_mul, float8_pl, float8in_internal, float8out_internal,
 };
 use crate::functions::numutils::isspace;
 use crate::functions::pqformat::Message;
 use crate::functions::varlena::palloc;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     box_in,
@@ -2038,7 +2038,7 @@ fn npoints_datum(points: Points<'_>) -> Value {
 /// The segments of a path in the order of the C loops: the segment that
 /// ends at each point. A closed path has a segment from its last point to
 /// its first point, and that segment is the first one.
-fn path_segments<'a>(path: &Path<'a>) -> impl Iterator<Item = Lseg> + 'a {
+fn path_segments<'a>(path: &Path<'a>) -> impl Iterator<Item = Lseg> + 'a + use<'a> {
     let points = path.p;
     let first = usize::from(!path.closed);
     (first..points.len()).map(move |i| {
@@ -2680,11 +2680,7 @@ fn line_construct(pt: &Point, m: f64) -> Result<Line> {
 /// `x`, or zero with the positive sign when `x` is zero. C writes
 /// `if (x == 0.0) x = 0.0;` because some expressions give a negative zero.
 fn positive_zero(x: f64) -> f64 {
-    if x == 0.0 {
-        0.0
-    } else {
-        x
-    }
+    if x == 0.0 { 0.0 } else { x }
 }
 
 /// `line_contain_point`: whether the point satisfies the equation of the
@@ -3166,29 +3162,17 @@ fn pg_hypot(x: f64, y: f64) -> Result<f64> {
 /// `result`, or zero when it is negative: the end of the functions that
 /// compute a distance as a difference.
 fn not_negative(result: f64) -> f64 {
-    if result < 0.0 {
-        0.0
-    } else {
-        result
-    }
+    if result < 0.0 { 0.0 } else { result }
 }
 
 /// `float8_min` of `utils/float.h`.
 fn float8_min(val1: f64, val2: f64) -> f64 {
-    if float8_lt(val1, val2) {
-        val1
-    } else {
-        val2
-    }
+    if float8_lt(val1, val2) { val1 } else { val2 }
 }
 
 /// `float8_max` of `utils/float.h`.
 fn float8_max(val1: f64, val2: f64) -> f64 {
-    if float8_gt(val1, val2) {
-        val1
-    } else {
-        val2
-    }
+    if float8_gt(val1, val2) { val1 } else { val2 }
 }
 
 // The delimiters of the text forms.

@@ -553,7 +553,7 @@ impl Statement {
         self.state.reset_stmt_status(counter);
     }
 
-    pub fn mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> + use<> {
+    pub fn mv_store(&self) -> impl Deref<Target = Option<Arc<MvStore>>> {
         self.connection.mv_store()
     }
 

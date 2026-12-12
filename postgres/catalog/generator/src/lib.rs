@@ -196,13 +196,13 @@ fn catalogs(upstream: &Upstream) -> Result<Vec<bki::Catalog>, String> {
                 return Err(format!(
                     "initdb.bki does not have the rows of {}",
                     catalog.name
-                ))
+                ));
             }
             (true, true) => {
                 return Err(format!(
                     "initdb.bki has the rows of {}, which the generator leaves out",
                     catalog.name
-                ))
+                ));
             }
             _ => {}
         }

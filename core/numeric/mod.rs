@@ -1,5 +1,5 @@
 use crate::util::trim_ascii_whitespace;
-use crate::{turso_debug_assert, types::AsValueRef, Value, ValueRef};
+use crate::{Value, ValueRef, turso_debug_assert, types::AsValueRef};
 
 pub(crate) mod decimal;
 pub mod double;
@@ -13,11 +13,7 @@ trait SaturatingShl {
 
 impl SaturatingShl for i64 {
     fn saturating_shl(self, rhs: u32) -> Self {
-        if rhs >= Self::BITS {
-            0
-        } else {
-            self << rhs
-        }
+        if rhs >= Self::BITS { 0 } else { self << rhs }
     }
 }
 
@@ -29,11 +25,7 @@ trait SaturatingShr {
 impl SaturatingShr for i64 {
     fn saturating_shr(self, rhs: u32) -> Self {
         if rhs >= Self::BITS {
-            if self >= 0 {
-                0
-            } else {
-                -1
-            }
+            if self >= 0 { 0 } else { -1 }
         } else {
             self >> rhs
         }
@@ -797,11 +789,7 @@ pub(crate) fn significand_exponent_to_f64(
     if result.is_nan() {
         result = f64::INFINITY;
     }
-    if negative {
-        -result
-    } else {
-        result
-    }
+    if negative { -result } else { result }
 }
 
 pub(crate) fn round_half_away_from_zero_tie(f: f64, precision: usize) -> Option<f64> {
@@ -1218,9 +1206,12 @@ fn round_decimal_digits(digits: &mut DecimalDigits, precision: usize, decimal_po
 }
 
 fn trim_trailing_zeros(digits: &mut DecimalDigits) {
-    while digits.len() > 1 && digits[digits.len() - 1] == b'0' {
-        digits.pop();
-    }
+    let trailing_zeros = digits[1..]
+        .iter()
+        .rev()
+        .take_while(|&&digit| digit == b'0')
+        .count();
+    digits.truncate(digits.len() - trailing_zeros);
 }
 
 /// The decimal digits of a float as ASCII bytes, in `buf[start..end]`. A

@@ -9,7 +9,7 @@ mod harness;
 use std::sync::Arc;
 
 use harness::{InProcessServer, Remote};
-use turso_core::{MemoryYieldIO, OpenFlags, Value, IO};
+use turso_core::{IO, MemoryYieldIO, OpenFlags, Value};
 use turso_sdk_kit::rsapi::{TursoConnection, TursoDatabaseConfig, TursoStatusCode};
 use turso_sync_engine::database_sync_engine_io::{DataCompletion, DataPollResult, SyncEngineIo};
 use turso_sync_sdk_kit::rsapi::{TursoDatabaseSync, TursoDatabaseSyncConfig};
@@ -831,7 +831,7 @@ fn query_integer(conn: &TursoConnection, io: &MemoryYieldIO, sql: &str) -> i64 {
             },
             TursoStatusCode::Io => io.step().unwrap(),
             TursoStatusCode::Done => {
-                return result.unwrap_or_else(|| panic!("{sql} returned no row"))
+                return result.unwrap_or_else(|| panic!("{sql} returned no row"));
             }
         }
     }
@@ -901,7 +901,7 @@ fn query_text(conn: &TursoConnection, io: &MemoryYieldIO, sql: &str) -> String {
             },
             TursoStatusCode::Io => io.step().unwrap(),
             TursoStatusCode::Done => {
-                return result.unwrap_or_else(|| panic!("{sql} returned no row"))
+                return result.unwrap_or_else(|| panic!("{sql} returned no row"));
             }
         }
     }

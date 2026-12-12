@@ -1,13 +1,13 @@
 //! PostgreSQL's numeric.
 
-use super::{type_param, FormatName, RegisteredType};
+use super::{FormatName, RegisteredType, type_param};
 use turso_core::ast;
 use turso_core::schema::{OperatorArg, OperatorSignature, RangeOffsets};
 use turso_core::type_ordering::TypeOrdering;
 use turso_core::types::{Order, TextInput, TextOutput, Type};
 use turso_core::{
-    fit_stored_numeric, format_numeric_text, numeric_typmod_error, stored_numeric_from_text,
-    stored_numeric_text, LimboError, Numeric, Result, Value,
+    LimboError, Numeric, Result, Value, fit_stored_numeric, format_numeric_text,
+    numeric_typmod_error, stored_numeric_from_text, stored_numeric_text,
 };
 
 /// An exact decimal number. `numeric(precision, scale)` limits the digits; a
@@ -29,7 +29,7 @@ impl RegisteredType for NumericType {
             _ => {
                 return Err(super::InvalidModifier(
                     "invalid NUMERIC type modifier".to_string(),
-                ))
+                ));
             }
         };
         if let Some(message) = numeric_typmod_error(precision, scale) {

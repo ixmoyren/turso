@@ -339,7 +339,7 @@ impl<'a> CatalogContext<'a> {
         depth: usize,
         added: &mut usize,
     ) -> Result<()> {
-        use crate::translate::expr::{walk_expr_mut, WalkControl};
+        use crate::translate::expr::{WalkControl, walk_expr_mut};
 
         if depth > MAX_INLINE_DEPTH {
             return Err(LimboError::NotSupported(format!(
@@ -1185,7 +1185,7 @@ pub(super) fn check_inlined_depth(expr: &ast::Expr) -> Result<()> {
 /// Whether `expr` is more than `levels` levels deep. It calls itself for
 /// at most `levels` levels.
 fn is_deeper_than(expr: &ast::Expr, levels: usize) -> Result<bool> {
-    use crate::translate::expr::{walk_expr, WalkControl};
+    use crate::translate::expr::{WalkControl, walk_expr};
 
     if levels == 0 {
         return Ok(true);
@@ -1216,7 +1216,7 @@ pub(super) fn check_sql_function_body(
     dialect: &dyn crate::dialect::Dialect,
     symbol_table: &SymbolTable,
 ) -> Result<()> {
-    use crate::translate::expr::{walk_expr, WalkControl};
+    use crate::translate::expr::{WalkControl, walk_expr};
 
     let mut calls_aggregate = false;
     walk_expr(body, &mut |expr| {
@@ -1288,7 +1288,7 @@ fn count_added_expressions(added: &mut usize, count: usize, called: &str) -> Res
 
 /// How many expressions `expr` is: itself and the expressions that it holds.
 fn expression_count(expr: &ast::Expr) -> Result<usize> {
-    use crate::translate::expr::{walk_expr, WalkControl};
+    use crate::translate::expr::{WalkControl, walk_expr};
 
     let mut count = 0usize;
     walk_expr(expr, &mut |_: &ast::Expr| {
@@ -1301,7 +1301,7 @@ fn expression_count(expr: &ast::Expr) -> Result<usize> {
 /// How many times `body`, the body of an SQL function with
 /// `parameter_count` parameters, reads each parameter.
 fn parameter_uses(body: &ast::Expr, parameter_count: usize) -> Result<Vec<usize>> {
-    use crate::translate::expr::{walk_expr, WalkControl};
+    use crate::translate::expr::{WalkControl, walk_expr};
 
     let mut uses = vec![0usize; parameter_count];
     walk_expr(body, &mut |expr: &ast::Expr| {
@@ -1321,7 +1321,7 @@ fn parameter_uses(body: &ast::Expr, parameter_count: usize) -> Result<Vec<usize>
 /// Replaces each parameter in `body`, the body of an SQL function, by its
 /// argument of `args`.
 fn substitute_arguments(body: &mut ast::Expr, args: &[Cow<'_, ast::Expr>]) -> Result<()> {
-    use crate::translate::expr::{walk_expr_mut, WalkControl};
+    use crate::translate::expr::{WalkControl, walk_expr_mut};
 
     walk_expr_mut(body, &mut |expr| {
         let ast::Expr::Parameter(parameter) = expr else {

@@ -81,7 +81,7 @@ pub(super) mod tests;
 mod vector;
 
 use turso_core::{LimboError, Result, Value};
-use turso_pg_catalog::{Oid, FIRST_GENBKI_OBJECT_ID};
+use turso_pg_catalog::{FIRST_GENBKI_OBJECT_ID, Oid};
 
 pub(crate) use form::encode;
 pub(crate) use form::{ArrayElement, ArrayType};
@@ -93,25 +93,25 @@ use vector::{
 };
 
 use crate::functions::arrayutils::{
-    array_check_bounds, array_get_n_items, array_get_offset, array_size_exceeded, mda_get_range,
-    MAXDIM, MAX_ALLOC_SIZE, MAX_ARRAY_SIZE,
+    MAX_ALLOC_SIZE, MAX_ARRAY_SIZE, MAXDIM, array_check_bounds, array_get_n_items,
+    array_get_offset, array_size_exceeded, mda_get_range,
 };
 use crate::functions::call::{Call, INVALID_OID};
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, Report, ERRCODE_ARRAY_ELEMENT_ERROR, ERRCODE_ARRAY_SUBSCRIPT_ERROR,
-    ERRCODE_DATATYPE_MISMATCH, ERRCODE_FEATURE_NOT_SUPPORTED,
-    ERRCODE_INVALID_BINARY_REPRESENTATION, ERRCODE_INVALID_TEXT_REPRESENTATION,
-    ERRCODE_NULL_VALUE_NOT_ALLOWED, ERRCODE_PROGRAM_LIMIT_EXCEEDED, ERRCODE_UNDEFINED_FUNCTION,
+    ERRCODE_ARRAY_ELEMENT_ERROR, ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_DATATYPE_MISMATCH,
+    ERRCODE_FEATURE_NOT_SUPPORTED, ERRCODE_INVALID_BINARY_REPRESENTATION,
+    ERRCODE_INVALID_TEXT_REPRESENTATION, ERRCODE_NULL_VALUE_NOT_ALLOWED,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, ERRCODE_UNDEFINED_FUNCTION, Report, ereport,
 };
 use crate::functions::lsyscache::{
-    format_type_be, format_type_extended, get_array_type, get_element_type, get_type_io_data,
-    lookup_type_cache, FmgrInfo, IOFuncSelector, TypeCacheEntry, FLOAT8OID,
-    FORMAT_TYPE_ALLOW_INVALID, F_HASH_RECORD, RECORDOID,
+    F_HASH_RECORD, FLOAT8OID, FORMAT_TYPE_ALLOW_INVALID, FmgrInfo, IOFuncSelector, RECORDOID,
+    TypeCacheEntry, format_type_be, format_type_extended, get_array_type, get_element_type,
+    get_type_io_data, lookup_type_cache,
 };
 use crate::functions::pqformat::Message;
 use crate::functions::session::Session;
-use crate::functions::{ports, set_ports, Port, Rows, SetPort};
+use crate::functions::{Port, Rows, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     array_in,

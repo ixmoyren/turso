@@ -21,7 +21,7 @@ use std::cell::Cell;
 
 use turso_core::{LimboError, Result};
 
-use crate::functions::error::{Report, ERRCODE_STATEMENT_TOO_COMPLEX};
+use crate::functions::error::{ERRCODE_STATEMENT_TOO_COMPLEX, Report};
 
 /// `JsonTokenType`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

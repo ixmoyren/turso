@@ -1,6 +1,6 @@
 //! PostgreSQL's macaddr and macaddr8 types.
 
-use super::{is_c_space, FormatName, RegisteredType};
+use super::{FormatName, RegisteredType, is_c_space};
 use crate::error::sqlstate_error;
 use turso_core::ast;
 use turso_core::types::{Conversion, Order, TextInput, TextOutput, Type};

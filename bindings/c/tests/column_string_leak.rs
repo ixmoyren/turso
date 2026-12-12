@@ -13,14 +13,14 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use std::ffi::{c_char, c_int, CStr};
+use std::ffi::{CStr, c_char, c_int};
 use std::ptr;
 
 use turso_sqlite3::{
-    sqlite3, sqlite3_close, sqlite3_column_count, sqlite3_column_decltype, sqlite3_column_name,
-    sqlite3_column_table_name, sqlite3_column_text, sqlite3_exec, sqlite3_finalize, sqlite3_open,
-    sqlite3_prepare_v2, sqlite3_step, sqlite3_stmt, sqlite3_stmt_status, SQLITE_OK, SQLITE_ROW,
-    SQLITE_STMTSTATUS_REPREPARE,
+    SQLITE_OK, SQLITE_ROW, SQLITE_STMTSTATUS_REPREPARE, sqlite3, sqlite3_close,
+    sqlite3_column_count, sqlite3_column_decltype, sqlite3_column_name, sqlite3_column_table_name,
+    sqlite3_column_text, sqlite3_exec, sqlite3_finalize, sqlite3_open, sqlite3_prepare_v2,
+    sqlite3_step, sqlite3_stmt, sqlite3_stmt_status,
 };
 
 thread_local! {
@@ -37,24 +37,30 @@ fn add_live_bytes(delta: isize) {
 
 unsafe impl GlobalAlloc for CountingAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let ptr = System.alloc(layout);
-        if !ptr.is_null() {
-            add_live_bytes(layout.size() as isize);
+        unsafe {
+            let ptr = System.alloc(layout);
+            if !ptr.is_null() {
+                add_live_bytes(layout.size() as isize);
+            }
+            ptr
         }
-        ptr
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
-        System.dealloc(ptr, layout);
-        add_live_bytes(-(layout.size() as isize));
+        unsafe {
+            System.dealloc(ptr, layout);
+            add_live_bytes(-(layout.size() as isize));
+        }
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        let new_ptr = System.realloc(ptr, layout, new_size);
-        if !new_ptr.is_null() {
-            add_live_bytes(new_size as isize - layout.size() as isize);
+        unsafe {
+            let new_ptr = System.realloc(ptr, layout, new_size);
+            if !new_ptr.is_null() {
+                add_live_bytes(new_size as isize - layout.size() as isize);
+            }
+            new_ptr
         }
-        new_ptr
     }
 }
 
@@ -148,38 +154,46 @@ fn column_table_name_does_not_leak() {
 }
 
 unsafe fn open_memory_db() -> *mut sqlite3 {
-    let mut db: *mut sqlite3 = ptr::null_mut();
-    assert_eq!(sqlite3_open(c":memory:".as_ptr(), &mut db), SQLITE_OK);
-    db
+    unsafe {
+        let mut db: *mut sqlite3 = ptr::null_mut();
+        assert_eq!(sqlite3_open(c":memory:".as_ptr(), &mut db), SQLITE_OK);
+        db
+    }
 }
 
 unsafe fn exec(db: *mut sqlite3, sql: &CStr) {
-    assert_eq!(
-        sqlite3_exec(db, sql.as_ptr(), None, ptr::null_mut(), ptr::null_mut()),
-        SQLITE_OK,
-        "{sql:?}"
-    );
+    unsafe {
+        assert_eq!(
+            sqlite3_exec(db, sql.as_ptr(), None, ptr::null_mut(), ptr::null_mut()),
+            SQLITE_OK,
+            "{sql:?}"
+        );
+    }
 }
 
 unsafe fn prepare(db: *mut sqlite3, sql: &CStr) -> *mut sqlite3_stmt {
-    let mut stmt: *mut sqlite3_stmt = ptr::null_mut();
-    assert_eq!(
-        sqlite3_prepare_v2(db, sql.as_ptr(), -1, &mut stmt, ptr::null_mut()),
-        SQLITE_OK,
-        "{sql:?}"
-    );
-    stmt
+    unsafe {
+        let mut stmt: *mut sqlite3_stmt = ptr::null_mut();
+        assert_eq!(
+            sqlite3_prepare_v2(db, sql.as_ptr(), -1, &mut stmt, ptr::null_mut()),
+            SQLITE_OK,
+            "{sql:?}"
+        );
+        stmt
+    }
 }
 
 /// Returns the strings that `column_string` gives for all result columns.
 unsafe fn column_strings(stmt: *mut sqlite3_stmt, column_string: ColumnStringFn) -> Vec<String> {
-    (0..sqlite3_column_count(stmt))
-        .map(|idx| {
-            let value = column_string(stmt, idx);
-            assert!(!value.is_null(), "column {idx}");
-            CStr::from_ptr(value).to_str().unwrap().to_owned()
-        })
-        .collect()
+    unsafe {
+        (0..sqlite3_column_count(stmt))
+            .map(|idx| {
+                let value = column_string(stmt, idx);
+                assert!(!value.is_null(), "column {idx}");
+                CStr::from_ptr(value).to_str().unwrap().to_owned()
+            })
+            .collect()
+    }
 }
 
 #[test]

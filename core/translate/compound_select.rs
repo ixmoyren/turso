@@ -3,11 +3,10 @@ use crate::ast::{CompoundOperator, Expr, SortOrder};
 use crate::schema::ident::Ident;
 use crate::schema::{Index, IndexColumn, PseudoCursorType};
 use crate::sync::Arc;
-use crate::translate::collate::{compound_column_collation, CollationSeq};
+use crate::translate::collate::{CollationSeq, compound_column_collation};
 use crate::translate::emitter::{
-    emit_limit_counter, emit_offset_counter,
+    LimitCtx, Resolver, TranslateCtx, emit_limit_counter, emit_offset_counter,
     select::{emit_materialized_build_inputs, emit_query},
-    LimitCtx, Resolver, TranslateCtx,
 };
 use crate::translate::eqp::{EqpCompoundOp, EqpDetail, EqpSortMethod};
 use crate::translate::order_by::sorter_insert;
@@ -19,7 +18,7 @@ use crate::translate::subquery::emit_non_from_clause_subqueries_for_eval_at;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
 use crate::vdbe::insn::{Insn, SorterOpenData};
 use crate::vdbe::{BranchOffset, CursorID};
-use crate::{emit_explain, turso_assert, LimboError};
+use crate::{LimboError, emit_explain, turso_assert};
 use tracing::instrument;
 
 use tracing::Level;

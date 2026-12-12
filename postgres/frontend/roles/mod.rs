@@ -28,15 +28,15 @@ use turso_core::namespace::NamespaceId;
 use turso_core::schema::{RelationKind, Schema};
 use turso_core::security::roles::RoleId;
 use turso_core::{
-    CatalogApply, Connection, Insn, LimboError, Numeric, ProgramBuilder, Value, MAIN_DB_ID,
+    CatalogApply, Connection, Insn, LimboError, MAIN_DB_ID, Numeric, ProgramBuilder, Value,
 };
 use turso_pg_catalog::errcodes::{
     ERRCODE_DEPENDENT_OBJECTS_STILL_EXIST, ERRCODE_DUPLICATE_OBJECT,
     ERRCODE_INVALID_PARAMETER_VALUE, ERRCODE_OBJECT_IN_USE, ERRCODE_READ_ONLY_SQL_TRANSACTION,
 };
 
-use crate::auth_members::{emit_memberships_delete, Membership, Memberships};
-use crate::catalog::{pg_role_by_name, relation_name, PgRole};
+use crate::auth_members::{Membership, Memberships, emit_memberships_delete};
+use crate::catalog::{PgRole, pg_role_by_name, relation_name};
 use crate::catalog_writer::CatalogWriter;
 use crate::classes::class_catalog;
 use crate::error::sqlstate_error;

@@ -1,6 +1,6 @@
 //! PostgreSQL's bpchar, the type of `char(n)`.
 
-use super::{type_param, FormatName, RegisteredType};
+use super::{FormatName, RegisteredType, type_param};
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
 use turso_core::ast;

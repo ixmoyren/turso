@@ -5,7 +5,7 @@ use std::sync::Arc;
 use turso_core::{Connection, Value};
 use turso_sync_engine::Result;
 
-use crate::harness::{database_opts, InProcessServer, Remote, Replica};
+use crate::harness::{InProcessServer, Remote, Replica, database_opts};
 
 /// A checkpoint by the app stops at the last WAL frame the sync engine knows is synced, so the
 /// unpushed local row stays in the WAL and the next pull can roll it back and reapply it.

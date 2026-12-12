@@ -5,11 +5,11 @@
 
 use super::regc_locale::equal_chrs;
 use super::regguts::{
-    stack_address, Cnfa, Color, Guts, RegResult, BACKR, DUPINF, MAX_STACK_DEPTH, NIL, SHORTER,
+    BACKR, Cnfa, Color, DUPINF, Guts, MAX_STACK_DEPTH, NIL, RegResult, SHORTER, stack_address,
 };
 use super::{
-    Chr, RegMatch, RmDetail, REG_ASSERT, REG_ETOOBIG, REG_EXPECT, REG_ICASE, REG_INVARG,
-    REG_NOMATCH, REG_NOSUB, REG_OKAY, REG_UBACKREF, REG_UIMPOSSIBLE,
+    Chr, REG_ASSERT, REG_ETOOBIG, REG_EXPECT, REG_ICASE, REG_INVARG, REG_NOMATCH, REG_NOSUB,
+    REG_OKAY, REG_UBACKREF, REG_UIMPOSSIBLE, RegMatch, RmDetail,
 };
 
 /// No set of states: the null pointer of C in a link between sets.

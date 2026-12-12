@@ -4,9 +4,9 @@
 use turso_core::{Numeric, Result, Value};
 use turso_pg_catalog::Oid;
 
-use crate::functions::arrayutils::{array_get_n_items, MAXDIM, MAX_ALLOC_SIZE};
+use crate::functions::arrayutils::{MAX_ALLOC_SIZE, MAXDIM, array_get_n_items};
 use crate::functions::datum;
-use crate::functions::error::{ereport, ERRCODE_PROGRAM_LIMIT_EXCEEDED};
+use crate::functions::error::{ERRCODE_PROGRAM_LIMIT_EXCEEDED, ereport};
 
 /// The forms in which the elements of an array are stored: the values of
 /// byte 0 of the stored form.
@@ -314,7 +314,7 @@ impl<'a> ArrayType<'a> {
     /// The elements in the order of storage.
     pub(in crate::functions) fn iter(
         &self,
-    ) -> impl ExactSizeIterator<Item = ArrayElement<'a>> + Clone + 'a {
+    ) -> impl ExactSizeIterator<Item = ArrayElement<'a>> + Clone + 'a + use<'a> {
         let array = *self;
         (0..self.nitems).map(move |i| array.get(i))
     }

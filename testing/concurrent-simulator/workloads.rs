@@ -903,7 +903,7 @@ const FTS_SIM_MAX_ID: i64 = 400;
 fn fts_sim_body(rng: &mut ChaCha8Rng) -> String {
     let count = rng.random_range(1..=4);
     FTS_SIM_WORDS
-        .sample(rng, count)
+        .choose_multiple(rng, count)
         .copied()
         .collect::<Vec<_>>()
         .join(" ")

@@ -1,13 +1,13 @@
 //! The functions of PostgreSQL's casts between smallint, integer and bigint,
 //! such as `int48` for a cast of an integer to a bigint.
 
-use super::operator_function::{evaluate, register_functions_by_oid, Step};
 use super::IntegerType;
+use super::operator_function::{Step, evaluate, register_functions_by_oid};
 use crate::operators::integer_type;
 use std::sync::Arc;
 use turso_core::native_ext::FunctionArity;
 use turso_core::{Numeric, OpenOptions, Result, Value};
-use turso_pg_catalog::{PgProc, PG_CAST};
+use turso_pg_catalog::{PG_CAST, PgProc};
 
 /// Registers the function of each cast between two integer types under its
 /// pg_proc oid, for the typed calls that convert a value to another integer

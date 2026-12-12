@@ -7,70 +7,69 @@ use crate::namespace::{NamespaceId, NamespaceRef};
 use crate::schema::ColumnLayout;
 use crate::translate::catalog::{AggregateClauses, WrittenCall};
 use crate::translate::collate::CollationSeq;
+use crate::translate::emitter::RegisterColumn;
 use crate::translate::emitter::delete::emit_replace_delete;
 use crate::translate::emitter::gencol;
 use crate::translate::emitter::new_values::{
-    emit_generated_column_type_check, emit_input_conversion, emit_stored_values, StatementValues,
+    StatementValues, emit_generated_column_type_check, emit_input_conversion, emit_stored_values,
 };
-use crate::translate::emitter::RegisterColumn;
 use crate::translate::sequence::sequence_called_by;
 use crate::translate::{roles, row_security};
 use crate::turso_debug_assert;
 use crate::{
+    Connection, LimboError, Result, VirtualTable,
     error::{SQLITE_CONSTRAINT_NOTNULL, SQLITE_CONSTRAINT_PRIMARYKEY},
     schema::{
         self, BTreeCharacteristics, BTreeTable, ColDef, ColDefFlags, Column, Index, ResolvedFkRef,
-        Table, SQLITE_SEQUENCE_TABLE_NAME,
+        SQLITE_SEQUENCE_TABLE_NAME, Table,
     },
     sync::Arc,
     translate::{
         emitter::{
-            emit_cdc_autocommit_commit, emit_cdc_insns, emit_cdc_patch_record,
-            emit_check_constraints, emit_make_record, prepare_cdc_if_necessary, OperationMode,
-            Resolver,
+            OperationMode, Resolver, emit_cdc_autocommit_commit, emit_cdc_insns,
+            emit_cdc_patch_record, emit_check_constraints, emit_make_record,
+            prepare_cdc_if_necessary,
         },
         expand::CteScope,
         expr::{
-            bind_and_rewrite_expr, emit_constraint_values_output, emit_returning_results,
-            emit_returning_scan_back, restore_returning_row_image_in_cache,
-            seed_returning_row_image_in_cache, translate_expr, translate_expr_no_constant_opt,
-            walk_expr, walk_expr_mut, BindScope, NoConstantOptReason, ReturningBufferCtx,
-            WalkControl,
+            BindScope, NoConstantOptReason, ReturningBufferCtx, WalkControl, bind_and_rewrite_expr,
+            emit_constraint_values_output, emit_returning_results, emit_returning_scan_back,
+            restore_returning_row_image_in_cache, seed_returning_row_image_in_cache,
+            translate_expr, translate_expr_no_constant_opt, walk_expr, walk_expr_mut,
         },
         fkeys::{
-            emit_fk_child_new_key_check, emit_guarded_fk_decrement, emit_scan_fk_children,
-            ChildRowWrite,
+            ChildRowWrite, emit_fk_child_new_key_check, emit_guarded_fk_decrement,
+            emit_scan_fk_children,
         },
         plan::{
             ColumnMask, ColumnUsedMask, EvalAt, JoinedTable, NonFromClauseSubquery, Operation,
             QueryDestination, ResultSetColumn, TableReferences,
         },
         planner::ROWID_STRS,
-        select::{bind_query, compile_query, BoundQuery},
+        select::{BoundQuery, bind_query, compile_query},
         stmt_journal::{any_index_or_ipk_has_replace, set_insert_stmt_journal_flags},
         subquery::{
-            bind_returning, emit_non_from_clause_subqueries_for_eval_at,
-            emit_non_from_clause_subquery, BoundReturning,
+            BoundReturning, bind_returning, emit_non_from_clause_subqueries_for_eval_at,
+            emit_non_from_clause_subquery,
         },
         trigger_exec::{
-            fire_triggers, has_triggers_including_temp, FiringEvent, FiringRow, FiringStatement,
+            FiringEvent, FiringRow, FiringStatement, fire_triggers, has_triggers_including_temp,
         },
         upsert::{
-            bind_do_update, emit_upsert, resolve_upsert_target, BoundDoUpdate, ResolvedUpsertTarget,
+            BoundDoUpdate, ResolvedUpsertTarget, bind_do_update, emit_upsert, resolve_upsert_target,
         },
     },
     vdbe::{
+        BranchOffset,
         affinity::Affinity,
         builder::{
             CursorKey, CursorType, DmlColumnContext, DmlRowForm, ProgramBuilder, ProgramBuilderOpts,
         },
         insn::{
-            to_u32, ConstraintInfo, FkCounterKind, IdxInsertFlags, InsertFlags, Insn,
-            RegisterOrLiteral,
+            ConstraintInfo, FkCounterKind, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral,
+            to_u32,
         },
-        BranchOffset,
     },
-    Connection, LimboError, Result, VirtualTable,
 };
 use compact_str::CompactString;
 use gencol::compute_generated_columns;
@@ -3260,7 +3259,7 @@ fn translate_rows_multiple<'short, 'long: 'short>(
     is_strict: bool,
     assigned_columns: &ColumnMask,
 ) -> Result<()> {
-    if let Some(ref temp_table_ctx) = temp_table_ctx {
+    if let Some(temp_table_ctx) = temp_table_ctx {
         // Rewind loop to read from ephemeral table
         program.emit_insn(Insn::Rewind {
             cursor_id: temp_table_ctx.cursor_id,

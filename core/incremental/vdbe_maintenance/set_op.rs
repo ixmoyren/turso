@@ -1,11 +1,11 @@
-use super::consolidate::{consolidate_delta, ConsolidatedDelta};
+use super::consolidate::{ConsolidatedDelta, consolidate_delta};
 use super::members::{
-    emit_add_to_member, emit_exact_value_record, emit_first_member, emit_member_key,
-    member_columns_width, MemberTable,
+    MemberTable, emit_add_to_member, emit_exact_value_record, emit_first_member, emit_member_key,
+    member_columns_width,
 };
 use super::operator_table_and_index;
 use super::output::{EmittedNodeOutput, MaintenanceNode};
-use super::stream::{emit_operator_rowid_delta, DeltaIdentity, EphemeralDelta};
+use super::stream::{DeltaIdentity, EphemeralDelta, emit_operator_rowid_delta};
 use crate::ast;
 use crate::incremental::dag;
 use crate::schema::Schema;
@@ -13,7 +13,7 @@ use crate::translate::collate::CollationSeq;
 use crate::turso_assert;
 use crate::vdbe::builder::{CursorType, ProgramBuilder};
 use crate::vdbe::insn::{
-    to_u32, CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral,
+    CmpInsFlags, IdxInsertFlags, InsertFlags, Insn, RegisterOrLiteral, to_u32,
 };
 use crate::{LimboError, Result};
 
@@ -137,7 +137,7 @@ fn append_union_all_branch(
             (Some(_), None) => {
                 return Err(LimboError::InternalError(
                     "UNION ALL publishes a rowid that one of its branches lacks".to_string(),
-                ))
+                ));
             }
         }
     }

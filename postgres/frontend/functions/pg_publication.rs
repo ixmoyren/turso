@@ -1,12 +1,12 @@
 //! Ports of `src/backend/catalog/pg_publication.c`: `pg_relation_is_publishable`.
 
 use turso_core::{Result, Value};
-use turso_pg_catalog::{Oid, FIRST_NORMAL_OBJECT_ID, FIRST_UNPINNED_OBJECT_ID};
+use turso_pg_catalog::{FIRST_NORMAL_OBJECT_ID, FIRST_UNPINNED_OBJECT_ID, Oid};
 
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::session::Session;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![pg_relation_is_publishable];
 

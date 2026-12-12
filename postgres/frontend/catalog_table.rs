@@ -46,7 +46,7 @@ use std::ops::Range;
 use std::sync::{Arc, LazyLock};
 
 use turso_core::ast;
-use turso_core::dialect::{parse_statement, Dialect};
+use turso_core::dialect::{Dialect, parse_statement};
 use turso_core::native_ext::{VirtualTable, VirtualTableCursor, VirtualTableModule};
 use turso_core::schema::{BTreeTable, Column, Schema};
 use turso_core::types::{IOCompletions, IOResultOr, TextInput};
@@ -59,9 +59,9 @@ use turso_ext::{
 };
 use turso_pg_catalog::errcodes::ERRCODE_READ_ONLY_SQL_TRANSACTION;
 use turso_pg_catalog::{
-    is_writable_object, BuiltinRows, CatalogTable, ObjectCatalog, PgAttrdef, PgConstraint,
-    PgDepend, PgDescription, PgEnum, PgIndex, PgInitPrivs, PgNamespace, PgPolicy, PgSequence,
-    PgType, RowObject, RowSink,
+    BuiltinRows, CatalogTable, ObjectCatalog, PgAttrdef, PgConstraint, PgDepend, PgDescription,
+    PgEnum, PgIndex, PgInitPrivs, PgNamespace, PgPolicy, PgSequence, PgType, RowObject, RowSink,
+    is_writable_object,
 };
 
 use crate::casts::CastType;
@@ -1107,10 +1107,12 @@ mod tests {
         assert!(
             collation.create_sql[0].starts_with("CREATE TABLE pg_collation (oid oid PRIMARY KEY,")
         );
-        assert!(!collation
-            .create_sql
-            .iter()
-            .any(|sql| sql.contains("pg_collation_oid_index")));
+        assert!(
+            !collation
+                .create_sql
+                .iter()
+                .any(|sql| sql.contains("pg_collation_oid_index"))
+        );
         assert_eq!(
             collation.select_sql[1],
             format!(
@@ -1208,13 +1210,17 @@ mod tests {
                 assert!(elements(types).iter().all(|oid| oid.as_int().is_some()));
             }
             let mode = |byte: u8| Value::from_i64(i64::from(byte));
-            assert!(elements(modes)
-                .iter()
-                .all(|m| [b'i', b'o', b'b', b'v', b't'].map(mode).contains(m)));
-            if let names @ Value::Blob(_) = &row[column("proargnames")] {
-                assert!(elements(names)
+            assert!(
+                elements(modes)
                     .iter()
-                    .all(|name| matches!(name, Value::Text(_))));
+                    .all(|m| [b'i', b'o', b'b', b'v', b't'].map(mode).contains(m))
+            );
+            if let names @ Value::Blob(_) = &row[column("proargnames")] {
+                assert!(
+                    elements(names)
+                        .iter()
+                        .all(|name| matches!(name, Value::Text(_)))
+                );
             }
         }
         assert!(converted > 100, "{converted} rows have argument modes");

@@ -13,7 +13,7 @@
 
 use crate::ast::{self, Expr, TriggerEvent, TriggerTime};
 use crate::namespace::{NamespaceId, NamespaceRef};
-use crate::schema::{ident::IdentRules, BTreeTable, Column, Trigger};
+use crate::schema::{BTreeTable, Column, Trigger, ident::IdentRules};
 use crate::security::roles::RoleId;
 use crate::sync::{Arc, OnceLock, Weak};
 use crate::translate::emitter::RegisterColumn;
@@ -24,16 +24,16 @@ use crate::translate::subquery::{
     emit_non_from_clause_subquery, plan_subqueries_in_expr_without_from_clause,
 };
 use crate::translate::{
-    emitter::Resolver,
-    expr::{expr_type::column_custom_type_names, translate_expr, walk_expr_mut, BindScope},
-    planner::ROWID_STRS,
     ProgramBuilder,
+    emitter::Resolver,
+    expr::{BindScope, expr_type::column_custom_type_names, translate_expr, walk_expr_mut},
+    planner::ROWID_STRS,
 };
 use crate::turso_assert;
 use crate::util::rewrite_select_expressions;
 use crate::vdbe::insn::{Insn, Subprogram};
 use crate::vdbe::{BranchOffset, PreparedProgram};
-use crate::{bail_parse_error, CaptureDataChangesInfo, Connection, Result};
+use crate::{CaptureDataChangesInfo, Connection, Result, bail_parse_error};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;

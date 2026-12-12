@@ -34,14 +34,14 @@ impl Arbitrary for Create {
 }
 
 impl Arbitrary for CreateTrigger {
-    fn arbitrary<R: Rng + ?Sized, C: GenerationContext>(rng: &mut R, context: &C) -> Self {
+    fn arbitrary<R: RngExt + ?Sized, C: GenerationContext>(rng: &mut R, context: &C) -> Self {
         let table = pick(context.tables(), rng);
         Self::for_table(rng, &table.name)
     }
 }
 
 impl CreateTrigger {
-    pub fn for_table<R: Rng + ?Sized>(rng: &mut R, table_name: &str) -> Self {
+    pub fn for_table<R: RngExt + ?Sized>(rng: &mut R, table_name: &str) -> Self {
         let event = *pick(
             &[
                 TriggerEvent::Insert,
@@ -700,7 +700,7 @@ impl Arbitrary for CreateIndex {
         let num_columns_to_pick = rng.random_range(1..=table.columns.len());
         let picked_column_indices: Vec<usize> = (0..table.columns.len())
             .collect::<Vec<usize>>()
-            .sample(rng, num_columns_to_pick)
+            .choose_multiple(rng, num_columns_to_pick)
             .copied()
             .collect();
 

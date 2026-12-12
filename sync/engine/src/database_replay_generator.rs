@@ -1011,7 +1011,7 @@ impl DatabaseReplayGenerator {
             Err(error) => {
                 return Err(Error::DatabaseTapeError(format!(
                     "failed to prepare DDL `{ddl}`: {error}"
-                )))
+                )));
             }
         };
         match statement.run_ignore_rows() {
@@ -1338,7 +1338,7 @@ fn has_column(columns: &[turso_core::ast::ColumnDefinition], name: &str) -> bool
 mod tests {
     use super::*;
     use crate::database_tape::DatabaseReplaySessionOpts;
-    use rand::{RngExt, SeedableRng};
+    use rand::{Rng, RngExt, SeedableRng};
     use rand_chacha::ChaCha8Rng;
     use std::sync::Arc;
     use tempfile::NamedTempFile;

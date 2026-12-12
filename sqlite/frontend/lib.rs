@@ -11,11 +11,12 @@ mod typing;
 use std::sync::Arc;
 use turso_core::ast::{self, CreateTableBody, Privilege, QualifiedName, Stmt};
 use turso_core::dialect::{
-    call_builtin_scalar, format_table_sql, parse_table_sql_ast, reject_postgres_table_sql,
-    resolve_builtin_function, table_sql_for_replay, undefined_operator_message, CastContext,
-    CastDecision, CastSource, Catalog, ClauseKind, Dependent, DropColumnInTableForeignKey,
-    ExistsQuery, ForeignKeyColumnCountCheck, ForeignKeyOrder, FunctionChoice, OperandType,
-    OperatorChoice, ResultAliases, ScalarFuncContext, SqliteCatalog, TypeRef, Visibility,
+    CastContext, CastDecision, CastSource, Catalog, ClauseKind, Dependent,
+    DropColumnInTableForeignKey, ExistsQuery, ForeignKeyColumnCountCheck, ForeignKeyOrder,
+    FunctionChoice, OperandType, OperatorChoice, ResultAliases, ScalarFuncContext, SqliteCatalog,
+    TypeRef, Visibility, call_builtin_scalar, format_table_sql, parse_table_sql_ast,
+    reject_postgres_table_sql, resolve_builtin_function, table_sql_for_replay,
+    undefined_operator_message,
 };
 use turso_core::schema::{
     BTreeTable, ForeignKey, ForeignKeyTargetProblem, Index, Schema, SchemaBuilder, Trigger, TypeDef,

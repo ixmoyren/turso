@@ -2,7 +2,7 @@
 //! `pg_input_is_valid`, read with PostgreSQL's grammar.
 
 use crate::ParseError;
-use pg_query::protobuf::{a_const, node::Node, Token, TypeName};
+use pg_query::protobuf::{Token, TypeName, a_const, node::Node};
 use turso_pg_catalog::errcodes::ERRCODE_SYNTAX_ERROR;
 
 /// A type name as PostgreSQL's grammar reads it. The grammar turns the SQL

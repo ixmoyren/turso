@@ -12,14 +12,14 @@ use turso_core::{Result, Value};
 
 use crate::functions::call::Call;
 use crate::functions::error::{
-    ereport, ERRCODE_DUPLICATE_JSON_OBJECT_KEY_VALUE, ERRCODE_INTERNAL_ERROR,
-    ERRCODE_PROGRAM_LIMIT_EXCEEDED,
+    ERRCODE_DUPLICATE_JSON_OBJECT_KEY_VALUE, ERRCODE_INTERNAL_ERROR,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, ereport,
 };
 use crate::functions::hashfn::{hash_bytes, hash_bytes_extended, hash_bytes_uint32_extended};
 use crate::functions::json::jsonapi::check_stack_depth;
 use crate::functions::numeric::{cmp_numerics, get_numeric, numeric_out_internal};
 use crate::functions::pg_locale::DEFAULT_COLLATION_OID;
-use crate::functions::varlena::{varstr_cmp, MAX_ALLOC_SIZE};
+use crate::functions::varlena::{MAX_ALLOC_SIZE, varstr_cmp};
 
 /// `JEntry`: the type and the length, or the end offset, of one child of a
 /// container.

@@ -1024,9 +1024,10 @@ fn nextval_exhaustion_rolls_back_statement_changes(tmp_db: TempDatabase) -> anyh
     conn.execute("CREATE TABLE t_sel(a)")?;
     conn.execute("CREATE SEQUENCE s_sel MAXVALUE 2")?;
     conn.execute("BEGIN")?;
-    assert!(conn
-        .execute("INSERT INTO t_sel SELECT nextval('s_sel') FROM src")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO t_sel SELECT nextval('s_sel') FROM src")
+            .is_err()
+    );
     conn.execute("COMMIT")?;
     assert!(query_rows(&conn, "SELECT a FROM t_sel").is_empty());
 
@@ -1034,9 +1035,10 @@ fn nextval_exhaustion_rolls_back_statement_changes(tmp_db: TempDatabase) -> anyh
     conn.execute("CREATE SEQUENCE s_def MAXVALUE 2")?;
     conn.execute("CREATE TABLE t_def(a DEFAULT (nextval('s_def')), b)")?;
     conn.execute("BEGIN")?;
-    assert!(conn
-        .execute("INSERT INTO t_def(b) VALUES (1), (2), (3)")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO t_def(b) VALUES (1), (2), (3)")
+            .is_err()
+    );
     conn.execute("COMMIT")?;
     assert!(query_rows(&conn, "SELECT a, b FROM t_def").is_empty());
 
@@ -1045,9 +1047,10 @@ fn nextval_exhaustion_rolls_back_statement_changes(tmp_db: TempDatabase) -> anyh
     conn.execute("CREATE TABLE t_upd(a)")?;
     conn.execute("INSERT INTO t_upd VALUES (0), (0), (0)")?;
     conn.execute("BEGIN")?;
-    assert!(conn
-        .execute("UPDATE t_upd SET a = nextval('s_upd')")
-        .is_err());
+    assert!(
+        conn.execute("UPDATE t_upd SET a = nextval('s_upd')")
+            .is_err()
+    );
     conn.execute("COMMIT")?;
     assert_eq!(
         query_rows(&conn, "SELECT a FROM t_upd ORDER BY rowid"),
@@ -1059,9 +1062,10 @@ fn nextval_exhaustion_rolls_back_statement_changes(tmp_db: TempDatabase) -> anyh
     conn.execute("CREATE TABLE t_del(a)")?;
     conn.execute("INSERT INTO t_del VALUES (1), (2), (3)")?;
     conn.execute("BEGIN")?;
-    assert!(conn
-        .execute("DELETE FROM t_del WHERE nextval('s_del') > 0")
-        .is_err());
+    assert!(
+        conn.execute("DELETE FROM t_del WHERE nextval('s_del') > 0")
+            .is_err()
+    );
     conn.execute("COMMIT")?;
     assert_eq!(
         query_rows(&conn, "SELECT a FROM t_del ORDER BY a"),
@@ -1107,15 +1111,18 @@ fn nextval_exhaustion_rolls_back_in_begin_concurrent() -> anyhow::Result<()> {
 
     conn.execute("BEGIN CONCURRENT")?;
     conn.execute("INSERT INTO t VALUES (99)")?;
-    assert!(conn
-        .execute("INSERT INTO t VALUES (nextval('s')), (nextval('s')), (nextval('s'))")
-        .is_err());
-    assert!(conn
-        .execute("UPDATE t_upd SET a = nextval('s_upd')")
-        .is_err());
-    assert!(conn
-        .execute("DELETE FROM t_del WHERE nextval('s_del') > 0")
-        .is_err());
+    assert!(
+        conn.execute("INSERT INTO t VALUES (nextval('s')), (nextval('s')), (nextval('s'))")
+            .is_err()
+    );
+    assert!(
+        conn.execute("UPDATE t_upd SET a = nextval('s_upd')")
+            .is_err()
+    );
+    assert!(
+        conn.execute("DELETE FROM t_del WHERE nextval('s_del') > 0")
+            .is_err()
+    );
     assert_eq!(query_rows(&conn, "SELECT a FROM t"), vec!["99"]);
     assert_eq!(
         query_rows(&conn, "SELECT a FROM t_upd ORDER BY rowid"),

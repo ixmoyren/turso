@@ -38,7 +38,7 @@ pub fn numeric_function(
         Some(other) => {
             return Err(LimboError::InvalidArgument(format!(
                 "the scale of a numeric must be an integer, got {other}"
-            )))
+            )));
         }
     };
     let result = number.apply(function, scale)?;

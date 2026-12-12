@@ -34,20 +34,20 @@ use std::sync::OnceLock;
 
 use turso_core::{LimboError, Result, Value};
 
-use crate::functions::arrayfuncs::{construct_array, getarg_arraytype, ArrayType};
+use crate::functions::arrayfuncs::{ArrayType, construct_array, getarg_arraytype};
 use crate::functions::call::Call;
 use crate::functions::datum;
 use crate::functions::error::{
-    ereport, ERRCODE_DIVISION_BY_ZERO, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_ARGUMENT_FOR_LOG,
+    ERRCODE_DIVISION_BY_ZERO, ERRCODE_INTERNAL_ERROR, ERRCODE_INVALID_ARGUMENT_FOR_LOG,
     ERRCODE_INVALID_ARGUMENT_FOR_POWER_FUNCTION,
     ERRCODE_INVALID_ARGUMENT_FOR_WIDTH_BUCKET_FUNCTION,
     ERRCODE_INVALID_PRECEDING_OR_FOLLOWING_SIZE, ERRCODE_INVALID_TEXT_REPRESENTATION,
-    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE,
+    ERRCODE_NUMERIC_VALUE_OUT_OF_RANGE, ereport,
 };
 use crate::functions::lsyscache::FLOAT8OID;
 use crate::functions::numutils::isspace;
 use crate::functions::pqformat::pq_copymsgbytes;
-use crate::functions::{ports, set_ports, Port, SetPort};
+use crate::functions::{Port, SetPort, ports, set_ports};
 
 pub(super) const PORTS: &[Port] = ports![
     float4in,
@@ -760,29 +760,17 @@ fn dpow(call: &Call<'_>) -> Result<Value> {
             1.0
         } else if arg2 > 0.0 {
             // y = +Inf
-            if absx > 1.0 {
-                arg2
-            } else {
-                0.0
-            }
+            if absx > 1.0 { arg2 } else { 0.0 }
         } else {
             // y = -Inf
-            if absx > 1.0 {
-                0.0
-            } else {
-                -arg2
-            }
+            if absx > 1.0 { 0.0 } else { -arg2 }
         }
     } else if arg1.is_infinite() {
         if arg2 == 0.0 {
             1.0
         } else if arg1 > 0.0 {
             // x = +Inf
-            if arg2 > 0.0 {
-                arg1
-            } else {
-                0.0
-            }
+            if arg2 > 0.0 { arg1 } else { 0.0 }
         } else {
             // x = -Inf. The sign of the result depends on whether y is an
             // odd integer. y is an integer because of the test above. It is
@@ -790,11 +778,7 @@ fn dpow(call: &Call<'_>) -> Result<Value> {
             let halfy = arg2 / 2.0;
             let yisoddinteger = halfy.floor() != halfy;
             if arg2 > 0.0 {
-                if yisoddinteger {
-                    arg1
-                } else {
-                    -arg1
-                }
+                if yisoddinteger { arg1 } else { -arg1 }
             } else if yisoddinteger {
                 -0.0
             } else {
@@ -841,11 +825,7 @@ fn dexp(call: &Call<'_>) -> Result<Value> {
         arg1
     } else if arg1.is_infinite() {
         // exp(-Inf) is 0.
-        if arg1 > 0.0 {
-            arg1
-        } else {
-            0.0
-        }
+        if arg1 > 0.0 { arg1 } else { 0.0 }
     } else {
         // C also reads errno. An exp() that sets ERANGE returns an infinity
         // or zero, so these two tests find the same cases.
@@ -1498,7 +1478,7 @@ fn dlgamma(call: &Call<'_>) -> Result<Value> {
 mod libm {
     use std::ffi::c_int;
 
-    extern "C" {
+    unsafe extern "C" {
         #[link_name = "asinh"]
         fn c_asinh(x: f64) -> f64;
         #[link_name = "acosh"]

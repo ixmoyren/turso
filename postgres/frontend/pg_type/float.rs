@@ -186,7 +186,7 @@ fn stored(value: &Value, precision: Precision) -> Result<Value> {
                 ERRCODE_DATATYPE_MISMATCH,
                 format!("the value {other} is not of type {}", precision.type_name()),
                 None,
-            ))
+            ));
         }
     };
     Ok(Value::from_f64(number))
@@ -568,12 +568,16 @@ mod tests {
         assert!(
             error_of("1e39", Precision::Single).contains("\"1e39\" is out of range for type real")
         );
-        assert!(error_of("1e400", Precision::Double)
-            .contains("is out of range for type double precision"));
+        assert!(
+            error_of("1e400", Precision::Double)
+                .contains("is out of range for type double precision")
+        );
         assert!(error_of("1e-400", Precision::Double).contains("is out of range"));
         assert!(error_of("1e-46", Precision::Single).contains("is out of range"));
-        assert!(error_of("abc", Precision::Double)
-            .contains("invalid input syntax for type double precision: \"abc\""));
+        assert!(
+            error_of("abc", Precision::Double)
+                .contains("invalid input syntax for type double precision: \"abc\"")
+        );
         assert!(error_of("", Precision::Single).contains("invalid input syntax for type real"));
     }
 }

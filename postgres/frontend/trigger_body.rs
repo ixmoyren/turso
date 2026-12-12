@@ -1,10 +1,10 @@
 //! The bodies of tursopg triggers.
 
+use turso_core::Result;
 #[cfg(feature = "test_assign")]
 use turso_core::ast;
 use turso_core::schema::Trigger;
 use turso_core::trigger_body::TriggerBodyBuilder;
-use turso_core::Result;
 
 /// Writes the commands of `trigger` into `builder`, in their order. The parser
 /// of tursopg falls back to the parser of core, so a trigger can have

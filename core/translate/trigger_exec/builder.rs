@@ -20,19 +20,19 @@ use crate::namespace::NamespaceRef;
 use crate::schema::{BTreeTable, Column, Trigger};
 use crate::sync::Arc;
 use crate::translate::collate::column_collation;
-use crate::translate::emitter::new_values::emit_converted_value;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::expr_type::column_custom_type_names;
+use crate::translate::emitter::new_values::emit_converted_value;
 use crate::translate::expr::BindScope;
+use crate::translate::expr::expr_type::column_custom_type_names;
 use crate::translate::plan::{ColumnMask, QueryDestination};
 use crate::translate::select::translate_select;
-use crate::translate::subprogram::{build_subprogram, BuiltSubprogram};
-use crate::translate::{new_program_builder, translate_inner, ProgramBuilder, ProgramBuilderOpts};
+use crate::translate::subprogram::{BuiltSubprogram, build_subprogram};
+use crate::translate::{ProgramBuilder, ProgramBuilderOpts, new_program_builder, translate_inner};
 use crate::util::{visit_expr_with_subqueries_mut, visit_stmt_mut};
 use crate::vdbe::insn::Insn;
-use crate::{bail_parse_error, Connection, QueryMode, Result};
+use crate::{Connection, QueryMode, Result, bail_parse_error};
 
-use super::{assigned_column, resolve_row_reference, BodyKey, BodySettings, TriggerRow};
+use super::{BodyKey, BodySettings, TriggerRow, assigned_column, resolve_row_reference};
 
 /// Writes the body of one trigger into a subprogram. The dialect of the
 /// trigger writes its commands with it (see

@@ -6,7 +6,7 @@
 //! UPDATE action reads it from the resolved key, so that they all find the
 //! same rows.
 
-use crate::dialect::{column_type_refs, ForeignKeyComparison, KeyColumnTypes};
+use crate::dialect::{ForeignKeyComparison, KeyColumnTypes, column_type_refs};
 use crate::function::Func;
 use crate::schema::{BTreeTable, Column, Schema};
 use crate::translate::collate::CollationSeq;

@@ -9,8 +9,8 @@ use turso_core::Result;
 
 use crate::functions::arrayfuncs::ArrayType;
 use crate::functions::error::{
-    ereport, ERRCODE_ARRAY_ELEMENT_ERROR, ERRCODE_ARRAY_SUBSCRIPT_ERROR,
-    ERRCODE_NULL_VALUE_NOT_ALLOWED, ERRCODE_PROGRAM_LIMIT_EXCEEDED,
+    ERRCODE_ARRAY_ELEMENT_ERROR, ERRCODE_ARRAY_SUBSCRIPT_ERROR, ERRCODE_NULL_VALUE_NOT_ALLOWED,
+    ERRCODE_PROGRAM_LIMIT_EXCEEDED, ereport,
 };
 use crate::functions::lsyscache::CSTRINGOID;
 use crate::functions::numutils::pg_strtoint32;

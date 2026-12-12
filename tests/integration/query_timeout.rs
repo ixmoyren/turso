@@ -1,8 +1,8 @@
 use crate::common::{TempDatabase, limbo_exec_rows};
 use rusqlite::types::Value;
 use std::time::{Duration, Instant};
-use turso_core::vdbe::StepResult;
 use turso_core::LimboError;
+use turso_core::vdbe::StepResult;
 
 fn run_until_terminal(stmt: &mut turso_core::Statement) -> turso_core::Result<StepResult> {
     loop {

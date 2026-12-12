@@ -257,9 +257,11 @@ fn the_index_of_a_constraint_is_named_after_the_constraint(db: TempDatabase) {
     assert!(names.contains(&"t_b_c_key".to_string()), "{names:?}");
     assert!(names.contains(&"t_c_key".to_string()), "{names:?}");
     assert!(names.contains(&"my_key".to_string()), "{names:?}");
-    assert!(names
-        .iter()
-        .all(|name| !name.starts_with("sqlite_autoindex")));
+    assert!(
+        names
+            .iter()
+            .all(|name| !name.starts_with("sqlite_autoindex"))
+    );
 }
 
 #[turso_macros::test(mvcc)]
@@ -1278,7 +1280,7 @@ fn pg_class_scans_the_stored_rows(db: TempDatabase) {
 
 #[turso_macros::test(mvcc)]
 fn random_ddl_keeps_stored_classes_in_agreement_with_schema(db: TempDatabase) {
-    use rand::{RngExt, SeedableRng};
+    use rand::{Rng, RngExt, SeedableRng};
     let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(7919);
     let pg = db.connect_postgres();
     for step in 0..24 {
@@ -1413,11 +1415,12 @@ fn user_tables_with_catalog_names_have_attributes(db: TempDatabase) {
 #[turso_macros::test(mvcc)]
 fn pg_class_is_a_read_only_virtual_catalog(db: TempDatabase) {
     let pg = db.connect_postgres();
-    assert!(pg
-        .inner()
-        .current_schema()
-        .get_btree_table(turso_core::NamespaceId::ROOT, "pg_class")
-        .is_none());
+    assert!(
+        pg.inner()
+            .current_schema()
+            .get_btree_table(turso_core::NamespaceId::ROOT, "pg_class")
+            .is_none()
+    );
     assert_eq!(
         pg.prepare("SELECT * FROM pg_catalog.pg_class")
             .unwrap()
@@ -1866,9 +1869,10 @@ fn relations_constraints_and_policies_take_their_oids_from_one_counter(db: TempD
         ),
         [0]
     );
-    assert!(conn
-        .execute("SELECT nextval('__turso_internal_oids')")
-        .is_err());
+    assert!(
+        conn.execute("SELECT nextval('__turso_internal_oids')")
+            .is_err()
+    );
 }
 
 #[test]

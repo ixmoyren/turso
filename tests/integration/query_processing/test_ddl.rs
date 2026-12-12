@@ -1,9 +1,9 @@
 use crate::assertions::AssertQueryPlan;
-use crate::common::{limbo_exec_rows, rusqlite_integrity_check, ExecRows, TempDatabase};
+use crate::common::{ExecRows, TempDatabase, limbo_exec_rows, rusqlite_integrity_check};
 use crate::queued_io::QueuedIo;
 use asserting::prelude::*;
 use std::sync::Arc;
-use turso_core::{ConnectOpts, Database, LimboError, SessionRole, StepResult, IO};
+use turso_core::{ConnectOpts, Database, IO, LimboError, SessionRole, StepResult};
 use turso_sqlite::SqliteDialect;
 
 #[turso_macros::test(init_sql = "CREATE TABLE t (a, b);")]
@@ -851,20 +851,24 @@ fn drop_table_with_foreign_keys_writes_parent_indexes_only_when_read(
     assert_that!(root_pages_of(&program, "OpenWrite"))
         .named("root pages that DROP TABLE parent_no_action writes")
         .does_not_contain_any_of(index_roots.clone());
-    assert_that!(program
-        .iter()
-        .map(|insn| insn.opcode.as_str())
-        .collect::<Vec<_>>())
+    assert_that!(
+        program
+            .iter()
+            .map(|insn| insn.opcode.as_str())
+            .collect::<Vec<_>>()
+    )
     .named("opcodes of DROP TABLE parent_no_action")
     .does_not_contain("IdxDelete");
     // AND DROP TABLE frees the table and each of its indexes
     let mut freed = index_roots;
     freed.push(root_page(&conn, "parent_no_action"));
-    assert_that!(program
-        .iter()
-        .filter(|insn| insn.opcode == "Destroy")
-        .map(|insn| insn.p1)
-        .collect::<Vec<_>>())
+    assert_that!(
+        program
+            .iter()
+            .filter(|insn| insn.opcode == "Destroy")
+            .map(|insn| insn.p1)
+            .collect::<Vec<_>>()
+    )
     .named("root pages that DROP TABLE parent_no_action frees")
     .contains_exactly_in_any_order(freed);
 
@@ -903,13 +907,17 @@ fn explain(conn: &Arc<turso_core::Connection>, sql: &str) -> Vec<ExplainedInsn> 
     limbo_exec_rows(conn, &format!("EXPLAIN {sql}"))
         .into_iter()
         .map(|row| match &row[..] {
-            [_, rusqlite::types::Value::Text(opcode), rusqlite::types::Value::Integer(p1), rusqlite::types::Value::Integer(p2), ..] => {
-                ExplainedInsn {
-                    opcode: opcode.clone(),
-                    p1: *p1,
-                    p2: *p2,
-                }
-            }
+            [
+                _,
+                rusqlite::types::Value::Text(opcode),
+                rusqlite::types::Value::Integer(p1),
+                rusqlite::types::Value::Integer(p2),
+                ..,
+            ] => ExplainedInsn {
+                opcode: opcode.clone(),
+                p1: *p1,
+                p2: *p2,
+            },
             _ => panic!("EXPLAIN row has no opcode, P1 and P2: {row:?}"),
         })
         .collect()

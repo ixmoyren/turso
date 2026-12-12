@@ -6,26 +6,25 @@ use std::borrow::Cow;
 use crate::alloc::TursoIteratorExt;
 use crate::ast::{self, Expr, TriggerTime};
 use crate::namespace::NamespaceRef;
-use crate::schema::{ColDef, Column, Type, EXPR_INDEX_SENTINEL, ROWID_SENTINEL};
+use crate::schema::{ColDef, Column, EXPR_INDEX_SENTINEL, ROWID_SENTINEL, Type};
 use crate::security::policy::Command;
 use crate::translate::emitter::Resolver;
-use crate::translate::expr::{bind_names_and_subqueries, BindScope, QueryBindContext};
+use crate::translate::expr::{BindScope, QueryBindContext, bind_names_and_subqueries};
 use crate::translate::expression_index::expression_index_column_usage;
 use crate::translate::plan::{ColumnMask, Operation};
 use crate::translate::planner::ROWID_STRS;
 use crate::translate::trigger_exec::UpdatedColumns;
 use crate::translate::{roles, row_security};
 use crate::{
-    bail_parse_error,
+    CaptureDataChangesExt, Connection, bail_parse_error,
     schema::Table,
     vdbe::builder::{ProgramBuilder, ProgramBuilderOpts},
-    CaptureDataChangesExt, Connection,
 };
 use turso_macros::turso_assert;
 
 use super::emitter::emit_program;
 use super::emitter::update::{set_value_sources, update_firing_statement};
-use super::expand::{parse_from, CteScope};
+use super::expand::{CteScope, parse_from};
 use super::insert::column_default_expr;
 use super::optimizer::optimize_plan;
 use super::optimizer::write_set_plan;
@@ -37,9 +36,9 @@ use super::plan::{
 use super::planner::{append_vtab_predicates_to_where_clause, bind_join_conditions, parse_where};
 use super::select::first_aggregate_without_over_clause;
 use super::subquery::{
-    assign_select_subquery_eval_phases, bind_returning,
+    BoundReturning, assign_select_subquery_eval_phases, bind_returning,
     mark_shared_cte_materialization_requirements, plan_clause_subqueries,
-    plan_from_clause_subqueries, BoundReturning,
+    plan_from_clause_subqueries,
 };
 /*
 * Update is simple. By default we scan the table, and for each row, we check the WHERE

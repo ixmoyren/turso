@@ -1,4 +1,4 @@
-use crate::common::{compute_dbhash, do_flush, maybe_setup_tracing, TempDatabase};
+use crate::common::{TempDatabase, compute_dbhash, do_flush, maybe_setup_tracing};
 use crate::unreliable_io::{UnreliableIo, UnsyncedWrite};
 use anyhow::Context;
 use asserting::prelude::*;
@@ -757,8 +757,8 @@ fn test_power_loss_at_each_wal_write_after_spills_overwrote_frames() -> anyhow::
 /// the frames, as the frame writer does. SQLite cannot read the database, so
 /// only Turso recovers it.
 #[test]
-fn test_power_loss_at_each_wal_write_of_an_encrypted_database_after_spills_overwrote_frames(
-) -> anyhow::Result<()> {
+fn test_power_loss_at_each_wal_write_of_an_encrypted_database_after_spills_overwrote_frames()
+-> anyhow::Result<()> {
     power_loss_at_each_wal_write_after_spills_overwrote_frames(
         "power-loss-each-wal-write-encrypted.db",
         Some(EncryptionOpts {

@@ -1,7 +1,7 @@
 //! The limits of `numeric(precision, scale)`. The code follows PostgreSQL's
 //! numeric.c (see licenses/postgres-license.md).
 
-use super::value::{Decimal, Sign, DEC_DIGITS};
+use super::value::{DEC_DIGITS, Decimal, Sign};
 use crate::LimboError;
 
 const MAX_PRECISION: i64 = 1000;

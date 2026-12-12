@@ -1,7 +1,7 @@
 //! Which type a name means: a built-in type, or a type that a user made in a
 //! namespace.
 
-use crate::namespace::{demangle_name, mangle_name, NamespaceId};
+use crate::namespace::{NamespaceId, demangle_name, mangle_name};
 
 /// The key of a type: for a type of a namespace, its mangled name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
